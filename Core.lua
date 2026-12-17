@@ -5,12 +5,31 @@ local addonName, ns = ...
 local Core = {}
 ns.Core = Core
 
--- Ordered login steps (run on PLAYER_LOGIN). Each entry is a function(). T025 fills this list.
-local loginSteps = {}
-
 local function say(msg)
     print("|cff66ccffBagger|r " .. tostring(msg))
 end
+
+-- Ordered login steps (run on PLAYER_LOGIN, T025). Each runs under pcall, so one broken module
+-- reports a one-line error and the rest still start. Order matters:
+--   Init            holders + button pool (out of combat only)
+--   BuildFrame      the window must exist before anything is placed on it
+--   ScanAll         fill ns.Inventory.slots so Refresh has data
+--   Refresh         first full layout, so every button is positioned before the window opens;
+--                   in combat (/reload while fighting) it only sets layoutPending, and
+--                   PLAYER_REGEN_ENABLED finishes it
+--   RestorePosition after Refresh: Refresh sets the layout scale, and the anchor is stored in
+--                   scaled units (Frame.lua re-applies it itself only when the scale changes)
+--   InstallHooks    bag-opening post-hooks, once the frame exists
+--   RegisterEvents  last, so no event arrives before the first layout exists
+local loginSteps = {
+    { "ItemButtons.Init", function() ns.ItemButtons.Init() end },
+    { "UI.BuildFrame", function() ns.UI.BuildFrame() end },
+    { "Inventory.ScanAll", function() ns.Inventory.ScanAll() end },
+    { "UI:Refresh", function() ns.UI:Refresh() end },
+    { "UI.RestorePosition", function() ns.UI.RestorePosition() end },
+    { "UI.InstallHooks", function() ns.UI.InstallHooks() end },
+    { "Inventory.RegisterEvents", function() ns.Inventory.RegisterEvents() end },
+}
 
 local function printDebug()
     local version, build, date, interface = GetBuildInfo()
@@ -63,7 +82,11 @@ frame:SetScript("OnEvent", function(_, event, arg1)
         BaggerDB = ns.DB.Migrate(BaggerDB)
     elseif event == "PLAYER_LOGIN" then
         for i = 1, #loginSteps do
-            loginSteps[i]()
+            local step = loginSteps[i]
+            local ok, err = pcall(step[2])
+            if not ok then
+                say(("login step %s failed: %s"):format(step[1], tostring(err)))
+            end
         end
     end
 end)
