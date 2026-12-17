@@ -20,6 +20,42 @@ UI.lastRefreshMs = nil   -- duration of the last full refresh (SC-002)
 
 local frame
 
+-- The "?" title-bar button (FR-012): toggles the legend panel; its tooltip is ns.L.LEGEND.
+-- Falls back to a plain Button when the panel template is missing on this client.
+function UI.BuildLegendButton(parent, closeButton)
+    local button
+    local ok, created = pcall(CreateFrame, "Button", nil, parent, "UIPanelButtonTemplate")
+    if ok and created then
+        button = created
+        button:SetText("?")
+    else
+        button = CreateFrame("Button", nil, parent)
+        local label = button:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        label:SetAllPoints(button)
+        label:SetText("?")
+        button:SetFontString(label)
+        local hl = button:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetAllPoints(button)
+        hl:SetColorTexture(1, 1, 1, 0.2)
+    end
+    button:SetSize(20, 20)
+    button:SetPoint("RIGHT", closeButton, "LEFT", 2, 0)
+    button:SetScript("OnClick", function()
+        if ns.Legend and ns.Legend.Toggle then
+            ns.Legend:Toggle()
+        end
+    end)
+    button:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(ns.L.LEGEND)
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+    return button
+end
+
 -- Creates BaggerFrame once; later calls return the same frame. Hidden by default.
 function UI.BuildFrame()
     if frame then
@@ -55,6 +91,8 @@ function UI.BuildFrame()
     local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 2, 2)
     frame.closeButton = close
+
+    frame.legendButton = UI.BuildLegendButton(frame, close)
 
     -- Sections and item buttons are placed here by T022.
     local content = CreateFrame("Frame", nil, frame)
@@ -314,7 +352,10 @@ local function layoutAll()
 
     local sections = ns.Layout.Group(ns.Inventory:SlotList())
     local layout = ns.Layout.Compute(sections)
-    -- T032 hook: ns.Sections:Apply(layout) places section headers from layout.headers here.
+    -- Headers sit at layout.headers; Compute's height already includes them (FR-014).
+    if ns.Sections and ns.Sections.Apply then
+        ns.Sections:Apply(layout)
+    end
 
     generation = generation + 1
     local index = 0
