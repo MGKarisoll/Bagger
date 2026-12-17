@@ -1,0 +1,35 @@
+.luacheckrc
+  s_0cc4348dcda60b::t_ea14d016ce4a02 41
+Compat.lua
+  s_0cc4348dcda60b::t_2f1a0953ec10af 12-22
+Inventory.lua
+  s_0cc4348dcda60b::t_715238270a2623 13
+UI/Frame.lua
+  s_0cc4348dcda60b::t_54d01523cc8196 154-155,158,195
+UI/ItemButtons.lua
+  s_0cc4348dcda60b::t_9d631cd6c01d18 20
+specs/001-combined-bag-categories/quickstart.md
+  s_0cc4348dcda60b::t_33f05730208f19 51
+tests/unit/compat_maxbag_spec.lua
+  s_0cc4348dcda60b::t_9faad3819a093a 1-23
+tests/unit/inventory_spec.lua
+  s_0cc4348dcda60b::t_79a2c1374f9cf0 11,96
+tests/unit/itembuttons_spec.lua
+  s_0cc4348dcda60b::t_5935f17d019920 57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "637bd8c3c549dcb9b456d71e4b6533989f2e3bc1",
+  "prompts": {},
+  "sessions": {
+    "s_0cc4348dcda60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dedef204-4b59-438e-b557-b1419d748774",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
