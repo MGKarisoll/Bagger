@@ -50,7 +50,8 @@ Run each line in game. Record the results in research.md and set `## Interface:`
 ```
 
 The last two lines list the real child names of a Bagger item button (run after `/reload` with Bagger
-installed); report them if item icons, counts or borders still look wrong.
+installed); report them if item icons, counts or borders still look wrong. One more line gives the
+template's own art: `/run print(BaggerItemButton1:GetNormalTexture(), BaggerItemButton1:GetNumRegions(), BaggerItemButton1:GetNumChildren())`.
 
 Expected: `Template protected false` (see research R6 § Window in combat) and `GetItemInfo class/sub 15 0`
 (item 6948 is the Hearthstone, always cached). If `GetItemInfoInstant` is missing **and**
