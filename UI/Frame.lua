@@ -13,7 +13,8 @@ UI.HEIGHT = 420
 UI.TITLE_HEIGHT = 24
 UI.FOOTER_HEIGHT = 22
 UI.PADDING = 8
-UI.MIN_WIDTH = 200
+-- Free-slot text on the left plus a money display of up to 6-digit gold on the right (FR-015).
+UI.MIN_WIDTH = 320
 
 UI.layoutPending = false -- a re-layout was requested in combat; redone at PLAYER_REGEN_ENABLED
 UI.lastRefreshMs = nil   -- duration of the last full refresh (SC-002)

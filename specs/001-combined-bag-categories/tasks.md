@@ -123,7 +123,7 @@ exist for API-bound modules; those are covered by the in-game checklist.
 
 ### Implementation for User Story 3
 
-- [ ] T037 [US3] Implement `UI/Money.lua` per research R9: create a `SmallMoneyFrameTemplate` frame anchored to the right of the `BaggerFrame` footer, call `MoneyFrame_SetType(frame, "PLAYER")` if it exists, and `ns.UI:UpdateMoney()` calling `MoneyFrame_Update(frame, GetMoney())` (FR-015); ensure the footer width keeps six-figure gold readable next to the free-slot text (edge case)
+- [x] T037 [US3] Implement `UI/Money.lua` per research R9: create a `SmallMoneyFrameTemplate` frame anchored to the right of the `BaggerFrame` footer, call `MoneyFrame_SetType(frame, "PLAYER")` if it exists, and `ns.UI:UpdateMoney()` calling `MoneyFrame_Update(frame, GetMoney())` (FR-015); ensure the footer width keeps six-figure gold readable next to the free-slot text (edge case)
 - [ ] T038 [US3] Register `PLAYER_MONEY` in `Core.lua` to call `ns.UI:UpdateMoney()`, and call it from `BaggerFrame`'s `OnShow` in `UI/Frame.lua` (FR-016)
 - [ ] T039 [US3] Run `luacheck .` and `busted`; then quickstart.md §4 rows 14 and 19 in game
 

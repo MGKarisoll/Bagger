@@ -11,6 +11,7 @@ Logic/Classifier.lua
 Logic/Layout.lua
 Logic/DB.lua
 Logic/Hooks.lua
+Logic/Money.lua
 Compat.lua
 Inventory.lua
 UI/Frame.lua
