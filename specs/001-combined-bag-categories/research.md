@@ -489,6 +489,48 @@ API slot count 32 but `GetKeyRingSize()` = 8, bag family 0, `ToggleKeyRing` does
 **Still to run in game**: rows 30 (confirm), 31, 32, 33 (bracket colour), 34 (full general slots),
 35, 36, 37, and the re-runs of 5, 9, 24, 25, 26.
 
+## T039 US3 gold display in-game results, 2026-12-17 (PARTIAL)
+
+T039 is **not complete**: it was started on the user's request with **no in-game evidence** for the
+money display. Nothing below is marked PASS. The task stays open in `tasks.md` and issue #48 stays
+open ("In progress") until the user has run rows 14 and 19.
+
+**Implemented and merged**
+- PR #141 (T037): `UI/Money.lua` embeds a `SmallMoneyFrameTemplate` frame (`BaggerMoneyFrame`) at
+  the right end of the footer, with a plain-text fallback formatted by `Logic/Money.lua`.
+  `UI.MIN_WIDTH` was raised from 200 to 320 as an **estimate** for six-figure gold next to the
+  free-slot text.
+- PR #142 (T038): login step `Money.Init`; the `PLAYER_MONEY` handler calls `UpdateMoney()` only;
+  `OnShow` also updates the money.
+
+**Offline** (main at b61db24, after PRs #141 and #142): `luacheck .` reports 0 warnings / 0 errors in
+28 files; `busted` reports 233 successes / 0 failures / 0 errors.
+
+**Rows (quickstart §4)**
+
+| Row | Scenario | Status | Evidence / what is missing |
+|---|---|---|---|
+| 14 | Vendor: right-click to sell; buy something | NOT TESTED | No in-game evidence yet. Money update after a sale/purchase and the match with the default UI are unconfirmed. |
+| 19 | Character with 0 money / large gold | NOT TESTED | No in-game evidence yet. `0c` for zero money and readability of six-figure gold (width 320) are unconfirmed. |
+
+**Still VERIFY IN-GAME (R9)**, open:
+- The `SmallMoneyFrameTemplate` frame `BaggerMoneyFrame` renders at the bottom right of the footer.
+- `MoneyFrame_SetType(frame, "PLAYER")` works (never checked; the call is guarded).
+- Money updates at a vendor (sell and buy) and matches the default UI.
+- Zero money shows `0c`.
+- Six-figure gold stays readable next to the free-slot text and does not overlap (width 320 is an estimate).
+- Coin icons are visible.
+
+**Optional one-line diagnostics** (one command per line, each under 255 characters), for quickstart
+§3 if useful:
+
+```
+/run print(type(MoneyFrame_SetType), type(MoneyFrame_Update), BaggerMoneyFrame ~= nil, BaggerMoneyFrame and BaggerMoneyFrame:IsShown())
+/run print(GetMoney())
+```
+
+**Still to run in game**: rows 14 and 19, plus the open VERIFY IN-GAME items above.
+
 ## In-game result 2026-12-17: carried-bag range includes the reagent bag slot
 
 `/run print(NUM_BAG_SLOTS, NUM_REAGENTBAG_SLOTS, C_Container.GetContainerNumSlots(5))` printed
