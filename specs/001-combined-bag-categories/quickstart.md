@@ -80,14 +80,14 @@ texture chosen for empty slots (open the bags first); report it if empty slots l
 | 2 | Bag key, open-all key, click each bag slot | One Bagger window; no default bag frames | US1-1, FR-002 |
 | 3 | Escape / bag key again | Window closes | US1-4 |
 | 4 | Fill every slot, open the window, run `/bagger debug` | Every item shown once; free = 0/N; window fits on screen; last refresh < 50 ms | SC-001, SC-002 |
-| 5 | Carry at least 3 different items of each category (18+ in total), e.g. a potion, food and a bandage; a sword, armour and arrows; linen cloth, an ore and a recipe; a spare bag, a key, the Hearthstone and a spell reagent; three grey items; three quest items | Count the items in the right section with the right corner-bracket colour: at least 95% correct and 100% carry some category colour. Note any misplaced item with its class/subclass | US2-1, SC-003 |
+| 5 | Carry at least 3 different items of each category (18+ in total), e.g. a potion, food and a bandage; a sword, armour and arrows; linen cloth, an ore and a recipe; a spare bag, a key, the Hearthstone and a spell reagent; three grey items; three quest items | Count the items in the right group (in the category order) with the right corner-bracket colour: at least 95% correct and 100% carry some category colour. Note any misplaced item with its class/subclass | US2-1, SC-003 |
 | 6 | Carry a grey-quality weapon | In Junk, not Equipment | US2-2, FR-010 |
 | 7 | Carry a quest-starter item of a non-quest class | In Quest items | R4 |
 | 8 | Hover several items | Tooltip normal; icon, count and cooldown readable | US2-4 |
 | 9 | Click the `?` button | Legend lists six categories with colours, then the dimmed specialty-slot row | US2-5, FR-012, FR-014 |
-| 10 | Empty one category | Its section disappears; loot one → it reappears | US2-7, US2-8 |
+| 10 | Empty one category | Its group takes no room; loot one → its items appear in their place in the order | US2-7, US2-8 |
 | 11 | Enter combat, right-click a potion/food | Item used; no "action blocked" | US1-2, SC-007 |
-| 12 | Loot during combat | Icon, count and colour update; sections re-lay out when combat ends | FR-014a |
+| 12 | Loot during combat | Icon, count and colour update; groups re-lay out when combat ends | FR-014a |
 | 13 | Open bags while in combat | Window opens, items usable | Edge case |
 | 14 | Vendor: right-click to sell; buy something | Sells; money updates to match the default UI | FR-003, US3-2, SC-006 |
 | 15 | Mail: attach an item. Trade: place an item. Bank: drag to bank | Same as default bags | FR-003 |
@@ -100,5 +100,10 @@ texture chosen for empty slots (open the bags first); report it if empty slots l
 | 22 | With the window closed, open a vendor, then leave; repeat at a mailbox, the bank, the auction house and a trade | Bagger window opens each time with no default bag frame, and closes on leaving. If it stays open here, or closes in row 23, the game may be calling `OpenAllBags()` with no argument (contracts/ui-window.md § Hook behaviour): stop and report | US1-6, FR-002a |
 | 23 | Open the window with the bag key, then open a vendor and leave | Window stays open after leaving, as the default bags do | FR-002a |
 | 24 | Equip a specialty bag (quiver, ammo pouch, soul shard or profession bag) with some empty slots; then fill every general-purpose slot | Its empty slots are dimmed and come last in the Empty area; the footer count leaves them out and reads 0/N once the general-purpose slots are full; an item put into a dimmed slot looks normal | FR-005, FR-014 |
+| 25 | Open the window with a fresh character (or `BaggerDB = nil` and `/reload`) | No category names or "Empty"/"Пусто" text anywhere; one continuous grid: no row break or gap between categories, empty slots directly after the last item, in category order; a `G` (`Г` on ruRU) button sits left of `?`, not highlighted | FR-014, FR-017, US2-6 |
+| 26 | Click the `G` button; hover it | Each group (and the empty slots) starts a new row with a small gap above; the button stays highlighted; the tooltip says "Separate groups: on" (ruRU: "Раздельные группы: вкл"); click again → continuous grid, tooltip "off" | FR-017, US2-9 |
+| 27 | With separate groups on, `/reload`, then log on another character | Still on after `/reload`; the other character starts off and keeps its own choice | FR-017, US2-9 |
+| 28 | In combat, click the `G` button (button highlight changes at once) | No "action blocked"; the layout changes when combat ends; items stay usable meanwhile | FR-017, FR-014a |
+| 29 | Fill the bags (full inventory) with the button off, then on | Window fits on screen at the default scale in both states; `/bagger debug` last refresh < 50 ms | SC-001, SC-002 |
 
 Sorting is not part of this feature, so the constitution's "interrupted sort" check is N/A here.

@@ -149,7 +149,7 @@ before the related task is marked done.
 
 - **Decision**: Each item gets two coloured right-angle corner brackets, on the top-right and
   bottom-left corners of its slot (two 2 px x 11 px arms each, 4 plain textures per button), plus a
-  coloured section header. This replaces a full border, which is the shape the game uses for item quality.
+  coloured section header (headers were removed later, see plan.md § Amendment 2026-12-17). This replaces a full border, which is the shape the game uses for item quality.
   Default palette (in `Categories.lua`):
 
   | Category | Colour | Hex |

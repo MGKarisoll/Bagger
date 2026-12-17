@@ -18,6 +18,12 @@
 - Q: When the game opens bags by itself (at a vendor, bank, mailbox, auction house or trade), should the combined window open by itself too, and close again when you leave? → A: Yes — it opens wherever the default bags would open by themselves and closes when the game would close them.
 - Q: Are the remaining default placements right: spell reagents (class 5 Reagent) under Consumables, and spare bags, quivers and keys under Miscellaneous? → A: Spell reagents move to Miscellaneous; spare bags, quivers and keys stay in Miscellaneous.
 
+### Session 2026-12-17 (amendment: flat layout)
+
+- Q: Should the window show the category names (and "Empty") as headers above each group? → A: No. The names are removed from the window; the corner-bracket colour (and the legend) identify the category.
+- Q: How should the groups be arranged? → A: By default the groups are concatenated into one continuous grid, in category order, empty slots last, with no row break or gap between groups. A title-bar button switches "separate groups" on: each group then starts on a new row, with a small gap above it.
+- Q: Is the separate-groups choice remembered? → A: Yes, per character, like the window position. Default is off.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - One combined bag window (Priority: P1)
@@ -56,7 +62,7 @@ item appears once in a single window, and that using/moving items works in and o
 ### User Story 2 - Item categories with colour marking (Priority: P2)
 
 Each item in the combined window is classified into exactly one category, placed in that category's
-labelled section of the window, and visibly marked with the category's colour, so the player can tell at a glance what is quest-related, what is gear, what
+group of the window (groups follow one another in category order), and visibly marked with the category's colour, so the player can tell at a glance what is quest-related, what is gear, what
 is consumable, what is crafting material and what is junk.
 
 Categories:
@@ -74,7 +80,7 @@ Categories:
 depends on the combined window from Story 1 to be shown.
 
 **Independent Test**: Place at least one item of every category in the bags, open the window, and
-confirm each sits in the expected category section, is marked with that category's colour, and that
+confirm each sits in the expected category group (in the right place in the category order), is marked with that category's colour, and that
 no item is unmarked.
 
 **Acceptance Scenarios**:
@@ -93,11 +99,16 @@ no item is unmarked.
 5. **Given** the categories are being learned by a new player, **When** they open the window,
    **Then** a legend naming each category with its colour is available in the window.
 6. **Given** the bags contain items of several categories, **When** the window opens, **Then** items
-   are shown in separate sections, one per category, each headed by the category name in its colour,
-   in the fixed order: Quest items, Equipment, Consumables, Crafting materials, Miscellaneous, Junk.
-7. **Given** a category has no items, **When** the window is shown, **Then** that section is hidden.
+   are shown as one continuous grid with no category names, grouped by category in the fixed order:
+   Quest items, Equipment, Consumables, Crafting materials, Miscellaneous, Junk; the last item of a
+   group is directly followed by the first item of the next (no row break, no gap), then the empty slots.
+7. **Given** a category has no items, **When** the window is shown, **Then** it takes no room.
 8. **Given** an item of a new category is looted, **When** the window updates, **Then** the item
-   appears in its category's section (creating the section if it was hidden).
+   appears in its category's group (creating the group if it had no items).
+9. **Given** the window is open, **When** the player clicks the "separate groups" button in the
+   title bar, **Then** every group starts on a new row with a small gap above it (no names are
+   shown); clicking it again returns to the continuous grid. The state is remembered per character
+   across `/reload` and relogin; a character that never used the button sees the continuous grid.
 
 ---
 
@@ -127,8 +138,8 @@ and confirm the displayed amount changes to match the default UI.
 
 - Bags opened at login or `/reload` before item information is loaded: items show as Miscellaneous
   until information arrives, then recolour without the player reopening the window.
-- Empty slots: shown together in their own "Empty" area after the category sections (not
-  category-coloured), so the player can still drag items into a free slot. Empty slots of
+- Empty slots: shown together after the last category group (not
+  category-coloured, and without a name), so the player can still drag items into a free slot. Empty slots of
   general-purpose bags come first; empty slots of specialty bags follow and carry a visible mark
   showing they accept only certain items.
 - Inventory completely full: all slots visible with no overflow off-screen; free-slot count shows 0.
@@ -139,11 +150,11 @@ and confirm the displayed amount changes to match the default UI.
   empty slots are marked and excluded from the free-slot count (FR-005, FR-014).
 - Entering combat while the window is open, or opening it during combat: the window stays usable
   and items remain clickable. If bag contents change during combat and the game forbids
-  rearranging item buttons, sections are re-laid out as soon as combat ends; until then every
+  rearranging item buttons, groups are re-laid out as soon as combat ends; until then every
   item still shows its correct icon, count and colour. Known limit: on a client that forbids
   showing new item buttons in combat, the slots added by a bag equipped or swapped for a bigger
   one during combat appear only when combat ends (research R6).
-- Many categories with few items each: sections stay compact so a full inventory still fits on
+- Many categories with few items each: the layout stays compact so a full inventory still fits on
   screen without scrolling at the default scale.
 - Bank, vendor, mail and trade windows open: item interactions (sell on right-click, attach to mail,
   drag to bank, place in trade) behave as with the default bags.
@@ -198,13 +209,22 @@ and confirm the displayed amount changes to match the default UI.
   Miscellaneous rather than produce an error or an unmarked item.
 - **FR-013**: Category colours MUST remain distinguishable from the game's item-quality colours
   where both are shown, so a category mark is not mistaken for item rarity.
-- **FR-014**: Items MUST be shown in separate sections, one per category, each labelled with the
-  category name in its colour, in the order Quest items, Equipment, Consumables, Crafting
-  materials, Miscellaneous, Junk; sections with no items MUST be hidden; empty bag slots MUST be
-  shown in a final "Empty" area, general-purpose slots first, followed by specialty-bag slots
-  (quiver, ammo pouch, soul shard bag, profession bags), which MUST be visibly marked as
-  accepting only certain items.
-- **FR-014a**: When contents change, items MUST move to their correct section automatically; if the
+- **FR-014**: Items MUST be shown in groups, one per category, in the order Quest items,
+  Equipment, Consumables, Crafting materials, Miscellaneous, Junk; categories with no items MUST
+  take no room; empty bag slots MUST come last, general-purpose slots first, followed by
+  specialty-bag slots (quiver, ammo pouch, soul shard bag, profession bags), which MUST be
+  visibly marked as accepting only certain items. The window MUST NOT show category names or an
+  "Empty" label as headers.
+- **FR-017**: By default (separate groups off) the groups MUST be concatenated: items MUST flow in
+  one continuous grid in that order, wrapping at the column count, with no row break or gap
+  between groups and the empty slots directly after the last item. The title bar MUST offer a
+  button (next to the legend button) that toggles "separate groups": when on, each non-empty group
+  (the empty slots included) MUST start on a new row, with a small gap above it. The choice MUST be
+  remembered per character across sessions (default off), and the button's tooltip MUST say what
+  it does and its current state, in the client language. Toggling is a layout change only: it MUST
+  work in combat as far as the game allows (deferred to `PLAYER_REGEN_ENABLED` otherwise) and
+  MUST NOT act on any item.
+- **FR-014a**: When contents change, items MUST move to their correct group automatically; if the
   game forbids rearranging during combat, the re-layout MUST happen as soon as combat ends, and no
   item may become unusable or hidden in the meantime. The one exception is slots added by a bag
   equipped or enlarged during combat, on a client that forbids showing new item buttons in
@@ -222,11 +242,12 @@ and confirm the displayed amount changes to match the default UI.
   general-purpose or specialty.
 - **Item category**: One of the six named categories. Attributes: name, colour, precedence rank,
   display order.
-- **Category section**: The labelled area of the window holding all items of one category; hidden
-  when empty.
+- **Category group**: The run of items of one category (plus the final run of empty slots); it
+  has no label, and takes no room when empty.
 - **Item classification**: The category assigned to the item currently in a slot; re-derived when
   the slot's contents change or item information arrives.
-- **Window settings** (per character): window position; saved between sessions.
+- **Window settings** (per character): window position and the separate-groups choice; saved
+  between sessions.
 
 ## Success Criteria *(mandatory)*
 
@@ -254,7 +275,7 @@ and confirm the displayed amount changes to match the default UI.
 - "Junk" means poor-quality (grey) items as defined by the game.
 - "Food and usable items such as flasks and potions" are grouped as one category named Consumables.
 - "Quest food" in the original request is folded into Quest items (confirmed with the user).
-- Within a section, items keep their relative bag order (no sorting within sections in this feature).
+- Within a group, items keep their relative bag order (no sorting within groups in this feature).
 - Gold display shows the current character only; account-wide totals across characters are out of
   scope.
 - Default category colours are chosen by the add-on; letting players customise colours or turn
@@ -268,7 +289,7 @@ and confirm the displayed amount changes to match the default UI.
   Cooking, Reagent and Accessory bags; Weapon gained Warglaives, Exotic and Spears; Armor gained
   Cosmetic; Trade Goods uses the modern subclasses (Cloth, Leather, Metal & Stone, …).
 - Arrows/Bullets count as Equipment because they occupy the ammo slot (confirmed with the user).
-- Recipes count as Crafting materials, so everything profession-related is in one section
+- Recipes count as Crafting materials, so everything profession-related is in one group
   (confirmed with the user).
 - Spell Reagents (class 5) count as Miscellaneous, keeping Consumables for items the player
   uses directly; spare bags, quivers and keys count as Miscellaneous (confirmed with the user).
