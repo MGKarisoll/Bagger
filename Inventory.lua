@@ -85,3 +85,151 @@ function Inventory:FreeAndTotal()
     end
     return free, total
 end
+
+-- Events and batching (research R7) -----------------------------------------------------------
+-- Entry point for Core's PLAYER_LOGIN step list (wired in T025): ns.Inventory.RegisterEvents().
+-- Handlers never touch secure frames; the only UI calls are ns.UI:Refresh / ns.UI:RefreshButtons,
+-- which are nil-safe here because ns.UI is loaded later (and decides itself about combat).
+
+Inventory.dirty = {}           -- set: dirty[bag] = true
+Inventory.pendingDirty = nil   -- dirty set held back while in combat
+Inventory.layoutPending = false
+Inventory.useFallbackFlush = false
+Inventory.flushScheduled = false
+
+local function markDirty(bag)
+    if type(bag) == "number" and bag >= 0 and bag <= maxBag() then
+        Inventory.dirty[bag] = true
+    end
+end
+
+local function inCombat()
+    return InCombatLockdown and InCombatLockdown() or false
+end
+
+local function callRefresh(dirty)
+    local UI = ns.UI
+    if UI and UI.Refresh then
+        UI:Refresh(dirty)
+    end
+end
+
+local function callRefreshButtons(affected)
+    local UI = ns.UI
+    if UI and UI.RefreshButtons and #affected > 0 then
+        UI:RefreshButtons(affected)
+    end
+end
+
+-- Rescans the dirty bags and asks the UI for one re-layout. In combat the rescan still happens
+-- (it only reads data) but the re-layout is deferred to PLAYER_REGEN_ENABLED.
+function Inventory.Flush()
+    Inventory.flushScheduled = false
+    local dirty = Inventory.dirty
+    if next(dirty) == nil then
+        return
+    end
+    Inventory.dirty = {}
+    for bag in pairs(dirty) do
+        Inventory.ScanBag(bag)
+    end
+    if inCombat() then
+        local held = Inventory.pendingDirty or {}
+        for bag in pairs(dirty) do
+            held[bag] = true
+        end
+        Inventory.pendingDirty = held
+        Inventory.layoutPending = true
+        return
+    end
+    callRefresh(dirty)
+end
+
+-- Fallback when BAG_UPDATE_DELAYED is unavailable: coalesce one flush per frame.
+local oneFrame
+local function scheduleFlush()
+    if Inventory.flushScheduled then
+        return
+    end
+    Inventory.flushScheduled = true
+    if C_Timer and C_Timer.After then
+        C_Timer.After(0, Inventory.Flush)
+    elseif CreateFrame then
+        oneFrame = oneFrame or CreateFrame("Frame")
+        oneFrame:SetScript("OnUpdate", function()
+            oneFrame:SetScript("OnUpdate", nil)
+            Inventory.Flush()
+        end)
+    end
+end
+
+-- Re-reads facts for the given slots (bag, optional slot) and returns the affected records.
+local function rereadSlots(bag, slot)
+    local affected = {}
+    local compat = ns.Compat
+    local function one(b, s)
+        local list = Inventory.slots[b]
+        local rec = list and list[s]
+        if rec then
+            rec.facts = compat.GetSlotFacts(b, s)
+            affected[#affected + 1] = rec
+        end
+    end
+    if type(bag) == "number" and type(slot) == "number" then
+        one(bag, slot)
+    elseif type(bag) == "number" then
+        local list = Inventory.slots[bag]
+        for s = 1, list and #list or 0 do
+            one(bag, s)
+        end
+    else
+        for b = 0, maxBag() do
+            local list = Inventory.slots[b]
+            for s = 1, list and #list or 0 do
+                one(b, s)
+            end
+        end
+    end
+    return affected
+end
+
+function Inventory.OnEvent(event, arg1, arg2)
+    if event == "BAG_UPDATE" then
+        markDirty(arg1)
+        if Inventory.useFallbackFlush then
+            scheduleFlush()
+        end
+    elseif event == "BAG_UPDATE_DELAYED" then
+        Inventory.Flush()
+    elseif event == "ITEM_LOCK_CHANGED" or event == "BAG_UPDATE_COOLDOWN" then
+        -- Cosmetic only: no re-classification here (T031 adds it on unlock).
+        local slot = event == "ITEM_LOCK_CHANGED" and arg2 or nil
+        callRefreshButtons(rereadSlots(arg1, slot))
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        if Inventory.layoutPending then
+            local held = Inventory.pendingDirty
+            Inventory.layoutPending = false
+            Inventory.pendingDirty = nil
+            callRefresh(held or {})
+        end
+    end
+end
+
+local eventFrame
+
+function Inventory.RegisterEvents()
+    if eventFrame then
+        return
+    end
+    eventFrame = CreateFrame("Frame")
+    eventFrame:SetScript("OnEvent", function(_, event, ...)
+        Inventory.OnEvent(event, ...)
+    end)
+    for _, event in ipairs({ "BAG_UPDATE", "ITEM_LOCK_CHANGED", "BAG_UPDATE_COOLDOWN",
+        "PLAYER_REGEN_ENABLED" }) do
+        eventFrame:RegisterEvent(event)
+    end
+    if not pcall(eventFrame.RegisterEvent, eventFrame, "BAG_UPDATE_DELAYED") then
+        Inventory.useFallbackFlush = true
+    end
+end

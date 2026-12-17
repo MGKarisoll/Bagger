@@ -81,3 +81,100 @@ describe("Inventory", function()
         assert.are.same({ 2, 2 }, { l[3].bag, l[3].slot })
     end)
 end)
+
+describe("Inventory events", function()
+    local ns, bags, refreshes, buttons, timers, combat
+
+    before_each(function()
+        _G.NUM_BAG_SLOTS = 4
+        bags, refreshes, buttons, timers, combat = {}, {}, {}, {}, false
+        _G.InCombatLockdown = function() return combat end
+        _G.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+        ns = {
+            Compat = {
+                GetNumSlots = function(bag) return bags[bag] and #bags[bag] or 0 end,
+                GetSlotFacts = function(bag, slot) return bags[bag][slot] or nil end,
+                GetBagFamily = function() return 0 end,
+            },
+            UI = {
+                Refresh = function(_, dirty) refreshes[#refreshes + 1] = dirty end,
+                RefreshButtons = function(_, slots) buttons[#buttons + 1] = slots end,
+            },
+        }
+        load.load("Inventory.lua", ns)
+        bags[0] = { { itemID = 1 }, false }
+        ns.Inventory.ScanAll()
+    end)
+
+    after_each(function()
+        _G.NUM_BAG_SLOTS, _G.InCombatLockdown, _G.C_Timer = nil, nil, nil
+    end)
+
+    it("batches many BAG_UPDATEs into one flush", function()
+        bags[0][2] = { itemID = 5 }
+        ns.Inventory.OnEvent("BAG_UPDATE", 0)
+        ns.Inventory.OnEvent("BAG_UPDATE", 0)
+        ns.Inventory.OnEvent("BAG_UPDATE", 99)
+        assert.are.equal(0, #refreshes)
+        ns.Inventory.OnEvent("BAG_UPDATE_DELAYED")
+        assert.are.equal(1, #refreshes)
+        assert.is_true(refreshes[1][0])
+        assert.are.equal(5, ns.Inventory.slots[0][2].facts.itemID)
+        ns.Inventory.OnEvent("BAG_UPDATE_DELAYED")
+        assert.are.equal(1, #refreshes)
+    end)
+
+    it("cosmetic events only refresh buttons", function()
+        bags[0][1] = { itemID = 1, locked = true }
+        ns.Inventory.OnEvent("ITEM_LOCK_CHANGED", 0, 1)
+        assert.are.equal(1, #buttons)
+        assert.are.equal(1, #buttons[1])
+        assert.is_true(ns.Inventory.slots[0][1].facts.locked)
+        ns.Inventory.OnEvent("BAG_UPDATE_COOLDOWN", 0)
+        assert.are.equal(2, #buttons)
+        assert.are.equal(2, #buttons[2])
+        assert.are.equal(0, #refreshes)
+    end)
+
+    it("defers the re-layout while in combat", function()
+        combat = true
+        ns.Inventory.OnEvent("BAG_UPDATE", 0)
+        ns.Inventory.OnEvent("BAG_UPDATE_DELAYED")
+        assert.are.equal(0, #refreshes)
+        combat = false
+        ns.Inventory.OnEvent("PLAYER_REGEN_ENABLED")
+        assert.are.equal(1, #refreshes)
+        assert.is_true(refreshes[1][0])
+        ns.Inventory.OnEvent("PLAYER_REGEN_ENABLED")
+        assert.are.equal(1, #refreshes)
+    end)
+
+    it("is nil-safe without ns.UI", function()
+        ns.UI = nil
+        ns.Inventory.OnEvent("BAG_UPDATE", 0)
+        ns.Inventory.OnEvent("BAG_UPDATE_DELAYED")
+        ns.Inventory.OnEvent("ITEM_LOCK_CHANGED", 0, 1)
+    end)
+
+    it("falls back to C_Timer when BAG_UPDATE_DELAYED cannot be registered", function()
+        local registered = {}
+        _G.CreateFrame = function()
+            return {
+                SetScript = function() end,
+                RegisterEvent = function(_, e)
+                    if e == "BAG_UPDATE_DELAYED" then error("unknown event") end
+                    registered[e] = true
+                end,
+            }
+        end
+        ns.Inventory.RegisterEvents()
+        _G.CreateFrame = nil
+        assert.is_true(registered.BAG_UPDATE)
+        assert.is_true(ns.Inventory.useFallbackFlush)
+        ns.Inventory.OnEvent("BAG_UPDATE", 0)
+        ns.Inventory.OnEvent("BAG_UPDATE", 1)
+        assert.are.equal(1, #timers)
+        timers[1]()
+        assert.are.equal(1, #refreshes)
+    end)
+end)
