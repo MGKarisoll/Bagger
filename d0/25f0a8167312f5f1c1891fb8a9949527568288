@@ -1,0 +1,25 @@
+Logic/Hooks.lua
+  s_8e403c7cf210c0::t_2944a0317a838f 13,20,31-32,37-39,41-44,83-86,91
+UI/Frame.lua
+  s_8e403c7cf210c0::t_1d662914b20d60 220-223,225-229,231,251,267
+specs/001-combined-bag-categories/tasks.md
+  s_8e403c7cf210c0::t_5ba65282108e91 173
+tests/unit/hooks_spec.lua
+  s_8e403c7cf210c0::t_8c002ac2601d4b 23-44,155-164
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d025f0a8167312f5f1c1891fb8a9949527568288",
+  "prompts": {},
+  "sessions": {
+    "s_8e403c7cf210c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "62e0a5e3-c1ff-462c-900c-2085210fbadf",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
