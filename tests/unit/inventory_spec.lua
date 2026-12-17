@@ -83,7 +83,7 @@ describe("Inventory", function()
         bags[2] = { false, false }
         bags[0] = { false }
         ns.Inventory.ScanAll()
-        local l = ns.Inventory:SlotList()
+        local l = ns.Inventory:OrderedSlots()
         assert.are.equal(3, #l)
         assert.are.same({ 0, 1 }, { l[1].bag, l[1].slot })
         assert.are.same({ 2, 2 }, { l[3].bag, l[3].slot })

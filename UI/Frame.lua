@@ -145,7 +145,8 @@ function UI.BuildFrame()
     return frame
 end
 
--- Free/total over general-purpose slots only (FR-005). Cheap: no frame work beyond SetText.
+-- Free/total over general-purpose slots only (FR-005); specialty and keyring slots are excluded.
+-- Cheap: no frame work beyond SetText.
 function UI.UpdateFooter()
     if not UI.footer then
         return
@@ -407,7 +408,8 @@ function UI:RefreshButtons(slots)
     end
 end
 
--- Full re-layout of every slot, out of combat only. Positions come from ns.Layout (top-left
+-- Full re-layout of every slot (carried bags, then the keyring; pinned Hearthstone first via
+-- Layout.Group), out of combat only. Positions come from ns.Layout (top-left
 -- offsets, growing right and down); `dirty` is unused until T030 re-classifies per bag.
 local function layoutAll()
     local ItemButtons = ns.ItemButtons
@@ -416,7 +418,7 @@ local function layoutAll()
         holdersParented = ItemButtons.SetHolderParent(UI.content)
     end
 
-    local sections = ns.Layout.Group(ns.Inventory:SlotList())
+    local sections = ns.Layout.Group(ns.Inventory:OrderedSlots())
     local layout = ns.Layout.Compute(sections, { separateGroups = UI.GetSeparateGroups() })
 
     generation = generation + 1
@@ -473,7 +475,7 @@ function UI:Refresh(_dirty)
     end
     if inCombat() then
         UI.layoutPending = true
-        updateButtons(ns.Inventory:SlotList())
+        updateButtons(ns.Inventory:OrderedSlots())
         UI.UpdateFooter()
         return
     end
