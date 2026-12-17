@@ -73,6 +73,11 @@ repo `MGKarisoll/Bagger`). These rules apply to every feature, before and during
    <base>`), never several tasks on one branch. Name task branches automatically, without
    asking: `NNN-TXXX-short-description` (feature number, task ID, a few kebab-case words from the
    task, e.g. `001-T007-category-rules`). Feature branches are still the user's choice.
+4. **Merge the PR automatically.** After opening a task's PR, enable auto-merge on it
+   (`gh pr merge <pr> --auto --merge`) so it merges as soon as required checks pass, without
+   asking. This applies to per-task PRs into the feature branch/`main` only; if auto-merge is
+   unavailable on the repo or the PR is blocked (failing checks, conflicts, requested changes),
+   say so rather than forcing the merge. Then move the ticket to its done column once merged.
 
 Project commands need the `project` scope on the `gh` token (`gh auth refresh -s project`). If
 the scope is missing or a project call fails, stop and say so rather than implementing without
