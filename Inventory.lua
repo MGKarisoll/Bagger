@@ -117,9 +117,6 @@ function Inventory:OrderedSlots()
     return out
 end
 
--- Kept for existing callers (UI/Frame.lua until T059).
-Inventory.SlotList = Inventory.OrderedSlots
-
 -- free, total over general-purpose slots only; specialty slots are in neither number (FR-005).
 function Inventory:FreeAndTotal()
     local free, total = 0, 0
