@@ -1,0 +1,1 @@
+-- Placeholder: implemented by T037 (see specs/001-combined-bag-categories/tasks.md).
