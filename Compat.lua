@@ -63,6 +63,9 @@ local flags = {
     HasBagFamily = function()
         return resolve("GetContainerNumFreeSlots", "GetContainerNumFreeSlots") ~= nil
     end,
+    HasKeyring = function()
+        return Compat.KeyringBag() ~= nil
+    end,
 }
 
 setmetatable(Compat, {
@@ -75,12 +78,35 @@ setmetatable(Compat, {
     end,
 })
 
-function Compat.GetNumSlots(bag)
+-- Slot count as the container API reports it (for the keyring that is its maximum, 32).
+local function apiNumSlots(bag)
     local f = resolve("GetContainerNumSlots", "GetContainerNumSlots")
     if not f then
         return 0
     end
     return f(bag) or 0
+end
+
+-- The keyring's bag ID, or nil when this client has none (FR-021, R14): the numeric global
+-- KEYRING_CONTAINER when the API reports slots for it. No literal fallback (R14).
+function Compat.KeyringBag()
+    local id = KEYRING_CONTAINER
+    if type(id) == "number" and apiNumSlots(id) > 0 then
+        return id
+    end
+    return nil
+end
+
+-- For the keyring the API says 32 (its maximum); GetKeyRingSize() is the real, growing size.
+function Compat.GetNumSlots(bag)
+    local count = apiNumSlots(bag)
+    if bag ~= nil and bag == Compat.KeyringBag() and type(GetKeyRingSize) == "function" then
+        local size = GetKeyRingSize()
+        if type(size) == "number" and size > 0 then
+            return size < count and size or count
+        end
+    end
+    return count
 end
 
 -- Returns texture, count, locked, quality, link, itemID (any may be nil); texture nil = empty.

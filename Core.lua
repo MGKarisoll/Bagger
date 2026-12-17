@@ -41,6 +41,9 @@ local function printDebug()
         say(("Compat: HasContainerAPI=%s HasInstantInfo=%s HasQuestInfo=%s HasBagFamily=%s"):format(
             tostring(C.HasContainerAPI), tostring(C.HasInstantInfo),
             tostring(C.HasQuestInfo), tostring(C.HasBagFamily)))
+        local keyring = C.KeyringBag()
+        say(("keyring bag: %s, slots: %s"):format(
+            keyring and tostring(keyring) or "none", keyring and tostring(C.GetNumSlots(keyring)) or "n/a"))
     else
         say("Compat: not loaded")
     end
