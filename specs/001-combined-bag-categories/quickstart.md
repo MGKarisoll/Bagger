@@ -48,6 +48,7 @@ Run each line in game. Record the results in research.md and set `## Interface:`
 /run local b=BaggerItemButton1; for k,v in pairs(b) do if type(v)=="table" and v.GetObjectType then print(k, v:GetObjectType(), v:GetName()) end end
 /run local b=BaggerItemButton1; for i,r in ipairs({b:GetRegions()}) do print(i, r:GetObjectType(), r:GetName()) end
 /run for i=1,NUM_CONTAINER_FRAMES do local f=_G["ContainerFrame"..i]; if f then print(i, f:IsShown(), f.GetBagID and f:GetBagID(), f:GetID(), f.bagID) end end
+/run print(NUM_BAG_SLOTS, NUM_REAGENTBAG_SLOTS, C_Container.GetContainerNumSlots(5))
 ```
 
 The last two lines list the real child names of a Bagger item button (run after `/reload` with Bagger

@@ -10,7 +10,7 @@ ns.Inventory = Inventory
 Inventory.slots = {}
 
 local function maxBag()
-    return NUM_BAG_SLOTS or 4
+    return ns.Compat.MaxBag()
 end
 
 -- Re-reads one bag through ns.Compat. Specialty is re-derived on every scan so a swapped bag is

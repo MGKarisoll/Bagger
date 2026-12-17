@@ -151,10 +151,11 @@ local function onFrameHide()
     decider.openedByGame = false
 end
 
--- Hides a default container frame that carries a carried-inventory bag (0..NUM_BAG_SLOTS).
+-- Hides a default container frame that carries a carried-inventory bag (0..Compat.MaxBag()).
+-- MaxBag = NUM_BAG_SLOTS + reagent slots.
 -- Never touches the keyring, bank bags, or a protected frame in combat (Hooks.ShouldHideDefault).
 local function hideIfDefaultBag(f)
-    if ns.Hooks.ShouldHideDefault(f, NUM_BAG_SLOTS, inCombat()) then
+    if ns.Hooks.ShouldHideDefault(f, ns.Compat.MaxBag(), inCombat()) then
         f:Hide()
     end
 end
@@ -191,7 +192,7 @@ local function watchDefaultContainers()
 end
 
 local function onHook(name, arg)
-    local action = ns.Hooks.ActionFor(name, arg, UI.hasToggleAllBags, NUM_BAG_SLOTS)
+    local action = ns.Hooks.ActionFor(name, arg, UI.hasToggleAllBags, ns.Compat.MaxBag())
     if action then
         local target = decider:Apply(action, GetTime(), isShown())
         if target ~= isShown() then

@@ -9,6 +9,17 @@ ns.Compat = Compat
 
 local BACKPACK = 0
 
+-- Highest carried-bag ID: NUM_BAG_SLOTS, plus the reagent bag slot(s) on builds that have them
+-- (a Mainline-style client puts the fifth carried bag at ID 5). The one shared upper bound for
+-- Inventory, the item-button pool and the bag hooks. Nil-safe: both globals are optional.
+function Compat.MaxBag()
+    local n = type(NUM_BAG_SLOTS) == "number" and NUM_BAG_SLOTS or 4
+    if type(NUM_REAGENTBAG_SLOTS) == "number" then
+        n = n + NUM_REAGENTBAG_SLOTS
+    end
+    return n
+end
+
 local function containerFn(name)
     local c = C_Container
     if type(c) == "table" and type(c[name]) == "function" then
