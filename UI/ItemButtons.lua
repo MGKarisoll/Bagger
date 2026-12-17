@@ -126,6 +126,55 @@ local function overlayOf(button)
     return overlay
 end
 
+-- Category stripe: 3 px texture on the button's left edge, created lazily once per button and
+-- reused. OVERLAY sub-level 1: above Bagger's icon (ARTWORK 7) and the template's frame art, below
+-- the count FontString (OVERLAY 7). A plain texture, so it may change in combat.
+local STRIPE_WIDTH = 3
+
+local function stripeOf(button)
+    local stripe = button.baggerStripe
+    if not stripe and button.CreateTexture then
+        stripe = button:CreateTexture(nil, "OVERLAY", nil, 1)
+        stripe:SetPoint("TOPLEFT", button, "TOPLEFT", 0, 0)
+        stripe:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 0, 0)
+        stripe:SetWidth(STRIPE_WIDTH)
+        stripe:Hide()
+        button.baggerStripe = stripe
+    end
+    return stripe
+end
+
+-- r, g, b of the category's colour, or nil when the category/colour is missing or malformed.
+local function categoryColor(category)
+    local cats = ns.Categories
+    local def = category and type(cats) == "table" and type(cats.byKey) == "table" and cats.byKey[category]
+    local c = type(def) == "table" and def.color
+    if type(c) == "table" and type(c.r) == "number" and type(c.g) == "number" and type(c.b) == "number" then
+        return c.r, c.g, c.b
+    end
+    return nil
+end
+
+local function setStripe(button, facts, category)
+    local r, g, b
+    if facts ~= nil then
+        r, g, b = categoryColor(category)
+    end
+    if not r and not button.baggerStripe then
+        return
+    end
+    local stripe = stripeOf(button)
+    if not stripe then
+        return
+    end
+    if r then
+        stripe:SetVertexColor(r, g, b, 1)
+        stripe:Show()
+    else
+        stripe:Hide()
+    end
+end
+
 -- Child lookup that never raises. The Mainline-style template on WoW Forever does not expose every
 -- child the Classic helpers (SetItemButtonCount, ...) look up by name, so Bagger resolves children
 -- itself and skips what is missing. Cached per button in button.baggerChildren.
@@ -265,6 +314,7 @@ function ItemButtons.Clear(button)
     if button.baggerOverlay then
         button.baggerOverlay:Hide()
     end
+    setStripe(button, nil, nil)
 end
 
 local function setCooldown(button, bag, slot)
@@ -293,6 +343,7 @@ function ItemButtons.Update(button, rec)
     setCount(button, facts and facts.count or 0)
     setQuality(button, facts and facts.quality or nil)
     setCooldown(button, rec.bag, rec.slot)
+    setStripe(button, facts, rec.category)
     local overlay = overlayOf(button)
     if facts == nil and rec.specialty == true then
         overlay:Show()

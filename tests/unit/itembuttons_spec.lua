@@ -7,7 +7,8 @@ local function texture(name)
     function t.GetName() return name end
     function t.SetTexture(self, v) self.tex = v end
     function t.SetDesaturated(self, v) self.desat = v end
-    function t.SetVertexColor() end
+    function t.SetVertexColor(self, r, g, b, a) self.color = { r, g, b, a } end
+    function t.SetWidth(self, w) self.width = w end
     function t.SetAllPoints() end
     function t.SetPoint(self, ...) self.points = { ... } end
     function t.SetTexCoord(self, ...) self.coords = { ... } end
@@ -34,10 +35,14 @@ local function button(opts)
     local b = { count = 1, regions = {} } -- `count` is a plain number field, as on the real template
     function b.GetName() return "BaggerItemButtonX" end
     function b.GetRegions(self) return unpack(self.regions) end
-    function b.CreateTexture(self, _, layer)
+    function b.CreateTexture(self, _, layer, ...)
         local t = texture(nil)
         if layer == "ARTWORK" then
             self.createdTex = t
+        elseif layer == "OVERLAY" then
+            self.overlayCount = (self.overlayCount or 0) + 1
+            t.layer = { layer, ... }
+            self.lastOverlay = t
         end
         return t
     end
@@ -129,5 +134,89 @@ describe("ItemButtons", function()
         assert.is_false(b.createdTex.shown)
         assert.equals("", b.created.text)
         assert.is_false(b.created.shown)
+    end)
+
+    describe("category stripe", function()
+        local function withStripe(b)
+            for _, t in ipairs(b.stripes) do
+                if t.width == 3 then return t end
+            end
+        end
+        local function stripeButton()
+            local b = button()
+            b.stripes = {}
+            local orig = b.CreateTexture
+            function b.CreateTexture(self, ...)
+                local t = orig(self, ...)
+                self.stripes[#self.stripes + 1] = t
+                return t
+            end
+            return b
+        end
+        local function recFor(cat, facts)
+            if facts == nil then return { bag = 0, slot = 1, category = cat } end
+            return { bag = 0, slot = 1, category = cat, facts = facts }
+        end
+        local item = { texture = "t", count = 1 }
+
+        local function setup(cats)
+            local ns = load.load("UI/ItemButtons.lua", {})
+            ns.Compat = { MaxBag = function() return 4 end, GetCooldown = function() return 0, 0, 0 end }
+            ns.Categories = cats
+            return ns.ItemButtons
+        end
+        local cats = { byKey = {
+            QUEST = { color = { r = 1, g = 0.5, b = 0.25 } },
+            MISC = { color = { r = 0, g = 0, b = 1 } },
+        } }
+
+        it("creates one 3 px stripe at OVERLAY sub-level 1 and reuses it", function()
+            local IB = setup(cats)
+            local b = stripeButton()
+            IB.Update(b, recFor("QUEST", item))
+            local s = withStripe(b)
+            assert.is_not_nil(s)
+            assert.same({ "OVERLAY", nil, 1 }, { s.layer[1], s.layer[2], s.layer[3] })
+            local n = #b.stripes
+            IB.Update(b, recFor("MISC", item))
+            assert.equals(n, #b.stripes)
+        end)
+
+        it("colours the stripe per category, opaque, and recolours on change", function()
+            local IB = setup(cats)
+            local b = stripeButton()
+            IB.Update(b, recFor("QUEST", item))
+            local s = withStripe(b)
+            assert.same({ 1, 0.5, 0.25, 1 }, s.color)
+            assert.is_true(s.shown)
+            IB.Update(b, recFor("MISC", item))
+            assert.same({ 0, 0, 1, 1 }, s.color)
+        end)
+
+        it("hides for empty slots, nil or unknown category, and on Clear", function()
+            local IB = setup(cats)
+            local b = stripeButton()
+            IB.Update(b, recFor("QUEST", item))
+            local s = withStripe(b)
+            IB.Update(b, recFor("QUEST", nil))
+            assert.is_false(s.shown)
+            IB.Update(b, recFor("QUEST", item))
+            IB.Update(b, recFor(nil, item))
+            assert.is_false(s.shown)
+            IB.Update(b, recFor("QUEST", item))
+            IB.Update(b, recFor("NOPE", item))
+            assert.is_false(s.shown)
+            IB.Update(b, recFor("QUEST", item))
+            IB.Clear(b)
+            assert.is_false(s.shown)
+        end)
+
+        it("does not raise without ns.Categories or with a malformed colour", function()
+            local b = stripeButton()
+            assert.has_no.errors(function() setup(nil).Update(b, recFor("QUEST", item)) end)
+            local bad = { byKey = { QUEST = { color = { r = 1 } } } }
+            assert.has_no.errors(function() setup(bad).Update(b, recFor("QUEST", item)) end)
+            assert.is_nil(withStripe(b))
+        end)
     end)
 end)
