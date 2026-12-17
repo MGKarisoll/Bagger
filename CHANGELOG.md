@@ -45,6 +45,7 @@ Not yet verified in game (rows marked open in `specs/001-combined-bag-categories
 - Opening and closing the window when the game opens bags at a vendor, mailbox, bank, auction house
   or trade window.
 - Right-click use of keys in the keyring section, in and out of combat.
-- The money display and the legend panel have not been confirmed in game.
+- The money display renders in game (2026-12-17), but its update after a vendor transaction, zero money
+  (`0c`) and six-figure gold are not yet confirmed; the legend panel has not been opened in game.
 - The 50 ms refresh batching after bag changes.
 - The bag key, open-all key and bag-slot clicks, and a completely full inventory.
