@@ -1,50 +1,100 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# Bagger Constitution
+
+Bagger is a World of Warcraft addon for the WoW Forever client that manages the player's bags
+(viewing, searching, organizing and sorting inventory).
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Client API Fidelity
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+- Bagger MUST target the WoW Forever client and use only API functions, events and widgets that
+  exist in that client. TODO(INTERFACE_VERSION): record the exact client build and `## Interface:`
+  value once confirmed.
+- Code MUST NOT assume Retail-only or newer-expansion APIs (e.g. `C_Container`, `C_Item`)
+  without a feature check (`if C_Container then ... else ... end`) and a working fallback.
+- Every API dependency that is uncertain MUST be verified in-game before a feature is marked done.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+Rationale: private and legacy clients diverge from Retail; an unverified API call breaks the addon
+for every user on load.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### II. Combat-Safe & Taint-Free (NON-NEGOTIABLE)
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+- Bagger MUST NOT call protected functions or modify protected/secure frames during combat
+  lockdown; any such work MUST be deferred until `PLAYER_REGEN_ENABLED`.
+- Bagger MUST NOT replace or hook Blizzard secure code in ways that spread taint (prefer
+  `hooksecurefunc` over overwriting globals; never overwrite Blizzard globals).
+- Item-use buttons MUST use secure templates so clicking an item still works in combat.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Rationale: taint errors ("action blocked by an addon") make the default UI unusable in combat,
+which is the worst failure a bag addon can cause.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### III. Non-Destructive Item Handling
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+- Bagger MUST NOT delete, sell, destroy, mail or equip items on its own initiative; such actions
+  happen only from an explicit player click.
+- Sorting/stacking MUST move items one step at a time, respect locked items
+  (`ITEM_LOCK_CHANGED`), stop cleanly when interrupted (combat, vendor/bank/mail closed), and never
+  leave items in an unknown state.
+- Automation MUST stay within what the game permits from a single hardware event; no botting or
+  unattended actions.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+Rationale: players' items are irreplaceable; one lost item outweighs any convenience feature.
+
+### IV. Lightweight Performance
+
+- Bag updates MUST be event-driven (`BAG_UPDATE`, `BAG_UPDATE_DELAYED`, etc.) and batched or
+  throttled; no full rescans in `OnUpdate`.
+- Frames and buttons MUST be pooled and reused rather than recreated.
+- Opening bags MUST not cause a visible frame hitch on a full inventory; memory growth during play
+  MUST stay bounded (no unbounded caches or table churn per event).
+
+Rationale: bag frames open constantly; any per-event cost is paid hundreds of times per session.
+
+### V. Simplicity & Self-Containment
+
+- Bagger MUST load and work with no other addons installed. Third-party libraries are allowed only
+  when embedded under `Libs/` and listed in the `.toc`, with the need justified in the plan.
+- Global namespace use MUST be limited to the addon table, SavedVariables and frame names
+  required by the game; all other code uses locals.
+- Start with the smallest feature that solves the problem (YAGNI); added options and complexity
+  MUST be justified in the feature plan.
+
+Rationale: a small, self-contained addon is easier to keep compatible with a niche client.
+
+## Technical Constraints
+
+- Language: Lua 5.1 as embedded in the WoW client, plus XML only where templates require it.
+- Packaging: a single addon folder `Bagger/` with `Bagger.toc` as the entry point; file load order
+  is declared in the `.toc`.
+- Settings persist in versioned SavedVariables (`BaggerDB` account-wide, per-character data keyed
+  by realm and character). Every schema change MUST include a migration from the prior version and
+  MUST NOT wipe existing user settings.
+- No network access, external processes or file I/O beyond SavedVariables (the client provides
+  none, and none may be assumed).
+- User-facing strings SHOULD go through a locale table to allow later localization.
+
+## Development Workflow & Quality Gates
+
+- Features follow the Spec Kit flow: `/speckit-specify` → `/speckit-plan` → `/speckit-tasks` →
+  `/speckit-implement`. Plans MUST include a Constitution Check against Principles I–V.
+- Lua code MUST pass `luacheck` (configured with the WoW globals used) with no warnings before
+  merge.
+- Pure logic (sorting order, filters, search parsing, SavedVariables migrations) MUST be kept in
+  functions free of WoW API calls so it can be unit-tested outside the client (e.g. with `busted`).
+- Every feature MUST have an in-game manual test checklist covering: login/reload with no Lua
+  errors (BugSack or `/console scriptErrors 1`), opening bags in and out of combat, a full
+  inventory, bank/vendor/mail interactions, and an interrupted sort.
+- A release MUST bump `## Version:` in the `.toc` and record changes in a changelog.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+- This constitution supersedes other practices for Bagger. Plans, tasks and reviews MUST verify
+  compliance; any deviation MUST be recorded with its justification in the plan's Complexity
+  Tracking section.
+- Amendments are made through `/speckit-constitution`, documented in the Sync Impact Report and
+  committed together with any changes needed to keep existing specs and plans consistent.
+- Versioning follows semantic versioning: MAJOR for removing or redefining a principle, MINOR for
+  a new principle or section or materially expanded guidance, PATCH for clarifications and wording.
+- Compliance is reviewed at every `/speckit-plan` (Constitution Check) and `/speckit-analyze` run.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-17
