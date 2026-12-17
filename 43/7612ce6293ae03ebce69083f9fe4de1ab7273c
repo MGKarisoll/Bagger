@@ -1,0 +1,19 @@
+CLAUDE.md
+  s_a7a3ff9484e6ea::t_2407f59c9ab503 48-49,53-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "437612ce6293ae03ebce69083f9fe4de1ab7273c",
+  "prompts": {},
+  "sessions": {
+    "s_a7a3ff9484e6ea": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0ed72bbc-7e54-4a4b-b046-1eb71a2e6142",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
