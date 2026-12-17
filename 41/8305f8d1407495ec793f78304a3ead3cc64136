@@ -1,0 +1,23 @@
+Inventory.lua
+  s_8f8e15a1768105::t_486747cdcbc9bd 88-235
+specs/001-combined-bag-categories/tasks.md
+  s_8f8e15a1768105::t_815ea26aa514d9 79
+tests/unit/inventory_spec.lua
+  s_8f8e15a1768105::t_b55c3dbef700f4 84-180
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "418305f8d1407495ec793f78304a3ead3cc64136",
+  "prompts": {},
+  "sessions": {
+    "s_8f8e15a1768105": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "94049def-8fe7-4178-9b89-8f05b0c2aba0",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
