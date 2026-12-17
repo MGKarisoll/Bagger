@@ -1,0 +1,21 @@
+local _, ns = ...
+
+-- Default (enUS) strings. Other locales override entries in ruRU.lua.
+-- Missing keys fall back to the key itself so a gap is visible, never an error.
+ns.L = setmetatable({
+    TITLE = "Bagger",
+    CAT_QUEST = "Quest",
+    CAT_EQUIPMENT = "Equipment",
+    CAT_CONSUMABLE = "Consumables",
+    CAT_CRAFTING = "Crafting",
+    CAT_MISC = "Miscellaneous",
+    CAT_JUNK = "Junk",
+    EMPTY = "Empty",
+    FREE_SLOTS = "%d/%d",
+    LEGEND = "Categories",
+    SPECIALTY_SLOT = "Specialty bag",
+}, {
+    __index = function(_, key)
+        return key
+    end,
+})
