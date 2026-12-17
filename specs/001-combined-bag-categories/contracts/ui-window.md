@@ -26,7 +26,13 @@ Each hooked function maps to exactly one action:
 
 - On a build without `ToggleAllBags`, the open-all key calls `OpenAllBags()` itself, so there
   `OpenAllBags(forceOpen)` toggles unless `forceOpen` is truthy. **VERIFY IN-GAME** (quickstart §4
-  rows 2, 3 and 14)
+  rows 2, 3, 14, 22 and 23)
+- On such a build the game's own opening (FR-002a) is expected to arrive as `OpenBackpack`,
+  `OpenBag` or `OpenAllBags` with a truthy argument, so it still counts as a show action and
+  sets `openedByGame`. If the game instead calls `OpenAllBags()` with no argument at a vendor,
+  bank, mailbox, auction house or trade, the call cannot be told apart from the key press: the
+  window would not close on leaving, and a window that was already open would close. Quickstart
+  §4 rows 22 and 23 fail in that case; stop and raise it with the user (tasks.md T026).
 - Nested calls: Blizzard functions call each other (for example `ToggleAllBags` → `OpenAllBags` →
   `OpenBackpack`), and post-hooks fire innermost first. Bagger remembers the window's shown state
   at the first hook of a `GetTime()` tick and computes every later hook in that tick from that

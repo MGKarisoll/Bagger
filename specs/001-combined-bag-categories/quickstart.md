@@ -70,7 +70,7 @@ checks above are only available as `/run` lines.
 | 6 | Carry a grey-quality weapon | In Junk, not Equipment | US2-2, FR-010 |
 | 7 | Carry a quest-starter item of a non-quest class | In Quest items | R4 |
 | 8 | Hover several items | Tooltip normal; icon, count and cooldown readable | US2-4 |
-| 9 | Click the `?` button | Legend lists six categories with colours, then the dimmed specialty-slot row | US2-5, FR-014 |
+| 9 | Click the `?` button | Legend lists six categories with colours, then the dimmed specialty-slot row | US2-5, FR-012, FR-014 |
 | 10 | Empty one category | Its section disappears; loot one → it reappears | US2-7, US2-8 |
 | 11 | Enter combat, right-click a potion/food | Item used; no "action blocked" | US1-2, SC-007 |
 | 12 | Loot during combat | Icon, count and colour update; sections re-lay out when combat ends | FR-014a |
@@ -83,7 +83,7 @@ checks above are only available as `/run` lines.
 | 19 | Character with 0 money / large gold | Shows `0` copper / full value readable | US3-3, edge case |
 | 20 | Fresh login with an uncached item | Shown as Miscellaneous, recoloured when info arrives | FR-011 |
 | 21 | Disable all other addons, repeat 1–4 | Works standalone | Principle V |
-| 22 | With the window closed, open a vendor, then leave; repeat at a mailbox, the bank, the auction house and a trade | Bagger window opens each time with no default bag frame, and closes on leaving | US1-6, FR-002a |
+| 22 | With the window closed, open a vendor, then leave; repeat at a mailbox, the bank, the auction house and a trade | Bagger window opens each time with no default bag frame, and closes on leaving. If it stays open here, or closes in row 23, the game may be calling `OpenAllBags()` with no argument (contracts/ui-window.md § Hook behaviour): stop and report | US1-6, FR-002a |
 | 23 | Open the window with the bag key, then open a vendor and leave | Window stays open after leaving, as the default bags do | FR-002a |
 | 24 | Equip a specialty bag (quiver, ammo pouch, soul shard or profession bag) with some empty slots; then fill every general-purpose slot | Its empty slots are dimmed and come last in the Empty area; the footer count leaves them out and reads 0/N once the general-purpose slots are full; an item put into a dimmed slot looks normal | FR-005, FR-014 |
 

@@ -61,7 +61,7 @@ files
 
 | Principle | Status | How the design complies |
 |---|---|---|
-| I. Client API Fidelity | ✅ Pass, with verification items | Every uncertain API goes through `Compat` with a feature check and fallback (R2–R4, R6, R7, R9, R13). Uncertain calls are listed as **VERIFY IN-GAME** with `/run` checks in quickstart §3. The interface value TODO stays open until the user records it (R1). |
+| I. Client API Fidelity | ✅ Pass, with verification items | Every uncertain container, item-info, quest-info and bag-family API goes through `Compat` with a feature check and fallback (R2–R4, R13); the bag functions to hook, the button template, the events and the money frame are feature-checked where they are used (R5–R7, R9). Uncertain calls are listed as **VERIFY IN-GAME** with `/run` checks in quickstart §3. The interface value TODO stays open until the user records it (R1). |
 | II. Combat-Safe & Taint-Free | ✅ Pass | Only `hooksecurefunc` post-hooks, no global overwrites (R5). Buttons use the secure Blizzard item template and are pre-created at login (R6). `SetPoint`/`Show`/`Hide` on buttons only outside `InCombatLockdown()`, otherwise deferred to `PLAYER_REGEN_ENABLED` (R7, FR-014a). |
 | III. Non-Destructive Item Handling | ✅ Pass | No code path moves, sells or uses items. All actions come from the template's click handlers. No sorting in this feature. Locked items are not reclassified. |
 | IV. Lightweight Performance | ✅ Pass | Dirty-bag batching through `BAG_UPDATE_DELAYED`. Cosmetic events touch only affected buttons. Button and header pools are reused. No `OnUpdate` except a self-removing one-frame fallback (R7). |
@@ -148,7 +148,6 @@ No constitution violations. This section is intentionally empty.
    `QUEST_ACCEPTED`, `QUEST_REMOVED`, `C_Timer` and `debugprofilestop` exist (R4, R7).
 7. Confirm the item-button template is not protected, so the window can open and close in
    combat (R6 § Window in combat), and which item-button helper functions exist (R6).
-
 8. Confirm a bag-family API exists (`GetContainerNumFreeSlots`, R13), and that the game closes
    only the bags it opened itself when a vendor, bank, mail, auction or trade window closes (R5,
    FR-002a).

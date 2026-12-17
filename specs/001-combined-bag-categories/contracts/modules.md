@@ -43,13 +43,13 @@ ns.DB.DEFAULT_POSITION               -- { point = "BOTTOMRIGHT", relativePoint =
 
 ## API-bound modules
 
-### `ns.Compat` (single place for build differences; R2–R4)
+### `ns.Compat` (single place for build differences; R2–R4, R13)
 ```lua
 ns.Compat.GetNumSlots(bag) -> integer
 ns.Compat.GetSlotFacts(bag, slot) -> ItemFacts | nil
 ns.Compat.GetCooldown(bag, slot) -> start, duration, enable
-ns.Compat.GetBagFamily(bag) -> integer   -- 0 = general-purpose; 0 for the backpack and when the
-                              -- client has no bag-family API (R13)
+ns.Compat.GetBagFamily(bag) -> integer   -- 0 = general-purpose; 0 for the backpack, when the
+                              -- client has no bag-family API, and when the API returns nil (R13)
 ns.Compat.HasContainerAPI, ns.Compat.HasInstantInfo, ns.Compat.HasQuestInfo, ns.Compat.HasBagFamily
                               -- booleans for diagnostics (/bagger debug)
 ```
@@ -95,4 +95,4 @@ ns.Legend:Toggle()            -- show/hide the legend panel
 
 `/bagger`: toggles the window. `/bagger debug`: prints the client build, the interface number,
 which Compat paths are active, any bag functions that could not be hooked, and the last full
-refresh time in ms, so the user can verify R1–R5 and SC-002 on their client.
+refresh time in ms, so the user can verify R1–R5, R13 and SC-002 on their client.

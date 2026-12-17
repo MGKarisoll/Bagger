@@ -100,7 +100,7 @@ the slot is re-classified, and a re-layout is requested if the category changed.
 | `key` | category key or `"EMPTY"` | `EMPTY` is always last |
 | `header` | FontString | text = localized name, coloured with the category colour; EMPTY header is uncoloured |
 | `slots` | array of BagSlot | bag order kept (bag asc, slot asc). In `EMPTY`, slots with `specialty == false` come first and `specialty == true` slots follow, each group in bag order (FR-014) |
-| `visible` | boolean | false when `#slots == 0` (FR-014); this applies to `EMPTY` too, so with no free slots the Empty area and its header are hidden |
+| `visible` | boolean | false when `#slots == 0` (FR-014); this applies to `EMPTY` too, so with no empty slots of either kind (general-purpose or specialty) the Empty area and its header are hidden |
 
 ## Layout (pure, `Logic/Layout.lua`)
 

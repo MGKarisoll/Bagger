@@ -65,7 +65,7 @@ before the related task is marked done.
   `ContainerFrameN` that the original call opened. Escape closes the window through
   `tinsert(UISpecialFrames, "BaggerFrame")`. Only carried-inventory bags (0 to `NUM_BAG_SLOTS`) are
   intercepted; bank bags are left alone (out of scope). **VERIFY IN-GAME** (which functions exist,
-  and the toggle behaviour in quickstart §4 rows 2, 3 and 14)
+  and the toggle behaviour in quickstart §4 rows 2, 3, 14, 22 and 23)
 - **Hook behaviour**: Toggle functions toggle, open functions show and close functions hide. Nested
   calls are coalesced per `GetTime()` tick so the outermost call decides; the exact rules are in
   contracts/ui-window.md § Hook behaviour.
@@ -199,7 +199,8 @@ before the related task is marked done.
   returns the second value of `C_Container.GetContainerNumFreeSlots(bag)` when it exists,
   otherwise of the legacy global `GetContainerNumFreeSlots(bag)`. The backpack is always 0. If
   neither function exists, every bag is treated as general-purpose: nothing is dimmed and the
-  count covers every slot, which is the behaviour before this decision. **VERIFY IN-GAME**
+  count covers every slot, which is the behaviour before this decision. A nil family from an
+  existing function is treated as 0 too. **VERIFY IN-GAME**
   (quickstart §3)
 - **Marking**: An empty slot of a specialty bag is dimmed with a black overlay at 55% alpha. The
   overlay is a plain texture on the button, so it can change during combat like the category
