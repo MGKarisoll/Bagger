@@ -1,0 +1,21 @@
+Bagger/Locale/ruRU.lua
+  s_cf80bad89bbdc3::t_355bf6675c9cb6 1-18
+specs/001-combined-bag-categories/tasks.md
+  s_cf80bad89bbdc3::t_08ef6849a17bf1 53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "793d2809ae8249e74177f08d7d1b6a234f729709",
+  "prompts": {},
+  "sessions": {
+    "s_cf80bad89bbdc3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3d13ed79-ccf2-4986-9b86-8a41fc270c3a",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
