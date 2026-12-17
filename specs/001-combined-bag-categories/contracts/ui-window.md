@@ -7,7 +7,7 @@
 | Bag key (`ToggleBackpack`) | Toggles `BaggerFrame` |
 | Open-all-bags key (`ToggleAllBags`; on builds without it, `OpenAllBags()` with no argument) | Toggles `BaggerFrame` |
 | Click backpack or bag slot (`ToggleBag(0..ns.Compat.MaxBag())`) | Toggles `BaggerFrame` |
-| Keyring key or button (`ToggleKeyRing`, VERIFY IN-GAME; or `ToggleBag`/`OpenBag` with `ns.Compat.KeyringBag()`) | Toggles (or shows) `BaggerFrame`: the keys are always in the combined window (FR-020) |
+| Keyring key or button (`ToggleKeyRing` does not exist here; the game's function is unknown, VERIFY IN-GAME; `ToggleBag`/`OpenBag` with `ns.Compat.KeyringBag()` are triggers) | Toggles (or shows) `BaggerFrame`: the keys are always in the combined window (FR-020) |
 | Game opens bags (vendor, mail, bank, auction house, trade → `OpenAllBags`/`OpenBackpack`/`OpenBag`) | Shows `BaggerFrame` (FR-002a) |
 | Game closes bags (`CloseAllBags`, `CloseBackpack`, `CloseBag`, e.g. on leaving the vendor) | Hides `BaggerFrame` if the game opened it; leaves it open if the player had opened it before (FR-002a) |
 | Escape | Hides `BaggerFrame` (`UISpecialFrames`) |
@@ -16,7 +16,7 @@
 No default `ContainerFrameN` for bags 0..`ns.Compat.MaxBag()` stays visible while Bagger is loaded.
 The same holds for the default keyring window (the `ContainerFrameN` whose bag is
 `ns.Compat.KeyringBag()`; `ContainerFrame2`, "Связка ключей", on this client): it is hidden after
-every hook (FR-020). When `KeyringBag()` is nil, nothing about the keyring is hooked or hidden.
+every hook and whenever it is shown (`OnShow`), since the game's way of opening it is unknown (FR-020). When `KeyringBag()` is nil, nothing about the keyring is hooked or hidden.
 
 ### Hook behaviour
 

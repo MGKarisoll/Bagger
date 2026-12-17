@@ -73,9 +73,9 @@ The function is deterministic and never raises, whatever the input (nil fields i
 
 | Field | Type | Notes |
 |---|---|---|
-| `bag` | integer 0..`ns.Compat.MaxBag()`, or `ns.Compat.KeyringBag()` | carried bags (backpack, 4 bag slots, reagent bag slot 5; see research.md) plus the keyring when `KeyringBag()` is not nil (bag `-1` on this client, R14; FR-019, FR-021) |
+| `bag` | integer 0..`ns.Compat.MaxBag()`, or `ns.Compat.KeyringBag()` | carried bags (backpack, 4 bag slots, reagent bag slot 5; see research.md) plus the keyring when `KeyringBag()` is not nil (bag `-1` on this client, R14; FR-019, FR-021); the keyring has `ns.Compat.GetNumSlots(-1)` = `min(GetKeyRingSize(), API count)` slots, 8 here, not the API's 32 |
 | `slot` | integer ≥ 1 | |
-| `specialty` | boolean | true when the slot's bag accepts only certain items (`ns.Compat.GetBagFamily(bag) ~= 0`); always false for the backpack; **always true for the keyring bag**, even if the family API returns 0 or nil for it (R14); re-read on every `ScanBag` (research R13) |
+| `specialty` | boolean | true when the slot's bag accepts only certain items (`ns.Compat.GetBagFamily(bag) ~= 0`); always false for the backpack; **always true for the keyring bag**: the family API returns 0 for it on this client (verified, R14); re-read on every `ScanBag` (research R13) |
 | `facts` | ItemFacts or nil | nil = empty slot |
 | `category` | key or nil | nil when empty |
 | `pending` | boolean | waiting for `GET_ITEM_INFO_RECEIVED` |
