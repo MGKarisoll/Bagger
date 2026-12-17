@@ -15,7 +15,6 @@ Compat.lua
 Inventory.lua
 UI/Frame.lua
 UI/ItemButtons.lua
-UI/Sections.lua
 UI/Legend.lua
 UI/Money.lua
 Core.lua
