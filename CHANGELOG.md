@@ -5,23 +5,46 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### 0.1.0
+Nothing yet.
 
-#### Changed
+## [0.1.0] - unreleased (pending in-game verification)
 
-- Spec: the Hearthstone is always shown first (even though it is Miscellaneous), in both layouts;
-  the keyring is shown in the combined window as specialty slots (dimmed when empty, not counted in
-  the free-slot total) and the default keyring window is hidden; items stay in the continuous
-  category-ordered grid by default (already so).
+`## Version: 0.1.0` is set in `Bagger.toc` (`## Interface: 16001`, WoW Forever 1.60.1 build 71427).
+The release is **not tagged and has no date** yet: the in-game verification tasks (T026, T036,
+T039, T060, T045) are incomplete. See "Known issues" below.
 
-- Items flow in one continuous grid by category order, without category name headers.
+### Added
 
-#### Added
+- Combined bag window showing the backpack and all carried bags (including the reagent bag slot) in
+  one frame; it replaces the default bag windows, which are hidden.
+- Item categories Quest, Equipment, Consumables, Crafting, Miscellaneous and Junk, classified by
+  numeric item class/subclass IDs so the ruRU and enUS clients behave identically.
+- Colour-coded corner brackets on each item slot mark its category.
+- `?` button in the title bar opens a legend of the category colours and the specialty-slot row.
+- Items flow in one continuous grid in category order, without category name headers.
+- Title-bar button (`G` / `Г`) to separate item groups, one row each; the choice is remembered per
+  character.
+- The Hearthstone is always shown first, in both layouts.
+- The keyring is shown after the bags as specialty slots (dimmed when empty); the default keyring
+  window is no longer shown.
+- Free/total slot counter in the footer; specialty-bag and keyring slots are not counted.
+- Gold, silver and copper display in the footer.
+- Slash commands `/bagger` (toggle the window) and `/bagger debug`.
+- Window position saved per character. SavedVariables schema v2 (`separateGroups` per character).
 
-- The Hearthstone is always shown first in the window, in both layouts.
-- The keyring is shown in the combined window after the bags as specialty slots (dimmed when empty,
-  not counted in the free-slot total); the default keyring window is no longer shown.
-- Combined bag window showing all bags in one frame.
-- Title-bar button (`G` / `Г`) to separate item groups, one row each; remembered per character.
-- Colour-coded item categories, classified by numeric item class/subclass IDs
-  (identical on ruRU and enUS clients).
+### Fixed
+
+- Item buttons now show their stack count, icon and the client's empty-slot art.
+- Default bag frames, including the reagent bag frame, no longer stay open next to Bagger.
+- Files missing from the `.toc` load list were added (placeholders resolved).
+
+### Known issues
+
+Not yet verified in game (rows marked open in `specs/001-combined-bag-categories/research.md`):
+
+- Opening and closing the window when the game opens bags at a vendor, mailbox, bank, auction house
+  or trade window.
+- Right-click use of keys in the keyring section, in and out of combat.
+- The money display and the legend panel have not been confirmed in game.
+- The 50 ms refresh batching after bag changes.
+- The bag key, open-all key and bag-slot clicks, and a completely full inventory.
