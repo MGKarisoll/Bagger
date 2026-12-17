@@ -10,12 +10,14 @@ Hooks.HOOK_NAMES = {
     "ToggleBackpack", "ToggleBag", "ToggleAllBags",
     "OpenBackpack", "OpenBag", "OpenAllBags",
     "CloseBackpack", "CloseBag", "CloseAllBags",
+    "ToggleKeyRing", -- absent on WoW Forever (R14): then recorded in UI.missingHooks, not hooked
 }
 
 local ACTION = {
     ToggleBackpack = "toggle", ToggleBag = "toggle", ToggleAllBags = "toggle",
     OpenBackpack = "show", OpenBag = "show", OpenAllBags = "show",
     CloseBackpack = "hide", CloseBag = "hide", CloseAllBags = "hide",
+    ToggleKeyRing = "toggle",
 }
 
 local BY_BAG_ID = { ToggleBag = true, OpenBag = true, CloseBag = true }
@@ -26,13 +28,20 @@ local BACKPACK = { ToggleBackpack = true, OpenBackpack = true, CloseBackpack = t
 -- @param arg        first argument of the call (bag ID, or forceOpen for OpenAllBags)
 -- @param hasToggleAll whether this build has ToggleAllBags
 -- @param numBagSlots NUM_BAG_SLOTS (bags 0..numBagSlots are carried-inventory bags)
-function Hooks.ActionFor(name, arg, hasToggleAll, numBagSlots)
+-- @param keyringBag ns.Compat.KeyringBag() or nil; also accepted as a bag ID (FR-020)
+function Hooks.ActionFor(name, arg, hasToggleAll, numBagSlots, keyringBag)
     local action = ACTION[name]
     if not action then
         return nil
     end
+    if name == "ToggleKeyRing" then
+        return keyringBag ~= nil and action or nil
+    end
     if BY_BAG_ID[name] then
-        if type(arg) ~= "number" or arg < 0 or arg > numBagSlots then
+        if type(arg) ~= "number" then
+            return nil
+        end
+        if arg ~= keyringBag and (arg < 0 or arg > numBagSlots) then
             return nil
         end
     elseif BACKPACK[name] then
@@ -71,14 +80,15 @@ function Hooks.BagIdOf(frame)
 end
 
 --- Whether a default container frame must be hidden while Bagger is active: it is shown and
--- carries a carried-inventory bag (0..numBagSlots). Never the keyring (-2), bank bags, or a
--- protected frame during combat. Frames with an unknown bag ID are left alone.
-function Hooks.ShouldHideDefault(frame, numBagSlots, inCombat)
+-- carries a carried-inventory bag (0..numBagSlots) or the keyring bag (keyringBag, may be
+-- nil). Never bank bags, or a protected frame during combat. Frames with an unknown bag ID
+-- are left alone.
+function Hooks.ShouldHideDefault(frame, numBagSlots, inCombat, keyringBag)
     if type(frame) ~= "table" or not frame:IsShown() then
         return false
     end
     local id = Hooks.BagIdOf(frame)
-    if not id or id < 0 or id > numBagSlots then
+    if not id or (id ~= keyringBag and (id < 0 or id > numBagSlots)) then
         return false
     end
     if inCombat and frame:IsProtected() then

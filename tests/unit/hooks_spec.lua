@@ -20,6 +20,28 @@ describe("ns.Hooks.ActionFor", function()
         assert.equal("hide", H.ActionFor("CloseAllBags", nil, true, 4))
     end)
 
+    it("accepts the keyring bag as a bag ID trigger, only when it exists", function()
+        assert.equal("toggle", H.ActionFor("ToggleBag", -1, true, 4, -1))
+        assert.equal("show", H.ActionFor("OpenBag", -1, true, 4, -1))
+        assert.equal("hide", H.ActionFor("CloseBag", -1, true, 4, -1))
+        assert.is_nil(H.ActionFor("ToggleBag", -1, true, 4, nil))
+        assert.is_nil(H.ActionFor("OpenBag", -2, true, 4, -1))
+        assert.is_nil(H.ActionFor("OpenBag", 5, true, 4, -1))
+    end)
+
+    it("treats ToggleKeyRing as a toggle only when the keyring exists", function()
+        assert.equal("toggle", H.ActionFor("ToggleKeyRing", nil, true, 4, -1))
+        assert.is_nil(H.ActionFor("ToggleKeyRing", nil, true, 4, nil))
+    end)
+
+    it("lists ToggleKeyRing among the hook targets", function()
+        local found = false
+        for _, n in ipairs(H.HOOK_NAMES) do
+            found = found or n == "ToggleKeyRing"
+        end
+        assert.is_true(found)
+    end)
+
     it("ignores bank bag IDs and bad IDs", function()
         assert.is_nil(H.ActionFor("ToggleBag", 5, true, 4))
         assert.is_nil(H.ActionFor("OpenBag", 11, true, 4))
@@ -128,6 +150,16 @@ describe("ns.Hooks default container frames", function()
         assert.is_false(H.ShouldHideDefault(frame({ getBagID = 5 }), 4, false))
         assert.is_false(H.ShouldHideDefault(frame({ getBagID = 1, shown = false }), 4, false))
         assert.is_false(H.ShouldHideDefault(frame({}), 4, false))
+    end)
+
+    it("hides the shown default keyring frame, when a keyring bag exists", function()
+        assert.is_true(H.ShouldHideDefault(frame({ getBagID = -1 }), 4, false, -1))
+        assert.is_true(H.ShouldHideDefault(frame({ getID = -1 }), 4, false, -1))
+        assert.is_true(H.ShouldHideDefault(frame({ bagID = -1 }), 4, false, -1))
+        assert.is_false(H.ShouldHideDefault(frame({ getBagID = -1, shown = false }), 4, false, -1))
+        assert.is_false(H.ShouldHideDefault(frame({ getBagID = -1 }), 4, false, nil))
+        assert.is_false(H.ShouldHideDefault(frame({ getBagID = -1, protected = true }), 4, true, -1))
+        assert.is_false(H.ShouldHideDefault(frame({ getBagID = 5 }), 4, false, -1))
     end)
 
     it("skips protected frames in combat only", function()
