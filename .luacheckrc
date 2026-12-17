@@ -23,6 +23,7 @@ local addon = {
         "GetBuildInfo",
         "GetLocale",
         "GetMoney",
+        "GetCoinTextureString",
         "GetItemInfo",
         "GetItemInfoInstant",
         "GetContainerNumSlots",
