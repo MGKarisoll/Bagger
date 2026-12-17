@@ -1,0 +1,19 @@
+CLAUDE.md
+  s_cc7da725163bf7::t_03d82d8058a00b 76-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b1b6b168056b127de44d1de35b8f0c17a1655580",
+  "prompts": {},
+  "sessions": {
+    "s_cc7da725163bf7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f4fa5b56-ce76-4b67-91a9-334698dfd27b",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
