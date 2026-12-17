@@ -24,7 +24,8 @@ before the related task is marked done.
 ## R2. Container API: `C_Container` vs legacy globals
 
 - **Decision**: Use a small compatibility module (`Compat.lua`) that exposes `GetNumSlots(bag)`,
-  `GetSlotInfo(bag, slot)`, `GetQuestInfo(bag, slot)` and `GetCooldown(bag, slot)`. Each one uses
+  `GetSlotFacts(bag, slot)` (item, lock and quest facts in one table) and `GetCooldown(bag, slot)`.
+  Each one uses
   `C_Container.*` when it exists, otherwise the legacy global (`GetContainerNumSlots`,
   `GetContainerItemInfo`, `GetContainerItemQuestInfo`, `GetContainerItemCooldown`). It always
   returns one normalised table/tuple shape. **VERIFY IN-GAME**
@@ -48,7 +49,7 @@ before the related task is marked done.
 
 ## R4. Quest item detection
 
-- **Decision**: An item is a Quest item when `GetQuestInfo(bag, slot)` reports `isQuestItem` or a
+- **Decision**: An item is a Quest item when `GetSlotFacts(bag, slot)` reports `isQuestItem` or a
   non-nil `questID` (quest starter), **or** its `classID == 12`. If the quest-info API does not
   exist, use `classID == 12` alone. **VERIFY IN-GAME**
 - **Rationale**: This matches the spec's category table ("class 12, plus anything the game flags as
@@ -64,6 +65,9 @@ before the related task is marked done.
   `ContainerFrameN` that the original call opened. Escape closes the window through
   `tinsert(UISpecialFrames, "BaggerFrame")`. Only carried-inventory bags (0 to `NUM_BAG_SLOTS`) are
   intercepted; bank bags are left alone (out of scope).
+- **Hook behaviour**: Toggle functions toggle, open functions show and close functions hide. Nested
+  calls are coalesced per `GetTime()` tick so the outermost call decides; the exact rules are in
+  contracts/ui-window.md § Hook behaviour.
 - **Rationale**: Principle II forbids overwriting Blizzard globals. Post-hooks keep the secure call
   chain intact, and default container frames are not protected, so closing them is allowed in
   combat.
@@ -108,7 +112,8 @@ before the related task is marked done.
   it rescans the dirty bags, reclassifies their items and re-lays out once. If the build lacks
   `BAG_UPDATE_DELAYED`, a one-shot `C_Timer.After(0, flush)` is used, or a one-frame `OnUpdate` that
   removes itself. `ITEM_LOCK_CHANGED` and `BAG_UPDATE_COOLDOWN` update only the affected buttons
-  and never trigger a full re-layout. `GET_ITEM_INFO_RECEIVED` re-reads the pending slots for that
+  and never trigger a full re-layout, except that an unlock re-classifies the slot and requests a
+  re-layout if its category changed. `GET_ITEM_INFO_RECEIVED` re-reads the pending slots for that
   item and requests a re-layout only if a category actually changed (FR-011, FR-014a). `PLAYER_MONEY` updates only the money
   display. A re-layout requested during combat sets `layoutPending` and runs on
   `PLAYER_REGEN_ENABLED`.

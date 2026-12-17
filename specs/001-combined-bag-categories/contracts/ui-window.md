@@ -5,14 +5,33 @@
 | Player action | Result |
 |---|---|
 | Bag key (`ToggleBackpack`) | Toggles `BaggerFrame` |
-| Open-all-bags key (`OpenAllBags` / `ToggleAllBags`) | Toggles `BaggerFrame` |
+| Open-all-bags key (`ToggleAllBags`; on builds without it, `OpenAllBags()` with no argument) | Toggles `BaggerFrame` |
 | Click backpack or bag slot (`ToggleBag(0..NUM_BAG_SLOTS)`) | Toggles `BaggerFrame` |
-| Game opens bags (vendor, mail, bank, trade → `OpenAllBags`/`OpenBackpack`) | Shows `BaggerFrame` |
-| Game closes bags (`CloseAllBags`, `CloseBackpack`) | Hides `BaggerFrame` |
+| Game opens bags (vendor, mail, bank, trade → `OpenAllBags`/`OpenBackpack`/`OpenBag`) | Shows `BaggerFrame` |
+| Game closes bags (`CloseAllBags`, `CloseBackpack`, `CloseBag`) | Hides `BaggerFrame` |
 | Escape | Hides `BaggerFrame` (`UISpecialFrames`) |
 | Bank bag slots (bag IDs above `NUM_BAG_SLOTS`) | Not intercepted; default behaviour |
 
 No default `ContainerFrameN` for bags 0..NUM_BAG_SLOTS stays visible while Bagger is loaded.
+
+### Hook behaviour
+
+Each hooked function maps to exactly one action:
+
+| Function | Action |
+|---|---|
+| `ToggleBackpack`, `ToggleBag`, `ToggleAllBags` | toggle |
+| `OpenBag`, `OpenBackpack`, `OpenAllBags` | show |
+| `CloseBag`, `CloseBackpack`, `CloseAllBags` | hide |
+
+- On a build without `ToggleAllBags`, the open-all key calls `OpenAllBags()` itself, so there
+  `OpenAllBags(forceOpen)` toggles unless `forceOpen` is truthy. **VERIFY IN-GAME** (quickstart §4
+  rows 2, 3 and 14)
+- Nested calls: Blizzard functions call each other (for example `ToggleAllBags` → `OpenAllBags` →
+  `OpenBackpack`), and post-hooks fire innermost first. Bagger remembers the window's shown state
+  at the first hook of a `GetTime()` tick and computes every later hook in that tick from that
+  remembered state (toggle → the opposite of it, show → shown, hide → hidden). The outermost call
+  fires last, so it decides, and one key press never toggles twice.
 
 ## Window layout (top to bottom)
 

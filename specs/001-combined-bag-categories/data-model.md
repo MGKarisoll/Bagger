@@ -85,7 +85,9 @@ occupied(classified) ──locked──▶ locked (category frozen) ──unlock
 
 While `locked`, the category is not recomputed (spec edge case: no reclassification mid-action).
 Exception: a slot that becomes occupied while already locked has no previous category to keep,
-so it is classified normally; every occupied slot always has a category (FR-008).
+so it is classified normally; every occupied slot always has a category (FR-008). The same
+applies when the `itemID` in a locked slot differs from the one that was classified. On unlock
+the slot is re-classified, and a re-layout is requested if the category changed.
 
 ## CategorySection (built by `Logic/Layout.lua` `Group`; headers drawn by `UI/Sections.lua`)
 
@@ -115,7 +117,10 @@ defaults to `ColumnsFor(total slots)`, the rest to `ns.Layout.DEFAULTS` (contrac
   height fits `maxHeight`, or `maxColumns` if none does. Worst case: 7 sections (6 categories +
   EMPTY), six holding 1 slot each and one holding the rest, so
   `rows = min(totalSlots, 6) + ceil(max(0, totalSlots - 6) / columns)`.
-- For 180 slots at 25 columns the worst case is 13 rows, height ≈ 619, so a full inventory of
+- `height = 2·padding + headers·headerHeight + rows·cell + (rows − 1)·gap`, where `headers` is
+  the number of visible sections and `rows` is the total row count over all of them; there is no
+  other spacing.
+- For 180 slots at 25 columns the worst case is 13 rows, height = 619, so a full inventory of
   36-slot bags fits at the default scale without scrolling (spec edge case).
 - `scale = min(1, maxHeight / height)` is a fallback for bags larger than 36 slots only. The UI
   applies it with `BaggerFrame:SetScale()` out of combat. The saved window position is read
