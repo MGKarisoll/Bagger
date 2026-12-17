@@ -1,0 +1,31 @@
+.luacheckrc
+  s_ac514191bd9465::t_da6cc82b89c582 26
+Bagger.toc
+  s_ac514191bd9465::t_d8f4c3ffb0f5fa 14
+Logic/Money.lua
+  s_ac514191bd9465::t_49626d28fad708 1-35
+UI/Frame.lua
+  s_ac514191bd9465::t_5313b0e8e83157 16-17
+UI/Money.lua
+  s_ac514191bd9465::t_7420799bee39df 1-68
+specs/001-combined-bag-categories/tasks.md
+  s_ac514191bd9465::t_0f2a5b561ee8ab 126
+tests/unit/money_spec.lua
+  s_ac514191bd9465::t_243ab7f00a2bb6 1-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5ab3d24113f7a57c1f2cdc88a41aca011f92c01b",
+  "prompts": {},
+  "sessions": {
+    "s_ac514191bd9465": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "912d26e0-007b-4865-9843-41303b836abc",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
