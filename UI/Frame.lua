@@ -102,6 +102,12 @@ function UI.BuildFrame()
         UI.SavePosition()
     end)
     frame:Hide()
+    -- FR-016: the money display is current whenever the window opens.
+    frame:HookScript("OnShow", function()
+        if UI.UpdateMoney then
+            UI:UpdateMoney()
+        end
+    end)
 
     -- Plain backdrop texture: avoids relying on the backdrop API of a given client build.
     local bg = frame:CreateTexture(nil, "BACKGROUND")

@@ -13,6 +13,7 @@ end
 -- reports a one-line error and the rest still start. Order matters:
 --   Init            holders + button pool (out of combat only)
 --   BuildFrame      the window must exist before anything is placed on it
+--   Money.Init      footer money display, parented to BaggerFrame, so after BuildFrame
 --   ScanAll         fill ns.Inventory.slots so Refresh has data
 --   Refresh         first full layout, so every button is positioned before the window opens;
 --                   in combat (/reload while fighting) it only sets layoutPending, and
@@ -20,15 +21,18 @@ end
 --   RestorePosition after Refresh: Refresh sets the layout scale, and the anchor is stored in
 --                   scaled units (Frame.lua re-applies it itself only when the scale changes)
 --   InstallHooks    bag-opening post-hooks, once the frame exists
---   RegisterEvents  last, so no event arrives before the first layout exists
+--   RegisterEvents  so no event arrives before the first layout exists
+--   UI:UpdateMoney  last: the gold amount is correct before the window is first shown (FR-016)
 local loginSteps = {
     { "ItemButtons.Init", function() ns.ItemButtons.Init() end },
     { "UI.BuildFrame", function() ns.UI.BuildFrame() end },
+    { "Money.Init", function() if ns.Money then ns.Money.Init() end end },
     { "Inventory.ScanAll", function() ns.Inventory.ScanAll() end },
     { "UI:Refresh", function() ns.UI:Refresh() end },
     { "UI.RestorePosition", function() ns.UI.RestorePosition() end },
     { "UI.InstallHooks", function() ns.UI.InstallHooks() end },
     { "Inventory.RegisterEvents", function() ns.Inventory.RegisterEvents() end },
+    { "UI:UpdateMoney", function() if ns.UI and ns.UI.UpdateMoney then ns.UI:UpdateMoney() end end },
 }
 
 local function printDebug()
@@ -80,12 +84,18 @@ end
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("ADDON_LOADED")
 frame:RegisterEvent("PLAYER_LOGIN")
+-- PLAYER_MONEY only refreshes the money display, never the layout (research R7).
+pcall(frame.RegisterEvent, frame, "PLAYER_MONEY")
 frame:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" then
         if arg1 ~= addonName then
             return
         end
         BaggerDB = ns.DB.Migrate(BaggerDB)
+    elseif event == "PLAYER_MONEY" then
+        if ns.UI and ns.UI.UpdateMoney then
+            ns.UI:UpdateMoney()
+        end
     elseif event == "PLAYER_LOGIN" then
         for i = 1, #loginSteps do
             local step = loginSteps[i]
