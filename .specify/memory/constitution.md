@@ -64,8 +64,10 @@ Rationale: a small, self-contained addon is easier to keep compatible with a nic
 ## Technical Constraints
 
 - Language: Lua 5.1 as embedded in the WoW client, plus XML only where templates require it.
-- Packaging: a single addon folder `Bagger/` with `Bagger.toc` as the entry point; file load order
-  is declared in the `.toc`.
+- Packaging: the repository root is the addon folder (linked or copied to
+  `Interface/AddOns/Bagger`) with `Bagger.toc` at the root as the entry point; file load order is
+  declared in the `.toc`. Spec Kit docs, tests and tooling config sit beside the addon files and
+  are not loaded by the client.
 - Settings persist in versioned SavedVariables (`BaggerDB` account-wide, per-character data keyed
   by realm and character). Every schema change MUST include a migration from the prior version and
   MUST NOT wipe existing user settings.
@@ -97,4 +99,4 @@ Rationale: a small, self-contained addon is easier to keep compatible with a nic
   a new principle or section or materially expanded guidance, PATCH for clarifications and wording.
 - Compliance is reviewed at every `/speckit-plan` (Constitution Check) and `/speckit-analyze` run.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-17
+**Version**: 1.0.1 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-17
