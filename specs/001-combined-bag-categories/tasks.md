@@ -156,6 +156,26 @@ plan § Amendment). Each task is one GitHub issue and one branch.
 
 ---
 
+## Phase 8: Amendment 2026-12-17 - pinned Hearthstone, flat default, keyring (FR-018 to FR-021)
+
+**Purpose**: The Hearthstone is always the first item (FR-018, research R15); the keyring is shown
+in the combined window (FR-019 to FR-021, research R14). Each task is one GitHub issue and one
+branch. **Already implemented, no task:** the continuous category-ordered grid by default (flat layout, FR-017,
+T046-T050); the spec, contracts and quickstart wording was aligned with it in this amendment.
+
+- [ ] T051 [US2] Pinned ordering tests first: extend `tests/unit/layout_spec.lua` for `ns.Layout.PINNED_ITEMS` (initially `{ 6948 }`) and `Group` (data-model.md § Pinned items): a carried Hearthstone (`facts.itemID == 6948`, category MISC) lands in a leading `PINNED` section and not in MISC, with its `category` unchanged; several copies stay in bag order; with two pinned IDs the list order wins, then bag order; no `PINNED` section when none is carried; an empty slot is never pinned; a pending slot (nil `classID`) with `itemID` 6948 is pinned; the match is by number (a table with another ID or a name never matches); flat `Compute` puts the Hearthstone at position 1 and in separated mode it starts its own first row with no gap above; the 180-slot worst case still fits `maxHeight` with a `PINNED` section (FR-018)
+- [ ] T052 [US2] Implement pinned ordering in `Logic/Layout.lua`: `ns.Layout.PINNED_ITEMS = { 6948 }` and the leading `PINNED` section in `Group` per contracts/modules.md § `ns.Layout` (FR-018), plus the `ColumnsFor` worst case with 8 sections (data-model.md § Layout). No WoW API calls. Makes T051 pass. Depends on T051
+- [ ] T053 [US1] Keyring API gate (needs only the game client): ask the user to run the four `/run` lines of research R14 (also in quickstart.md §3), with the default keyring window closed and open, and record every result in `specs/001-combined-bag-categories/research.md` under R14 ("Verified in game"): the keyring bag ID and whether `KEYRING_CONTAINER` exists and equals the window's `-1`, the slot count, the bag-family value, whether `ToggleKeyRing` exists, and `ContainerFrame2`'s bag ID. Fix the `ns.Compat.KeyringBag()` fallback rule in R14 from the results. Stop and raise it with the user if no keyring bag can be identified (then FR-019 to FR-021 are N/A on this client and the remaining keyring tasks are dropped). Pending the user
+- [ ] T054 [US1] Keyring slot order tests, then `Group` check: extend `tests/unit/layout_spec.lua` with BagSlots whose `bag == -1` supplied last in the input array: `Group` keeps the input order (no sort by bag ID), keyring keys in MISC come after other MISC items, an empty keyring slot (`specialty == true`) lands after the general-purpose empty slots in `EMPTY`, and `FreeAndTotal`-style counting of `specialty == false` slots ignores it (data-model.md § BagSlot "Bag order"); fix `Group` in `Logic/Layout.lua` if it sorts by bag ID (FR-019). Depends on T052 (same files)
+- [ ] T055 [P] [US1] `Compat.lua`: add `ns.Compat.KeyringBag()` per contracts/modules.md and the R14 rule recorded by T053 (`KEYRING_CONTAINER` when numeric and `GetNumSlots` of it is > 0, else nil, plus the diagnostic fallback if T053 requires one; no ID literal outside `Compat`); add `KEYRING_CONTAINER` to `read_globals` in `.luacheckrc` (and any other global read directly); `/bagger debug` in `Core.lua` prints the keyring bag ID or `none` and its slot count (FR-021, quickstart.md §4 row 37). Depends on T053
+- [ ] T056 [US1] `Inventory.lua`: scan the keyring bag as one more bag when `ns.Compat.KeyringBag()` is not nil, with BagSlot.specialty always true for it (data-model.md § BagSlot, R14); mark it dirty on `BAG_UPDATE(bag)`; `ns.Inventory.OrderedSlots()` returns every slot in bag order (carried bags asc, then the keyring) and is what the UI passes to `ns.Layout.Group`; `FreeAndTotal()` leaves keyring slots out (FR-005, FR-019). Depends on T055 and T054
+- [ ] T057 [P] [US1] `UI/ItemButtons.lua`: bag holder with `SetID(KeyringBag())` and enough pool buttons for the keyring's slots (pool grows out of combat when the keyring reports more than are available, R6, R14); `Update` dims an empty keyring slot like a specialty slot (FR-019, FR-014); combat-safe as before. Depends on T055
+- [ ] T058 [US1] `UI/Frame.lua` hooks: post-hook `ToggleKeyRing` (toggle action; recorded as missing for `/bagger debug` when it does not exist) and treat `ToggleBag`/`OpenBag` with the keyring bag ID as bag triggers; hide the default `ContainerFrameN` shown for `ns.Compat.KeyringBag()` after each hook, only outside protected paths as for bags 0..`MaxBag()`; nothing is hooked or hidden when `KeyringBag()` is nil; update the hook-target list of T023 and contracts/ui-window.md only if reality differs (FR-020, R14). Depends on T055
+- [ ] T059 [US1] Wire the amendment: `UI/Frame.lua` builds the layout input with `ns.Inventory.OrderedSlots()`, so `ns.Layout.Group` shows pinned items first and the keyring last (T052, T054, T056), acquires buttons for keyring slots (T057), and the free-slot footer and legend stay correct (the legend's dimmed-slot row already covers the keyring); `Core.lua` login steps in the existing order. Run `luacheck .` and `busted`. Depends on T052, T056, T057, T058
+- [ ] T060 [US2] In-game verification (pending the user): quickstart.md §4 rows 30-37 and re-run 5, 9, 24, 25, 26; record results and any failing VERIFY IN-GAME item (R14) in `specs/001-combined-bag-categories/research.md`; add the `CHANGELOG.md` entries for the shipped behaviour. Depends on T059
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies
@@ -166,6 +186,10 @@ plan § Amendment). Each task is one GitHub issue and one branch.
 - **US2 (Phase 4)**: depends on Foundational; its UI tasks (T031–T035) build on the US1 window, buttons and Inventory (T018–T022). T027 and T029 (classifier test + implementation) depend only on Foundational
 - **US3 (Phase 5)**: depends on Foundational and on the US1 footer (T021); independent of US2
 - **Polish (Phase 6)**: after the desired stories are complete
+- **Amendment (Phase 8)**: T051 → T052 → T054 (pinned order, layout tests and code); T053 is the
+  user's in-game API gate and blocks T055; T055 → T056, T057, T058 (T057 and T058 in parallel with
+  T056) → T059 → T060. T051/T052 are independent of the keyring tasks, so the pinned Hearthstone can
+  ship first
 
 ### Within Each Story
 

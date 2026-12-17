@@ -24,13 +24,19 @@
 - Q: How should the groups be arranged? → A: By default the groups are concatenated into one continuous grid, in category order, empty slots last, with no row break or gap between groups. A title-bar button switches "separate groups" on: each group then starts on a new row, with a small gap above it.
 - Q: Is the separate-groups choice remembered? → A: Yes, per character, like the window position. Default is off.
 
+### Session 2026-12-17 (amendment: pinned Hearthstone, flat by default, keyring)
+
+- Q: Where should the Hearthstone go, given that it is Miscellaneous by classification? → A: Always first in the window, whatever its category, in both layouts (FR-018). It keeps its Miscellaneous bracket colour. The rule is a small list of pinned item IDs, so more items can be pinned later.
+- Q: How should items be shown by default? → A: Items are grouped by category in the fixed order and the groups are concatenated into one continuous grid (no row break, gap or names between groups, empty slots last; inside a group, bag order), already the default since FR-017; the title-bar button separates the groups, the choice is saved per character, and the colour brackets mark the category in both layouts.
+- Q: Should the keyring be shown in the combined window? → A: Yes (this reverses the earlier "keyring out of scope" assumption). Its slots appear after the carried bags as specialty slots: empty keyring slots are dimmed and never counted in the free-slot footer (FR-019). The default keyring window must not stay open next to Bagger (FR-020). On this client the keyring is bag `-1` (default window `ContainerFrame2`, "Связка ключей"), checked through `ns.Compat` only (FR-021, research R14).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - One combined bag window (Priority: P1)
 
 The player opens their bags (bag key, "open all bags" key, or clicking any bag slot) and, instead of
-up to five separate bag frames, sees a single window holding every item from the backpack and all
-equipped bags. Items can be used, moved, split, dragged and linked exactly as in the default bags,
+up to five separate bag frames, sees a single window holding every item from the backpack, all
+equipped bags and the keyring. Items can be used, moved, split, dragged and linked exactly as in the default bags,
 including during combat.
 
 **Why this priority**: This is the core of the add-on. Without it nothing else has anywhere to be
@@ -56,13 +62,19 @@ item appears once in a single window, and that using/moving items works in and o
    window at which the default bags open by themselves), **Then** the combined window opens and no
    default bag frame opens; **When** the player then leaves the vendor, **Then** the combined
    window closes if the default bags would have closed.
+7. **Given** the character carries keys in the keyring, **When** the player opens bags (or presses
+   the keyring key or button), **Then** the keys appear in the combined window after the items of
+   the carried bags, the empty keyring slots are dimmed and not counted in the free-slot footer,
+   a key can be used with a right-click like any item, and no default keyring window opens next
+   to Bagger.
 
 ---
 
 ### User Story 2 - Item categories with colour marking (Priority: P2)
 
 Each item in the combined window is classified into exactly one category, placed in that category's
-group of the window (groups follow one another in category order), and visibly marked with the category's colour, so the player can tell at a glance what is quest-related, what is gear, what
+group of the window (groups follow one another in category order; pinned items such as the
+Hearthstone come before all groups, FR-018), and visibly marked with the category's colour, so the player can tell at a glance what is quest-related, what is gear, what
 is consumable, what is crafting material and what is junk.
 
 Categories:
@@ -109,6 +121,11 @@ no item is unmarked.
    title bar, **Then** every group starts on a new row with a small gap above it (no names are
    shown); clicking it again returns to the continuous grid. The state is remembered per character
    across `/reload` and relogin; a character that never used the button sees the continuous grid.
+10. **Given** the player carries a Hearthstone (a Miscellaneous item), **When** the window opens in
+    either layout, **Then** the Hearthstone is the very first item (flat: the first slot; separated
+    groups: alone at the start of the first row, before the first category group) and still carries
+    the Miscellaneous bracket colour. **Given** the player carries several Hearthstones, **Then**
+    all of them come first, in bag order.
 
 ---
 
@@ -156,6 +173,13 @@ and confirm the displayed amount changes to match the default UI.
   one during combat appear only when combat ends (research R6).
 - Many categories with few items each: the layout stays compact so a full inventory still fits on
   screen without scrolling at the default scale.
+- Keyring: its slots come after the carried bags and are treated as specialty slots (dimmed when
+  empty, left out of the free-slot count, FR-019); keys are classified like any item (class 13
+  Key is Miscellaneous). A character whose keyring does not exist or reports no slots shows
+  nothing extra. The keyring's bag ID is looked up through `ns.Compat`, never hard-coded
+  (FR-021).
+- Pinned item inside a specialty bag or the keyring: it still comes first; only its slot's own
+  dimming (empty slots only) is unaffected.
 - Bank, vendor, mail and trade windows open: item interactions (sell on right-click, attach to mail,
   drag to bank, place in trade) behave as with the default bags.
 - Items being moved or locked (e.g. mid-drag or pending server confirmation) are shown as locked and
@@ -169,8 +193,8 @@ and confirm the displayed amount changes to match the default UI.
 
 **Combined window**
 
-- **FR-001**: The add-on MUST show the contents of the backpack and every equipped bag in a single
-  window, each occupied slot appearing exactly once.
+- **FR-001**: The add-on MUST show the contents of the backpack, every equipped bag and the
+  keyring (FR-019) in a single window, each occupied slot appearing exactly once.
 - **FR-002**: Opening bags by any standard means (bag key, open-all-bags key, clicking the backpack
   or a bag slot) MUST open the combined window instead of the default bag frames; closing by the
   same key or Escape MUST close it.
@@ -184,7 +208,7 @@ and confirm the displayed amount changes to match the default UI.
   change, without the player reopening it.
 - **FR-005**: The window MUST show the number of free slots remaining, counting only slots of
   general-purpose bags (the backpack and bags that accept any item); empty slots of specialty
-  bags MUST NOT be counted.
+  bags and of the keyring MUST NOT be counted.
 - **FR-006**: The add-on MUST NOT move, sell, delete, equip or otherwise act on any item except in
   direct response to the player's own click.
 - **FR-007**: The player MUST be able to move the window; its position MUST be remembered across
@@ -213,8 +237,9 @@ and confirm the displayed amount changes to match the default UI.
   Equipment, Consumables, Crafting materials, Miscellaneous, Junk; categories with no items MUST
   take no room; empty bag slots MUST come last, general-purpose slots first, followed by
   specialty-bag slots (quiver, ammo pouch, soul shard bag, profession bags), which MUST be
-  visibly marked as accepting only certain items. The window MUST NOT show category names or an
-  "Empty" label as headers.
+  visibly marked as accepting only certain items (the keyring's empty slots are specialty slots,
+  FR-019). Pinned items (FR-018) come before the first group. The window MUST NOT show category
+  names or an "Empty" label as headers.
 - **FR-017**: By default (separate groups off) the groups MUST be concatenated: items MUST flow in
   one continuous grid in that order, wrapping at the column count, with no row break or gap
   between groups and the empty slots directly after the last item. The title bar MUST offer a
@@ -230,6 +255,33 @@ and confirm the displayed amount changes to match the default UI.
   equipped or enlarged during combat, on a client that forbids showing new item buttons in
   combat: those appear when combat ends (see Edge Cases).
 
+**Pinned items, flat default and keyring (amendment 2026-12-17)**
+
+- **FR-018**: Items whose numeric item ID is in the pinned list MUST be shown first in the window,
+  before every category group, whatever their category. The list is one ordered table of item IDs
+  in one place, initially the Hearthstone (item ID 6948), so more can be added later without
+  changing the ordering code. The match MUST use the numeric item ID, never an item name (FR-012a;
+  the client is ruRU). Several copies or stacks of pinned items all go first: in pinned-list order,
+  then in bag order. In the flat layout (FR-017) a pinned item is simply the first slot(s) of the
+  grid, followed by the first category group without a break; with separate groups on, the pinned items form a leading group that starts the first row,
+  before the first category group (no label, no gap above it). A pinned item keeps its
+  classification and bracket colour (the Hearthstone stays Miscellaneous), is removed from its category group (never shown twice), is never moved out of
+  its slot in the bags, and the rule uses no WoW API (pure ordering).
+- **FR-019**: When the client has a keyring, its slots MUST appear in the combined window, after the
+  slots of the carried bags in bag order. Keyring slots are specialty slots: an empty keyring slot
+  is dimmed like an empty specialty-bag slot, placed after the general-purpose empty slots and
+  never counted in the free-slot total (FR-005, FR-014). An occupied keyring slot (keys) is
+  classified like any item (class 13 Key is Miscellaneous), and every item interaction of FR-003,
+  including use by right-click, works from it.
+- **FR-020**: The default keyring window MUST NOT stay open next to Bagger: wherever the game opens it,
+  Bagger hides it as it does the default bag frames. The game's keyring toggle (expected function
+  `ToggleKeyRing`, VERIFY IN-GAME) MUST toggle the combined window, and opening a bag by the keyring's
+  bag ID MUST show it, like any bag-open trigger (FR-002).
+- **FR-021**: The keyring's bag ID and slot count MUST come from `ns.Compat` only
+  (feature-checked: this client uses bag `-1`, older Classic clients `-2`; research R14), through
+  a function that returns the ID or nil. When the keyring is unavailable or reports no slots,
+  Bagger MUST behave as before this amendment (no keyring slots, nothing hidden, no error).
+
 **Money**
 
 - **FR-015**: The window MUST display the current character's money in gold, silver and copper.
@@ -237,13 +289,16 @@ and confirm the displayed amount changes to match the default UI.
 
 ### Key Entities
 
-- **Bag slot**: A position in the backpack or an equipped bag; empty or holding one item stack.
+- **Bag slot**: A position in the backpack, an equipped bag or the keyring; empty or holding one item stack.
   Attributes: container, slot index, item (if any), locked state, whether the container is
-  general-purpose or specialty.
+  general-purpose or specialty (the keyring is always specialty).
 - **Item category**: One of the six named categories. Attributes: name, colour, precedence rank,
   display order.
 - **Category group**: The run of items of one category (plus the final run of empty slots); it
-  has no label, and takes no room when empty.
+  has no label, and takes no room when empty. The pinned items (FR-018) form a leading group of
+  their own, which is part of the continuous grid in the flat layout.
+- **Pinned item**: An item whose numeric ID is in the pinned list (initially the Hearthstone,
+  6948); shown first, whatever its category.
 - **Item classification**: The category assigned to the item currently in a slot; re-derived when
   the slot's contents change or item information arrives.
 - **Window settings** (per character): window position and the separate-groups choice; saved
@@ -270,12 +325,21 @@ and confirm the displayed amount changes to match the default UI.
 
 ## Assumptions
 
-- Scope is the character's carried inventory only (backpack + equipped bags). The bank, keyring and
-  other characters' inventories are out of scope for this feature.
+- Scope is the character's carried inventory (backpack, equipped bags and, since the 2026-12-17
+  amendment, the keyring). The bank and other characters' inventories are out of scope for this
+  feature.
 - "Junk" means poor-quality (grey) items as defined by the game.
 - "Food and usable items such as flasks and potions" are grouped as one category named Consumables.
 - "Quest food" in the original request is folded into Quest items (confirmed with the user).
 - Within a group, items keep their relative bag order (no sorting within groups in this feature).
+  Bag order is the backpack, the equipped bags in slot order, then the keyring.
+- By default the category groups follow one another in one continuous grid (the flat layout, FR-017;
+  inside a group, bag order); separating the groups is an opt-in per character (FR-017). This default is already implemented.
+- The Hearthstone is pinned first by item ID 6948 (confirmed with the user); further pinned items
+  are out of scope for this feature (the list is built to take them later).
+- Keys sit in the keyring; the keyring's bag ID on this client is `-1` and its default window is
+  `ContainerFrame2` (user diagnostics, 2026-12-17). Whether the game's keyring constant agrees
+  is still to be verified (research R14).
 - Gold display shows the current character only; account-wide totals across characters are out of
   scope.
 - Default category colours are chosen by the add-on; letting players customise colours or turn

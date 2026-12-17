@@ -24,7 +24,9 @@ The class table maps classID to a category key, for classes that map as a whole:
 | 2 Weapon, 4 Armor, 6 Projectile | EQUIPMENT |
 | 7 Trade Goods, 9 Recipe | CRAFTING |
 | 12 Quest | QUEST |
-| 1, 3, 5 Reagent, 8, 10, 11, 13, 14, 15, and any unlisted class | MISC |
+| 1, 3, 5 Reagent, 8, 10, 11, 13 Key, 14, 15, and any unlisted class | MISC |
+
+Keys therefore classify as MISC with no table change (the keyring amendment adds no rule here).
 
 No subclass overrides are needed for this feature: every listed subclass follows its class. The
 table still accepts `[classID] = { default = KEY, [subclassID] = KEY }`, so the placements in the
@@ -49,7 +51,8 @@ listed in research R8, qualities 0–7 (checked by a unit test).
 | `isQuestItem` | boolean | quest info API |
 | `questID` | integer or nil | quest info API (non-nil = quest starter) |
 
-A slot whose `classID` is nil is **pending** (FR-011).
+A slot whose `classID` is nil is **pending** (FR-011). The keyring's slots yield the same
+ItemFacts as any bag's (keys: class 13).
 
 ## Classification (`Logic/Classifier.lua`)
 
@@ -70,9 +73,9 @@ The function is deterministic and never raises, whatever the input (nil fields i
 
 | Field | Type | Notes |
 |---|---|---|
-| `bag` | integer 0..`ns.Compat.MaxBag()` | carried bags only (backpack, 4 bag slots, reagent bag slot 5; see research.md) |
+| `bag` | integer 0..`ns.Compat.MaxBag()`, or `ns.Compat.KeyringBag()` | carried bags (backpack, 4 bag slots, reagent bag slot 5; see research.md) plus the keyring when `KeyringBag()` is not nil (bag `-1` on this client, R14; FR-019, FR-021) |
 | `slot` | integer ≥ 1 | |
-| `specialty` | boolean | true when the slot's bag accepts only certain items (`ns.Compat.GetBagFamily(bag) ~= 0`); always false for the backpack; re-read on every `ScanBag` (research R13) |
+| `specialty` | boolean | true when the slot's bag accepts only certain items (`ns.Compat.GetBagFamily(bag) ~= 0`); always false for the backpack; **always true for the keyring bag**, even if the family API returns 0 or nil for it (R14); re-read on every `ScanBag` (research R13) |
 | `facts` | ItemFacts or nil | nil = empty slot |
 | `category` | key or nil | nil when empty |
 | `pending` | boolean | waiting for `GET_ITEM_INFO_RECEIVED` |
@@ -93,6 +96,11 @@ so it is classified normally; every occupied slot always has a category (FR-008)
 applies when the `itemID` in a locked slot differs from the one that was classified. On unlock
 the slot is re-classified, and a re-layout is requested if the category changed.
 
+**Bag order** (used wherever "bag order" appears): the carried bags by ascending bag ID
+(0..`MaxBag()`), then the keyring. The keyring's bag ID is negative, so a plain numeric sort would
+put it first; the caller (`Inventory`) therefore supplies the slots already in bag order and
+`Group` keeps the input order (it never re-sorts by bag ID).
+
 ## CategorySection (built by `Logic/Layout.lua` `Group`; no header is drawn)
 
 A *category group* in the player's terms. It has no label: the window shows no category names
@@ -100,9 +108,23 @@ A *category group* in the player's terms. It has no label: the window shows no c
 
 | Field | Type | Notes |
 |---|---|---|
-| `key` | category key or `"EMPTY"` | `EMPTY` is always last |
-| `slots` | array of BagSlot | bag order kept (bag asc, slot asc). In `EMPTY`, slots with `specialty == false` come first and `specialty == true` slots follow, each group in bag order (FR-014) |
+| `key` | category key, `"PINNED"` or `"EMPTY"` | `PINNED` is always first, `EMPTY` always last |
+| `slots` | array of BagSlot | bag order kept (carried bags asc, slot asc, then the keyring; see § BagSlot). In `EMPTY`, slots with `specialty == false` come first and `specialty == true` slots follow, each group in bag order (FR-014) |
 | `visible` | boolean | false when `#slots == 0` (FR-014); this applies to `EMPTY` too, so with no empty slots of either kind it takes no room |
+
+### Pinned items (FR-018, `Logic/Layout.lua`)
+
+`ns.Layout.PINNED_ITEMS` is the one ordered list of pinned numeric item IDs, initially
+`{ 6948 }` (Hearthstone). `Group(slots)` first takes every **occupied** slot whose
+`facts.itemID` is in the list into a leading section with key `PINNED`: ordered by the item's
+position in `PINNED_ITEMS`, then in bag order. These slots are removed from their category
+section (each slot appears once), but their `category` field is untouched, so the bracket colour
+stays that of the item's category (the Hearthstone stays MISC). The comparison is by numeric ID,
+never by name. `PINNED` takes no room (`visible == false`) when no pinned item is carried. A
+pinned item that is pending (class unknown) is still pinned, because its `itemID` is known from
+the container info. Empty slots are never pinned.
+
+Section order is therefore: `PINNED`, QUEST, EQUIPMENT, CONSUMABLE, CRAFTING, MISC, JUNK, `EMPTY`.
 
 ## Layout (pure, `Logic/Layout.lua`)
 
@@ -112,10 +134,11 @@ with `opts = { columns, separateGroups, cell, gap, groupGap, padding, maxHeight 
 rest to `ns.Layout.DEFAULTS` (contracts/modules.md § `ns.Layout`).
 `i` is the slot's index in the concatenation of `sections[k].slots` in section order.
 
-- Sections are placed in `order`; hidden sections are skipped. There are no headers (FR-014).
+- Sections are placed in order (`PINNED` first, `EMPTY` last); hidden sections are skipped. There
+  are no headers (FR-014).
 - **Flat (`separateGroups` false, the default, FR-017)**: the slots of all visible sections are
   laid out as one list, left to right, wrapping at `columns`. A group never starts a new row and
-  there is no gap between groups.
+  there is no gap between groups, so a pinned item is simply the first slot of the grid.
 - **Separated (`separateGroups` true)**: each visible section starts a new row and wraps at
   `columns`; the next section's first row is `groupGap` below the previous section's last row
   (instead of `gap`).
@@ -129,11 +152,13 @@ rest to `ns.Layout.DEFAULTS` (contracts/modules.md § `ns.Layout`).
   - Flat: `rows = ceil(totalSlots / columns)`.
   - Separated: worst case is 7 sections (6 categories + EMPTY), six holding 1 slot each and one
     holding the rest, so `rows = min(totalSlots, 6) + ceil(max(0, totalSlots - 6) / columns)`
-    over `g = min(totalSlots, 7)` sections.
+    over `g = min(totalSlots, 7)` sections. With the `PINNED` section there can be 8 sections;
+    `ColumnsFor` keeps its 7-section worst case plus one row for it (`g = min(totalSlots, 8)`, `rows`
+    counting the pinned row), so the height guarantee still holds.
 - `height = 2·padding + rows·cell + (rows − g)·gap + (g − 1)·groupGap`, where `rows` is the
   total row count over all visible sections and `g` the number of visible sections that start a
   new row: `g = 1` when flat (so the formula reads `2·padding + rows·cell + (rows − 1)·gap`),
-  the number of visible sections when separated. There is no other spacing. `rows = 0` gives
+  the number of visible sections when separated (the `PINNED` section counts as one). There is no other spacing. `rows = 0` gives
   `height = 2·padding`.
 - `width = 2·padding + usedColumns·cell + (usedColumns − 1)·gap`, `usedColumns` being the widest
   row (at most `columns`).
@@ -148,7 +173,8 @@ rest to `ns.Layout.DEFAULTS` (contracts/modules.md § `ns.Layout`).
 ## Free-slot count (runtime, `Inventory:FreeAndTotal`)
 
 `free` is the number of empty BagSlots with `specialty == false`; `total` is the number of all
-BagSlots with `specialty == false`. Specialty-bag slots are in neither number (FR-005).
+BagSlots with `specialty == false`. Specialty-bag slots and keyring slots are in neither number
+(FR-005, FR-019).
 
 ## WindowSettings (persisted)
 
