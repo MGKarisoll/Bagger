@@ -21,6 +21,8 @@ before the related task is marked done.
 - **Alternatives considered**: Hard-coding a Classic Era value (e.g. `11502`) was rejected because a
   wrong value marks the addon "out of date" or stops it loading.
 
+- **Verified in game (2026-12-17)**: `print(GetBuildInfo())` gives `1.60.1 71427 Dec 10 2026 16001`: version 1.60.1, build 71427, interface `16001`. `Bagger.toc` now carries `## Interface: 16001` and the `TODO(INTERFACE_VERSION)` comment is gone.
+
 ## R2. Container API: `C_Container` vs legacy globals
 
 - **Decision**: Use a small compatibility module (`Compat.lua`) that exposes `GetNumSlots(bag)`,
@@ -35,6 +37,8 @@ before the related task is marked done.
 - **Alternatives considered**: Calling the APIs directly in each module was rejected because the
   build checks would be scattered across the code.
 
+- **Verified in game (2026-12-17)**: `C_Container` exists. The container, quest-info and cooldown functions resolve through it, so `Compat` uses the `C_Container` paths on this build.
+
 ## R3. Item class / subclass IDs and quality (FR-012a)
 
 - **Decision**: Get the class and subclass with `GetItemInfoInstant(itemID)` (returns 6 and 7 are
@@ -47,6 +51,8 @@ before the related task is marked done.
 - **Alternatives considered**: Matching `itemType` strings was rejected because it breaks on the
   user's Russian client (FR-012a).
 
+- **Verified in game (2026-12-17)**: `GetItemInfoInstant` is **missing** on this build. The `GetItemInfo` fallback is the ACTIVE path: `GetItemInfo(6948)` returns class `15` and subclass `0`, so class IDs are available without the instant API and US2 is not blocked.
+
 ## R4. Quest item detection
 
 - **Decision**: An item is a Quest item when `GetSlotFacts(bag, slot)` reports `isQuestItem` or a
@@ -56,6 +62,8 @@ before the related task is marked done.
   a quest item or starter").
 - **Alternatives considered**: Scanning tooltips for "Quest Item" text was rejected because it is
   locale-dependent and slow.
+
+- **Verified in game (2026-12-17)**: `C_Container.GetContainerItemQuestInfo or GetContainerItemQuestInfo` resolves (true), so the quest-info path is available; `classID == 12` still applies as well.
 
 ## R5. Taking over from the default bag frames (FR-002, FR-002a)
 
@@ -83,6 +91,8 @@ before the related task is marked done.
   approach) was rejected because it spreads taint. Re-parenting `ContainerFrame1..N` to a hidden
   frame was rejected because it changes Blizzard frames permanently and can confuse other UI that
   checks `IsShown()`.
+
+- **Verified in game (2026-12-17)**: `ToggleBackpack`, `ToggleBag`, `OpenBag`, `OpenBackpack`, `OpenAllBags`, `ToggleAllBags`, `CloseBackpack`, `CloseBag` and `CloseAllBags` all exist as functions, so every hook target is present and the no-`ToggleAllBags` fallback is not needed. **Still to verify in game:** the toggle and game-open/close behaviour (quickstart §4 rows 14, 22 and 23); no evidence yet.
 
 ## R6. Item buttons that work in combat (FR-003, SC-007)
 
@@ -114,6 +124,8 @@ before the related task is marked done.
   rejected: it does not handle split, drag or vendor-sell for free, so it would reimplement the
   default behaviour.
 
+- **Verified in game (2026-12-17)**: `CreateFrame("Button", nil, UIParent, "ContainerFrameItemButtonTemplate")` succeeds. `IsProtected()` returns `false false`, so `BaggerFrame` `Show`/`Hide` is safe in combat and no Complexity Tracking entry is needed. The `IsProtected` safety net in `ns.UI` stays as a guard. **Still to verify in game:** the parent-ID click/drag convention (needs the addon, T017/T026).
+
 ## R7. Update batching (Principle IV, FR-004)
 
 - **Decision**: `BAG_UPDATE(bag)` marks the bag dirty. `BAG_UPDATE_DELAYED` flushes the dirty set:
@@ -130,6 +142,8 @@ before the related task is marked done.
   polling.
 - **Alternatives considered**: A full rescan on every `BAG_UPDATE` was rejected because looting
   fires several of them per second.
+
+- **Verified in game (2026-12-17)**: `BAG_UPDATE_DELAYED`, `GET_ITEM_INFO_RECEIVED`, `QUEST_ACCEPTED` and `QUEST_REMOVED` register without error; `C_Timer.After` and `debugprofilestop` exist. Item-button helpers: `SetItemButtonTexture`, `SetItemButtonCount`, `SetItemButtonDesaturated`, `SetItemButtonQuality` and `CooldownFrame_Set` exist; `ContainerFrame_UpdateCooldown` is **missing**, so T020 must update cooldowns through `ns.Compat.GetCooldown` and `CooldownFrame_Set`.
 
 ## R8. Category colours and marking style (FR-009, FR-013)
 
@@ -165,6 +179,8 @@ before the related task is marked done.
   zero.
 - **Alternatives considered**: Custom gold/silver/copper formatting was rejected because it would
   duplicate code the game already ships.
+
+- **Verified in game (2026-12-17)**: `MoneyFrame_Update` exists and a `SmallMoneyFrameTemplate` frame is created without error. `MoneyFrame_SetType` was not checked; keep it guarded.
 
 ## R10. Saved settings (FR-007)
 
@@ -215,3 +231,4 @@ before the related task is marked done.
 - **Alternatives considered**: A separate labelled area per bag type was rejected by the user in
   favour of one Empty area. Reading the family from the bag item with `GetItemFamily` was
   rejected as a second fallback path with no known client that needs it (Principle V).
+- **Verified in game (2026-12-17)**: `C_Container.GetContainerNumFreeSlots or GetContainerNumFreeSlots` resolves (true), so the bag-family path is available.

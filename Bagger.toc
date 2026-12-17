@@ -1,5 +1,4 @@
-## Interface: 0
-## TODO(INTERFACE_VERSION): placeholder; confirm with /run print(GetBuildInfo()) (4th value), replaced in T015a
+## Interface: 16001
 ## Title: Bagger
 ## Notes: One combined bag window with colour-coded item categories.
 ## Version: 0.1.0
