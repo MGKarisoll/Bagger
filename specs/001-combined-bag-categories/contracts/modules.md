@@ -1,0 +1,63 @@
+# Contract: Internal Module Interfaces
+
+All modules hang off the private addon table (`local _, ns = ...`). The only globals are
+`BaggerFrame`, `BaggerDB` and the frame names the game requires (Principle V).
+
+## Pure modules (no WoW API; unit-tested with busted)
+
+### `ns.Categories`
+```lua
+ns.Categories.list            -- array of Category, sorted by display `order`
+ns.Categories.byKey[key]      -- Category
+ns.Categories.Lookup(classID, subclassID) -> key   -- table lookup; unknown → "MISC"
+```
+
+### `ns.Classifier`
+```lua
+ns.Classifier.Classify(facts) -> key, isPending
+-- facts: { classID?, subclassID?, quality?, isQuestItem?, questID? }
+-- Never errors. Rules and precedence: data-model.md § Classification.
+```
+
+### `ns.Layout`
+```lua
+ns.Layout.Group(slots) -> sections   -- array ordered by display order; EMPTY last; hidden ones omitted
+ns.Layout.Compute(sections, opts) -> { positions = {[i]={x,y}}, headers = {[key]={x,y}}, width, height }
+-- opts: { columns, cell, gap, headerHeight, padding }
+ns.Layout.ColumnsFor(totalSlots) -> integer
+```
+
+### `ns.DB`
+```lua
+ns.DB.Migrate(db) -> db          -- nil or older version → current version; keeps unknown keys
+ns.DB.CharKey(realm, name) -> "Realm-Name"
+```
+
+## API-bound modules
+
+### `ns.Compat` (single place for build differences; R2–R4)
+```lua
+ns.Compat.GetNumSlots(bag) -> integer
+ns.Compat.GetSlotFacts(bag, slot) -> ItemFacts | nil
+ns.Compat.GetCooldown(bag, slot) -> start, duration, enable
+ns.Compat.HasQuestInfo, ns.Compat.HasInstantInfo  -- booleans for diagnostics (/bagger debug)
+```
+
+### `ns.Inventory`
+Owns the BagSlot table and the dirty-bag set. Handles `BAG_UPDATE`, `BAG_UPDATE_DELAYED`,
+`ITEM_LOCK_CHANGED`, `BAG_UPDATE_COOLDOWN`, `GET_ITEM_INFO_RECEIVED`, `QUEST_ACCEPTED` /
+`QUEST_REMOVED` (if they exist; these refresh quest flags), `PLAYER_REGEN_ENABLED`. It calls
+`ns.UI:Refresh(dirtySet)`, or `ns.UI:RefreshButtons(slots)` for cosmetic-only changes.
+
+### `ns.UI`
+```lua
+ns.UI:Toggle() / :Show() / :Hide()
+ns.UI:Refresh(dirty)          -- re-layout if not InCombatLockdown(), else set layoutPending
+ns.UI:RefreshButtons(slots)   -- icon/count/lock/cooldown/stripe only; combat-safe
+ns.UI:UpdateMoney()
+```
+
+## Slash command
+
+`/bagger`: toggles the window. `/bagger debug`: prints the client build, the interface number, and
+which Compat paths are active, so the user can verify R1–R4 on their client.

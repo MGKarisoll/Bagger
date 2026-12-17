@@ -1,0 +1,165 @@
+# Research: Combined Bag with Item Categories
+
+**Feature**: `001-combined-bag-categories` | **Date**: 2026-12-17 | **Plan**: [plan.md](./plan.md)
+
+This file resolves the unknowns in the plan's Technical Context. Items marked **VERIFY IN-GAME** are
+decided here with a feature-checked fallback (constitution Principle I). They must still be
+confirmed on the live WoW Forever client with the `/run` checks in [quickstart.md](./quickstart.md)
+before the related task is marked done.
+
+---
+
+## R1. Client build and `## Interface:` value
+
+- **Decision**: Read the value from the client with `/run print(GetBuildInfo())` (the 4th return is
+  the interface number) and write it into `Bagger.toc`. Until it is confirmed, the `.toc` carries a
+  placeholder and a `TODO(INTERFACE_VERSION)` comment, the same TODO the constitution has.
+- **Rationale**: Neither the repo nor the spec records the build. The client's item class list
+  (Warglaives, Cosmetic armour, modern Trade Goods subclasses, numeric class IDs) matches a
+  Classic-Era-style client (1.14/1.15 engine), not a true 1.12 client. That is a strong hint, not
+  proof.
+- **Alternatives considered**: Hard-coding a Classic Era value (e.g. `11502`) was rejected because a
+  wrong value marks the addon "out of date" or stops it loading.
+
+## R2. Container API: `C_Container` vs legacy globals
+
+- **Decision**: Use a small compatibility module (`Compat.lua`) that exposes `GetNumSlots(bag)`,
+  `GetSlotInfo(bag, slot)`, `GetQuestInfo(bag, slot)` and `GetCooldown(bag, slot)`. Each one uses
+  `C_Container.*` when it exists, otherwise the legacy global (`GetContainerNumSlots`,
+  `GetContainerItemInfo`, `GetContainerItemQuestInfo`, `GetContainerItemCooldown`). It always
+  returns one normalised table/tuple shape. **VERIFY IN-GAME**
+- **Rationale**: Classic Era 1.14.4+ moved these functions into `C_Container`, with table returns.
+  Older builds only have the globals, with positional returns. A single shim keeps the rest of the
+  code independent of the build, as Principle I asks.
+- **Alternatives considered**: Calling the APIs directly in each module was rejected because the
+  build checks would be scattered across the code.
+
+## R3. Item class / subclass IDs and quality (FR-012a)
+
+- **Decision**: Get the class and subclass with `GetItemInfoInstant(itemID)` (returns 6 and 7 are
+  `classID` and `subclassID`). It reads client-side DB data and never needs a server round trip.
+  Get quality from the container slot info (`quality` / 4th legacy return). Fallback when
+  `GetItemInfoInstant` is missing: returns 12 and 13 of `GetItemInfo(link)`. If those are also nil
+  (info not cached), the item is treated as "pending". **VERIFY IN-GAME**
+- **Rationale**: The IDs are the same in every locale, so ruRU and enUS give identical results. The
+  instant path makes "pending" items rare (SC-002, FR-011).
+- **Alternatives considered**: Matching `itemType` strings was rejected because it breaks on the
+  user's Russian client (FR-012a).
+
+## R4. Quest item detection
+
+- **Decision**: An item is a Quest item when `GetQuestInfo(bag, slot)` reports `isQuestItem` or a
+  non-nil `questID` (quest starter), **or** its `classID == 12`. If the quest-info API does not
+  exist, use `classID == 12` alone. **VERIFY IN-GAME**
+- **Rationale**: This matches the spec's category table ("class 12, plus anything the game flags as
+  a quest item or starter").
+- **Alternatives considered**: Scanning tooltips for "Quest Item" text was rejected because it is
+  locale-dependent and slow.
+
+## R5. Taking over from the default bag frames (FR-002)
+
+- **Decision**: Use `hooksecurefunc` (post-hooks) on `ToggleBackpack`, `ToggleBag`, `OpenBag`,
+  `OpenBackpack`, `OpenAllBags`, `ToggleAllBags` (if it exists), `CloseBackpack`, `CloseBag` and
+  `CloseAllBags`. Each open/toggle hook shows or toggles `BaggerFrame` and closes any default
+  `ContainerFrameN` that the original call opened. Escape closes the window through
+  `tinsert(UISpecialFrames, "BaggerFrame")`. Only carried-inventory bags (0 to `NUM_BAG_SLOTS`) are
+  intercepted; bank bags are left alone (out of scope).
+- **Rationale**: Principle II forbids overwriting Blizzard globals. Post-hooks keep the secure call
+  chain intact, and default container frames are not protected, so closing them is allowed in
+  combat.
+- **Alternatives considered**: Replacing `ToggleBackpack` and the related globals (the old Bagnon
+  approach) was rejected because it spreads taint. Re-parenting `ContainerFrame1..N` to a hidden
+  frame was rejected because it changes Blizzard frames permanently and can confuse other UI that
+  checks `IsShown()`.
+
+## R6. Item buttons that work in combat (FR-003, SC-007)
+
+- **Decision**: Each slot gets a button created from `ContainerFrameItemButtonTemplate`. The button
+  is parented to a hidden-size "bag holder" frame whose `GetID()` is the bag ID, and the button's own
+  `SetID(slot)` is the slot. This is the parent/ID convention the template's OnClick, drag and
+  tooltip code read. All buttons for the maximum possible slot count are pre-created out of combat
+  at `PLAYER_LOGIN`, and pooled. During combat Bagger only updates textures, counts, cooldowns and
+  colours; it calls `SetPoint`, `Show` and `Hide` on buttons only when `InCombatLockdown()` is
+  false. **VERIFY IN-GAME** (template name and parent-ID convention on this build)
+- **Rationale**: The Blizzard template keeps every default interaction (use, split, drag, link,
+  vendor/bank/mail/trade). Not moving frames during combat prevents "action blocked" errors on builds
+  where the template is secure.
+- **Alternatives considered**: A custom `SecureActionButtonTemplate` with `type="item"` was
+  rejected: it does not handle split, drag or vendor-sell for free, so it would reimplement the
+  default behaviour.
+
+## R7. Update batching (Principle IV, FR-004)
+
+- **Decision**: `BAG_UPDATE(bag)` marks the bag dirty. `BAG_UPDATE_DELAYED` flushes the dirty set:
+  it rescans the dirty bags, reclassifies their items and re-lays out once. If the build lacks
+  `BAG_UPDATE_DELAYED`, a one-shot `C_Timer.After(0, flush)` is used, or a one-frame `OnUpdate` that
+  removes itself. `ITEM_LOCK_CHANGED`, `BAG_UPDATE_COOLDOWN` and `GET_ITEM_INFO_RECEIVED` update only
+  the affected buttons and never trigger a full re-layout. `PLAYER_MONEY` updates only the money
+  display. A re-layout requested during combat sets `layoutPending` and runs on
+  `PLAYER_REGEN_ENABLED`.
+- **Rationale**: This keeps the per-event cost proportional to what changed, with no `OnUpdate`
+  polling.
+- **Alternatives considered**: A full rescan on every `BAG_UPDATE` was rejected because looting
+  fires several of them per second.
+
+## R8. Category colours and marking style (FR-009, FR-013)
+
+- **Decision**: Each item gets a 3 px coloured stripe on the left edge of its slot, plus a coloured
+  section header. This replaces a full border, which is the shape the game uses for item quality.
+  Default palette (in `Categories.lua`):
+
+  | Category | Colour | Hex |
+  |---|---|---|
+  | Quest items | bright yellow | `#F2E14C` |
+  | Equipment | teal | `#3CC8B4` |
+  | Consumables | pink | `#E85A9C` |
+  | Crafting materials | tan | `#C8964B` |
+  | Miscellaneous | slate blue-grey | `#8494B0` |
+  | Junk | dull red | `#A83C32` |
+
+  None of these is close to a quality colour (grey `#9D9D9D`, white, green `#1EFF00`, blue
+  `#0070DD`, purple `#A335EE`, orange `#FF8000`, gold `#E6CC80`). Because the shape is also
+  different, a category mark is not mistaken for rarity even where hues are near. The quality
+  border is left as the template draws it.
+- **Rationale**: Two cues (shape and hue) satisfy FR-013. A stripe leaves the icon, count, cooldown
+  and lock overlay unobstructed (FR-009).
+- **Alternatives considered**: Tinting the whole icon was rejected because it hides the icon and the
+  lock desaturation. A full coloured border was rejected because it collides with the quality
+  border.
+
+## R9. Money display (FR-015, FR-016)
+
+- **Decision**: Embed a frame from `SmallMoneyFrameTemplate`, update it with
+  `MoneyFrame_Update(frame, GetMoney())` on `PLAYER_MONEY` and on show, and use
+  `MoneyFrame_SetType(frame, "PLAYER")` where available. **VERIFY IN-GAME**
+- **Rationale**: It matches the default UI exactly (SC-006), shows coin icons, and shows `0c` for
+  zero.
+- **Alternatives considered**: Custom gold/silver/copper formatting was rejected because it would
+  duplicate code the game already ships.
+
+## R10. Saved settings (FR-007)
+
+- **Decision**: Use `BaggerDB = { version = 1, chars = { ["Realm-Name"] = { position = { point,
+  relativePoint, x, y } } } }`, declared as `## SavedVariables: BaggerDB`. `DB.lua` holds a pure
+  `Migrate(db)` (nil → v1). Position is saved on `OnDragStop` and restored on `PLAYER_LOGIN`.
+- **Rationale**: This follows the constitution's Technical Constraints (versioned, account-wide
+  table with realm/character keys, migrations).
+- **Alternatives considered**: `SavedVariablesPerCharacter` was rejected because it does not follow
+  the constitution's layout.
+
+## R11. Testing and lint toolchain
+
+- **Decision**: Use `busted` for unit tests in `tests/unit/` (configured by `.busted`, because the
+  default `spec/` directory name would be confused with Spec Kit's `specs/`). Tests cover
+  `Categories`, `Classifier`, `Layout` and `DB.Migrate`, which are pure modules loaded with a tiny
+  stub of the addon-table vararg. `luacheck` is configured by `.luacheckrc` with `std = "lua51"`
+  plus a `read_globals` list of the WoW API used. The in-game checklist lives in quickstart.md.
+- **Rationale**: These are the constitution's quality gates.
+- **Alternatives considered**: A full WoW API emulator (e.g. wowmock) was rejected; pure-logic tests
+  are enough at this size (Principle V).
+
+## R12. Libraries
+
+- **Decision**: No third-party libraries (no Ace3, no LibStub).
+- **Rationale**: Everything needed (events, frames, money, saved variables) is native, and
+  Principle V requires a justification that does not exist here.
