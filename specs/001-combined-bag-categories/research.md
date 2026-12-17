@@ -24,7 +24,8 @@ before the related task is marked done.
 ## R2. Container API: `C_Container` vs legacy globals
 
 - **Decision**: Use a small compatibility module (`Compat.lua`) that exposes `GetNumSlots(bag)`,
-  `GetSlotInfo(bag, slot)`, `GetQuestInfo(bag, slot)` and `GetCooldown(bag, slot)`. Each one uses
+  `GetSlotFacts(bag, slot)` (item, lock and quest facts in one table) and `GetCooldown(bag, slot)`.
+  Each one uses
   `C_Container.*` when it exists, otherwise the legacy global (`GetContainerNumSlots`,
   `GetContainerItemInfo`, `GetContainerItemQuestInfo`, `GetContainerItemCooldown`). It always
   returns one normalised table/tuple shape. **VERIFY IN-GAME**
@@ -48,7 +49,7 @@ before the related task is marked done.
 
 ## R4. Quest item detection
 
-- **Decision**: An item is a Quest item when `GetQuestInfo(bag, slot)` reports `isQuestItem` or a
+- **Decision**: An item is a Quest item when `GetSlotFacts(bag, slot)` reports `isQuestItem` or a
   non-nil `questID` (quest starter), **or** its `classID == 12`. If the quest-info API does not
   exist, use `classID == 12` alone. **VERIFY IN-GAME**
 - **Rationale**: This matches the spec's category table ("class 12, plus anything the game flags as
@@ -63,7 +64,11 @@ before the related task is marked done.
   `CloseAllBags`. Each open/toggle hook shows or toggles `BaggerFrame` and closes any default
   `ContainerFrameN` that the original call opened. Escape closes the window through
   `tinsert(UISpecialFrames, "BaggerFrame")`. Only carried-inventory bags (0 to `NUM_BAG_SLOTS`) are
-  intercepted; bank bags are left alone (out of scope).
+  intercepted; bank bags are left alone (out of scope). **VERIFY IN-GAME** (which functions exist,
+  and the toggle behaviour in quickstart §4 rows 2, 3 and 14)
+- **Hook behaviour**: Toggle functions toggle, open functions show and close functions hide. Nested
+  calls are coalesced per `GetTime()` tick so the outermost call decides; the exact rules are in
+  contracts/ui-window.md § Hook behaviour.
 - **Rationale**: Principle II forbids overwriting Blizzard globals. Post-hooks keep the secure call
   chain intact, and default container frames are not protected, so closing them is allowed in
   combat.
@@ -81,6 +86,20 @@ before the related task is marked done.
   at `PLAYER_LOGIN`, and pooled. During combat Bagger only updates textures, counts, cooldowns and
   colours; it calls `SetPoint`, `Show` and `Hide` on buttons only when `InCombatLockdown()` is
   false. **VERIFY IN-GAME** (template name and parent-ID convention on this build)
+- **Window in combat**: The plan expects `IsProtected()` on a template button to be `false` on a
+  Classic-Era-style build (quickstart §3); then `BaggerFrame:Show()`/`Hide()` are safe in combat.
+  If it is `true`, the buttons make `BaggerFrame` protected, so opening or closing it in combat
+  would be blocked. That conflicts with US1-2 and the edge case "opening it during combat", so it
+  must be raised with the user and recorded in plan Complexity Tracking before implementation
+  continues. As a safety net, `ns.UI` defers `Show`/`Hide` to `PLAYER_REGEN_ENABLED` when
+  `BaggerFrame:IsProtected() and InCombatLockdown()`. **VERIFY IN-GAME**
+- **Pool size and the in-combat bag-swap limit**: The pool holds `(NUM_BAG_SLOTS + 1) × 36`
+  buttons, created at `PLAYER_LOGIN`. If a bag reports more than 36 slots, the pool grows the next
+  time Bagger is out of combat. If the template is protected (quickstart §3) and a bag is
+  equipped or enlarged during combat, buttons for the added slots cannot be shown until
+  `PLAYER_REGEN_ENABLED`; every slot that existed before stays usable. This is the one exception
+  FR-014a allows. If the template is not protected, the buttons are shown at once and there is
+  no limit.
 - **Rationale**: The Blizzard template keeps every default interaction (use, split, drag, link,
   vendor/bank/mail/trade). Not moving frames during combat prevents "action blocked" errors on builds
   where the template is secure.
@@ -93,10 +112,13 @@ before the related task is marked done.
 - **Decision**: `BAG_UPDATE(bag)` marks the bag dirty. `BAG_UPDATE_DELAYED` flushes the dirty set:
   it rescans the dirty bags, reclassifies their items and re-lays out once. If the build lacks
   `BAG_UPDATE_DELAYED`, a one-shot `C_Timer.After(0, flush)` is used, or a one-frame `OnUpdate` that
-  removes itself. `ITEM_LOCK_CHANGED`, `BAG_UPDATE_COOLDOWN` and `GET_ITEM_INFO_RECEIVED` update only
-  the affected buttons and never trigger a full re-layout. `PLAYER_MONEY` updates only the money
+  removes itself. `ITEM_LOCK_CHANGED` and `BAG_UPDATE_COOLDOWN` update only the affected buttons
+  and never trigger a full re-layout, except that an unlock re-classifies the slot and requests a
+  re-layout if its category changed. `GET_ITEM_INFO_RECEIVED` re-reads the pending slots for that
+  item and requests a re-layout only if a category actually changed (FR-011, FR-014a). `PLAYER_MONEY` updates only the money
   display. A re-layout requested during combat sets `layoutPending` and runs on
-  `PLAYER_REGEN_ENABLED`.
+  `PLAYER_REGEN_ENABLED`. **VERIFY IN-GAME** (`BAG_UPDATE_DELAYED`, `C_Timer` and the item/quest
+  events exist)
 - **Rationale**: This keeps the per-event cost proportional to what changed, with no `OnUpdate`
   polling.
 - **Alternatives considered**: A full rescan on every `BAG_UPDATE` was rejected because looting
@@ -118,7 +140,7 @@ before the related task is marked done.
   | Junk | dull red | `#A83C32` |
 
   None of these is close to a quality colour (grey `#9D9D9D`, white, green `#1EFF00`, blue
-  `#0070DD`, purple `#A335EE`, orange `#FF8000`, gold `#E6CC80`). Because the shape is also
+  `#0070DD`, purple `#A335EE`, orange `#FF8000`, artifact gold `#E6CC80`, heirloom light blue `#00CCFF`). Because the shape is also
   different, a category mark is not mistaken for rarity even where hues are near. The quality
   border is left as the template draws it.
 - **Rationale**: Two cues (shape and hue) satisfy FR-013. A stripe leaves the icon, count, cooldown

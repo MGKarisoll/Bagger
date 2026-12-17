@@ -121,7 +121,9 @@ and confirm the displayed amount changes to match the default UI.
 - Entering combat while the window is open, or opening it during combat: the window stays usable
   and items remain clickable. If bag contents change during combat and the game forbids
   rearranging item buttons, sections are re-laid out as soon as combat ends; until then every
-  item still shows its correct icon, count and colour.
+  item still shows its correct icon, count and colour. Known limit: on a client that forbids
+  showing new item buttons in combat, the slots added by a bag equipped or swapped for a bigger
+  one during combat appear only when combat ends (research R6).
 - Many categories with few items each: sections stay compact so a full inventory still fits on
   screen without scrolling at the default scale.
 - Bank, vendor, mail and trade windows open: item interactions (sell on right-click, attach to mail,
@@ -178,7 +180,9 @@ and confirm the displayed amount changes to match the default UI.
   shown in a final "Empty" area.
 - **FR-014a**: When contents change, items MUST move to their correct section automatically; if the
   game forbids rearranging during combat, the re-layout MUST happen as soon as combat ends, and no
-  item may become unusable or hidden in the meantime.
+  item may become unusable or hidden in the meantime. The one exception is slots added by a bag
+  equipped or enlarged during combat, on a client that forbids showing new item buttons in
+  combat: those appear when combat ends (see Edge Cases).
 
 **Money**
 
@@ -240,5 +244,5 @@ and confirm the displayed amount changes to match the default UI.
   Crafting materials; Arrows/Bullets count as Equipment (they occupy the ammo slot); spell
   Reagents (class 5) count as Consumables; spare bags, quivers and keys count as Miscellaneous.
 - Classification relies only on information the WoW Forever client exposes about an item (quality,
-  type/subtype, quest flags, usability); items the client describes ambiguously fall to
+  class/subclass IDs, quest flags); items the client describes ambiguously fall to
   Miscellaneous.

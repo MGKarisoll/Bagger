@@ -5,14 +5,33 @@
 | Player action | Result |
 |---|---|
 | Bag key (`ToggleBackpack`) | Toggles `BaggerFrame` |
-| Open-all-bags key (`OpenAllBags` / `ToggleAllBags`) | Toggles `BaggerFrame` |
+| Open-all-bags key (`ToggleAllBags`; on builds without it, `OpenAllBags()` with no argument) | Toggles `BaggerFrame` |
 | Click backpack or bag slot (`ToggleBag(0..NUM_BAG_SLOTS)`) | Toggles `BaggerFrame` |
-| Game opens bags (vendor, mail, bank, trade → `OpenAllBags`/`OpenBackpack`) | Shows `BaggerFrame` |
-| Game closes bags (`CloseAllBags`, `CloseBackpack`) | Hides `BaggerFrame` |
+| Game opens bags (vendor, mail, bank, trade → `OpenAllBags`/`OpenBackpack`/`OpenBag`) | Shows `BaggerFrame` |
+| Game closes bags (`CloseAllBags`, `CloseBackpack`, `CloseBag`) | Hides `BaggerFrame` |
 | Escape | Hides `BaggerFrame` (`UISpecialFrames`) |
 | Bank bag slots (bag IDs above `NUM_BAG_SLOTS`) | Not intercepted; default behaviour |
 
 No default `ContainerFrameN` for bags 0..NUM_BAG_SLOTS stays visible while Bagger is loaded.
+
+### Hook behaviour
+
+Each hooked function maps to exactly one action:
+
+| Function | Action |
+|---|---|
+| `ToggleBackpack`, `ToggleBag`, `ToggleAllBags` | toggle |
+| `OpenBag`, `OpenBackpack`, `OpenAllBags` | show |
+| `CloseBag`, `CloseBackpack`, `CloseAllBags` | hide |
+
+- On a build without `ToggleAllBags`, the open-all key calls `OpenAllBags()` itself, so there
+  `OpenAllBags(forceOpen)` toggles unless `forceOpen` is truthy. **VERIFY IN-GAME** (quickstart §4
+  rows 2, 3 and 14)
+- Nested calls: Blizzard functions call each other (for example `ToggleAllBags` → `OpenAllBags` →
+  `OpenBackpack`), and post-hooks fire innermost first. Bagger remembers the window's shown state
+  at the first hook of a `GetTime()` tick and computes every later hook in that tick from that
+  remembered state (toggle → the opposite of it, show → shown, hide → hidden). The outermost call
+  fires last, so it decides, and one key press never toggles twice.
 
 ## Window layout (top to bottom)
 
@@ -21,8 +40,13 @@ No default `ContainerFrameN` for bags 0..NUM_BAG_SLOTS stays visible while Bagge
 2. **Category sections** in fixed order: Quest items, Equipment, Consumables, Crafting materials,
    Miscellaneous, Junk. Each has a header in its category colour and its item buttons. Empty
    sections are hidden (FR-014).
-3. **Empty** area: all empty slots, no colour stripe.
+3. **Empty** area: all empty slots, no colour stripe. Hidden, with its header, when there are no
+   free slots.
 4. **Footer**: free slots `N/Total` on the left (FR-005) and money on the right (FR-015).
+
+The window is at most 1000 × 620 UI units, which fits five 36-slot bags at the default scale.
+Only with larger bags is the whole window scaled down with `SetScale` (out of combat) instead of
+scrolling (data-model.md § Layout).
 
 ## Item button
 
@@ -32,8 +56,8 @@ No default `ContainerFrameN` for bags 0..NUM_BAG_SLOTS stays visible while Bagge
 
 ## Legend (FR-012)
 
-A small panel listing the six categories, each with a colour swatch and its localized name. Toggled
-by the `?` button; hidden by default; the setting is not persisted in this feature.
+A small panel titled with `LEGEND`, listing the six categories, each with a colour swatch and its localized name. Toggled
+by the `?` button (tooltip `LEGEND`); hidden by default; the setting is not persisted in this feature.
 
 ## Combat behaviour (FR-014a, Principle II)
 

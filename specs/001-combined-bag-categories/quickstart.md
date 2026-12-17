@@ -27,7 +27,7 @@ every class ID 0–15, unknown and nil inputs, the layout of a full 180-slot inv
 
 Link or copy the repo's `Bagger/` folder to `<WoW Forever>/Interface/AddOns/Bagger`, then `/reload`.
 
-## 3. Verify client API assumptions (research R1–R4, R6, R9)
+## 3. Verify client API assumptions (research R1–R7, R9)
 
 Run each line in game. Record the results in research.md and set `## Interface:` in the `.toc`.
 
@@ -38,9 +38,22 @@ Run each line in game. Record the results in research.md and set `## Interface:`
 /run local f=CreateFrame("Frame"); print("DELAYED event", pcall(f.RegisterEvent, f, "BAG_UPDATE_DELAYED"))
 /run print("Item template", pcall(CreateFrame, "Button", nil, UIParent, "ContainerFrameItemButtonTemplate"))
 /run print("Money", MoneyFrame_Update ~= nil, pcall(CreateFrame, "Frame", nil, UIParent, "SmallMoneyFrameTemplate"))
+/run print("Template protected", CreateFrame("Button", nil, UIParent, "ContainerFrameItemButtonTemplate"):IsProtected())
+/run print("GetItemInfo class/sub", select(12, GetItemInfo(6948)), select(13, GetItemInfo(6948)))
+/run local f=CreateFrame("Frame"); for _,e in ipairs({"GET_ITEM_INFO_RECEIVED","QUEST_ACCEPTED","QUEST_REMOVED"}) do print(e, pcall(f.RegisterEvent, f, e)) end
+/run print("C_Timer", C_Timer ~= nil and C_Timer.After ~= nil, "debugprofilestop", debugprofilestop ~= nil)
+/run for _,n in ipairs({"ToggleBackpack","ToggleBag","OpenBag","OpenBackpack","OpenAllBags","ToggleAllBags","CloseBackpack","CloseBag","CloseAllBags"}) do print(n, type(_G[n])) end
+/run for _,n in ipairs({"SetItemButtonTexture","SetItemButtonCount","SetItemButtonDesaturated","SetItemButtonQuality","CooldownFrame_Set","ContainerFrame_UpdateCooldown"}) do print(n, type(_G[n])) end
 ```
 
-After installing Bagger, `/bagger debug` prints the same facts.
+Expected: `Template protected false` (see research R6 § Window in combat) and `GetItemInfo class/sub 15 0`
+(item 6948 is the Hearthstone, always cached). If `GetItemInfoInstant` is missing **and**
+`GetItemInfo` prints `nil nil`, classification cannot work on this build: stop and report before
+implementing US2.
+
+After installing Bagger, `/bagger debug` prints the build, the interface number, the active Compat
+paths, any bag functions that could not be hooked and the last full refresh time. The other
+checks above are only available as `/run` lines.
 
 ## 4. In-game test checklist (constitution gate; maps to spec scenarios)
 
@@ -49,8 +62,8 @@ After installing Bagger, `/bagger debug` prints the same facts.
 | 1 | Log in, `/reload` | No Lua errors; window closed | SC-005 |
 | 2 | Bag key, open-all key, click each bag slot | One Bagger window; no default bag frames | US1-1, FR-002 |
 | 3 | Escape / bag key again | Window closes | US1-4 |
-| 4 | Fill every slot | Every item shown once; free = 0/N; window fits on screen | SC-001 |
-| 5 | Carry one potion, quest item, sword, linen cloth and grey item | Correct section and stripe colour for each | US2-1, SC-003 |
+| 4 | Fill every slot, open the window, run `/bagger debug` | Every item shown once; free = 0/N; window fits on screen; last refresh < 50 ms | SC-001, SC-002 |
+| 5 | Carry at least 3 different items of each category (18+ in total), e.g. a potion, food and a reagent; a sword, armour and arrows; linen cloth, an ore and a recipe; a spare bag, a key and the Hearthstone; three grey items; three quest items | Count the items in the right section with the right stripe: at least 95% correct and 100% carry some category colour. Note any misplaced item with its class/subclass | US2-1, SC-003 |
 | 6 | Carry a grey-quality weapon | In Junk, not Equipment | US2-2, FR-010 |
 | 7 | Carry a quest-starter item of a non-quest class | In Quest items | R4 |
 | 8 | Hover several items | Tooltip normal; icon, count and cooldown readable | US2-4 |

@@ -42,14 +42,16 @@ behave identically)
 **Project Type**: Game UI add-on (single addon folder)
 
 **Performance Goals**: The window opens with no visible frame hitch on a full inventory (up to 180
-slots), well under 250 ms (SC-002). Each event costs O(changed slots), and a re-layout costs
-O(total slots).
+slots), well under 250 ms (SC-002); the working target is a full refresh under 50 ms, measured
+with `debugprofilestop()` and reported by `/bagger debug`. Each event costs O(changed slots), and a
+re-layout costs O(total slots). The window is at most 1000 × 620 UI units and scales down only
+for bags larger than 36 slots (data-model.md § Layout).
 
 **Constraints**: No protected actions or frame moves in combat (Principle II). No item actions
 without a player click (Principle III). Event-driven updates with no `OnUpdate` polling, and pooled
 buttons (Principle IV). Locale-independent classification (FR-012a).
 
-**Scale/Scope**: 1 window, 6 categories, at most 5 carried containers × 36 slots, about 10 Lua
+**Scale/Scope**: 1 window, 6 categories, at most 5 carried containers × 36 slots, 14 Lua
 files
 
 ## Constitution Check
@@ -84,7 +86,7 @@ specs/001-combined-bag-categories/
 │   ├── modules.md       # Internal module interfaces
 │   └── saved-variables.md
 ├── checklists/requirements.md
-└── tasks.md             # Phase 2 (/speckit-tasks), not created yet
+└── tasks.md             # Phase 2 (/speckit-tasks)
 ```
 
 ### Source Code (repository root)
@@ -139,3 +141,12 @@ No constitution violations. This section is intentionally empty.
 3. Confirm `ContainerFrameItemButtonTemplate` and its parent-ID convention, and that it can be used
    in combat (R6).
 4. Confirm `BAG_UPDATE_DELAYED` and `SmallMoneyFrameTemplate` exist (R7, R9).
+5. Confirm `GetItemInfo` returns class/subclass IDs (returns 12/13) when `GetItemInfoInstant` is
+   missing (R3).
+6. Confirm which bag functions exist to hook (R5), and that `GET_ITEM_INFO_RECEIVED`,
+   `QUEST_ACCEPTED`, `QUEST_REMOVED`, `C_Timer` and `debugprofilestop` exist (R4, R7).
+7. Confirm the item-button template is not protected, so the window can open and close in
+   combat (R6 § Window in combat), and which item-button helper functions exist (R6).
+
+Each item has a `/run` check in quickstart §3 or a row in §4 (the template's parent-ID convention
+and in-combat use are covered by rows 2 and 11).
