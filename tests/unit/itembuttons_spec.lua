@@ -9,10 +9,13 @@ local function texture(name)
     function t.SetDesaturated(self, v) self.desat = v end
     function t.SetVertexColor(self, r, g, b, a) self.color = { r, g, b, a } end
     function t.SetWidth(self, w) self.width = w end
+    function t.SetHeight(self, h) self.height = h end
+    function t.GetTexture(self) return self.tex end
+    function t.SetAtlas(self, n) self.atlas = n end
     function t.SetAllPoints() end
     function t.SetPoint(self, ...) self.points = { ... } end
     function t.SetTexCoord(self, ...) self.coords = { ... } end
-    function t.SetColorTexture() end
+    function t.SetColorTexture(self, r, g, b, a) self.color = { r, g, b, a } end
     function t.Show(self) self.shown = true end
     function t.Hide(self) self.shown = false end
     return t
@@ -37,6 +40,9 @@ local function button(opts)
     function b.GetRegions(self) return unpack(self.regions) end
     function b.CreateTexture(self, _, layer, ...)
         local t = texture(nil)
+        self.allTex = self.allTex or {}
+        self.allTex[#self.allTex + 1] = t
+        t.layerName = layer
         if layer == "ARTWORK" then
             self.createdTex = t
         elseif layer == "OVERLAY" then
@@ -136,6 +142,82 @@ describe("ItemButtons", function()
         assert.is_false(b.created.shown)
     end)
 
+    describe("own slot background", function()
+        local function layerCount(b, name)
+            local n = 0
+            for _, t in ipairs(b.allTex or {}) do
+                if t.layerName == name then n = n + 1 end
+            end
+            return n
+        end
+        local function find(b, name)
+            for _, t in ipairs(b.allTex) do
+                if t.layerName == name then return t end
+            end
+        end
+
+        after_each(function() _G.C_Texture = nil end)
+
+        it("is created once per button on BACKGROUND and stays shown for empty and occupied slots", function()
+            local b = button()
+            ItemButtons.Update(b, { bag = 0, slot = 1 })
+            assert.equals(1, layerCount(b, "BACKGROUND"))
+            local bg = find(b, "BACKGROUND")
+            assert.equals("Interface\\Buttons\\UI-EmptySlot-Disabled", bg.tex)
+            ItemButtons.Update(b, rec)
+            ItemButtons.Update(b, { bag = 0, slot = 1, specialty = true })
+            ItemButtons.Clear(b)
+            assert.equals(1, layerCount(b, "BACKGROUND"))
+            assert.is_true(bg.shown)
+        end)
+
+        it("prefers the atlas when it exists and records the choice", function()
+            _G.C_Texture = { GetAtlasInfo = function(n) return n == "bags-item-slot64" and {} or nil end }
+            local b = button()
+            ItemButtons.Update(b, { bag = 0, slot = 1 })
+            assert.equals("bags-item-slot64", find(b, "BACKGROUND").atlas)
+            assert.equals("bags-item-slot64", ItemButtons.emptySlotArt)
+            local b2 = button()
+            ItemButtons.Update(b2, { bag = 0, slot = 2 })
+            assert.equals("bags-item-slot64", find(b2, "BACKGROUND").atlas)
+        end)
+
+        it("skips candidates whose texture does not resolve", function()
+            local b = button()
+            local orig = b.CreateTexture
+            function b.CreateTexture(self, ...)
+                local t = orig(self, ...)
+                function t.SetTexture(s, v)
+                    if v and v:find("UI%-Slot%-Background") then s.tex = v end
+                end
+                return t
+            end
+            ItemButtons.Update(b, { bag = 0, slot = 1 })
+            assert.equals("Interface\\Buttons\\UI-Slot-Background", ItemButtons.emptySlotArt)
+        end)
+
+        it("falls back to a plain dark square when no candidate works", function()
+            local b = button()
+            local orig = b.CreateTexture
+            function b.CreateTexture(self, ...)
+                local t = orig(self, ...)
+                function t.SetTexture() end
+                function t.GetTexture() return nil end
+                return t
+            end
+            ItemButtons.Update(b, { bag = 0, slot = 1 })
+            assert.equals("solid", ItemButtons.emptySlotArt)
+            assert.same({ 0.05, 0.05, 0.07, 0.9 }, find(b, "BACKGROUND").color)
+        end)
+
+        it("keeps the specialty dimming overlay on top for empty slots", function()
+            local b = button()
+            ItemButtons.Update(b, { bag = 0, slot = 1, specialty = true })
+            assert.is_true(b.lastOverlay.shown)
+            assert.equals("OVERLAY", b.lastOverlay.layerName)
+        end)
+    end)
+
     describe("category stripe", function()
         local function withStripe(b)
             for _, t in ipairs(b.stripes) do
@@ -169,6 +251,20 @@ describe("ItemButtons", function()
             QUEST = { color = { r = 1, g = 0.5, b = 0.25 } },
             MISC = { color = { r = 0, g = 0, b = 1 } },
         } }
+
+        it("falls back to SetTexture(r,g,b,a) for the stripe without SetColorTexture", function()
+            local IB = setup(cats)
+            local b = stripeButton()
+            local orig = b.CreateTexture
+            function b.CreateTexture(self, ...)
+                local t = orig(self, ...)
+                t.SetColorTexture = nil
+                function t.SetTexture(s, ...) s.solid = { ... } end
+                return t
+            end
+            IB.Update(b, recFor("QUEST", item))
+            assert.same({ 1, 0.5, 0.25, 1 }, withStripe(b).solid)
+        end)
 
         it("creates one 3 px stripe at OVERLAY sub-level 1 and reuses it", function()
             local IB = setup(cats)

@@ -110,16 +110,88 @@ function ItemButtons.Release(bag, slot)
     free[#free + 1] = button
 end
 
+-- Fills a texture with a solid colour: SetColorTexture where it exists, else the older
+-- SetTexture(r, g, b, a) form. A texture with neither draws nothing, so SetVertexColor alone is not
+-- enough.
+local function solid(tex, r, g, b, a)
+    if tex.SetColorTexture then
+        tex:SetColorTexture(r, g, b, a)
+    else
+        tex:SetTexture(r, g, b, a)
+    end
+end
+
+-- Slot background owned by Bagger: the client's own empty-slot art on BACKGROUND, filling the
+-- button, created lazily once per button and always shown (empty and occupied slots; icons draw
+-- above it), so empty slots stay visible even when the template's frame art is absent. The art is
+-- the first working candidate below; ItemButtons.emptySlotArt names the one chosen ("solid" = the
+-- plain dark square fallback), printed by /bagger debug. UNVERIFIED IN GAME.
+local ART_CANDIDATES = {
+    { kind = "atlas", name = "bags-item-slot64" },
+    { kind = "file", name = "Interface\\Buttons\\UI-EmptySlot-Disabled" },
+    { kind = "file", name = "Interface\\Buttons\\UI-Slot-Background" },
+    { kind = "file", name = "Interface\\PaperDoll\\UI-Backpack-EmptySlot" },
+    { kind = "file", name = "Interface\\Buttons\\UI-EmptySlot" },
+}
+ItemButtons.ArtCandidates = ART_CANDIDATES
+
+local function tryCandidate(tex, c)
+    if c.kind == "atlas" then
+        local api = _G.C_Texture
+        if not (tex.SetAtlas and api and api.GetAtlasInfo and api.GetAtlasInfo(c.name)) then
+            return false
+        end
+        return pcall(tex.SetAtlas, tex, c.name) and true or false
+    end
+    if not pcall(tex.SetTexture, tex, c.name) then
+        return false
+    end
+    return tex.GetTexture ~= nil and tex:GetTexture() ~= nil
+end
+
+-- Applies the empty-slot art to `tex`; picks (and remembers) the first candidate that works.
+local function applyArt(tex)
+    local chosen = ItemButtons.emptySlotArt
+    if chosen == nil then
+        for _, c in ipairs(ART_CANDIDATES) do
+            if tryCandidate(tex, c) then
+                ItemButtons.emptySlotArt = c.name
+                return
+            end
+        end
+        ItemButtons.emptySlotArt = "solid"
+        chosen = "solid"
+    end
+    if chosen == "solid" then
+        solid(tex, 0.05, 0.05, 0.07, 0.9)
+        return
+    end
+    for _, c in ipairs(ART_CANDIDATES) do
+        if c.name == chosen then
+            tryCandidate(tex, c)
+            return
+        end
+    end
+end
+
+local function backgroundOf(button)
+    local bg = button.baggerBg
+    if not bg and button.CreateTexture then
+        bg = button:CreateTexture(nil, "BACKGROUND")
+        bg:SetAllPoints(button)
+        applyArt(bg)
+        bg:Show()
+        button.baggerBg = bg
+    end
+    return bg
+end
+
 local function overlayOf(button)
     local overlay = button.baggerOverlay
     if not overlay then
         overlay = button:CreateTexture(nil, "OVERLAY")
         overlay:SetAllPoints(button)
-        if overlay.SetColorTexture then
-            overlay:SetColorTexture(0, 0, 0, 0.55)
-        else
-            overlay:SetTexture(0, 0, 0, 0.55)
-        end
+        solid(overlay, 0, 0, 0, 0.55)
         overlay:Hide()
         button.baggerOverlay = overlay
     end
@@ -168,7 +240,7 @@ local function setStripe(button, facts, category)
         return
     end
     if r then
-        stripe:SetVertexColor(r, g, b, 1)
+        solid(stripe, r, g, b, 1)
         stripe:Show()
     else
         stripe:Hide()
@@ -339,6 +411,7 @@ end
 -- safe in combat.
 function ItemButtons.Update(button, rec)
     local facts = rec.facts
+    backgroundOf(button)
     setIcon(button, facts and facts.texture or nil, facts and facts.locked)
     setCount(button, facts and facts.count or 0)
     setQuality(button, facts and facts.quality or nil)

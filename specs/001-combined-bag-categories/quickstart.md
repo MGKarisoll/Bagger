@@ -68,7 +68,9 @@ the output.
 
 After installing Bagger, `/bagger debug` prints the build, the interface number, the active Compat
 paths, any bag functions that could not be hooked and the last full refresh time. The other
-checks above are only available as `/run` lines.
+checks above are only available as `/run` lines. It also prints `empty slot art: <name>`, the
+texture chosen for empty slots (open the bags first); report it if empty slots look wrong
+(`solid` means no client art worked and a plain dark square is drawn).
 
 ## 4. In-game test checklist (constitution gate; maps to spec scenarios)
 
