@@ -232,3 +232,61 @@ before the related task is marked done.
   favour of one Empty area. Reading the family from the bag item with `GetItemFamily` was
   rejected as a second fallback path with no known client that needs it (Principle V).
 - **Verified in game (2026-12-17)**: `C_Container.GetContainerNumFreeSlots or GetContainerNumFreeSlots` resolves (true), so the bag-family path is available.
+
+## T026 US1 in-game results, 2026-12-17 (PARTIAL)
+
+T026 is **not complete**: only part of the US1 checklist has been run. Nothing below is marked PASS
+without evidence; rows with no evidence are NOT TESTED.
+
+**Offline**: `luacheck .` reports 0 warnings / 0 errors in 23 files; `busted` reports 89 successes /
+0 failures / 0 errors (main at 823efcf).
+
+**`/bagger debug` agrees with T015a** (user output, client time 16:56): `Bagger client 1.60.1 (build
+71427, Dec 10 2026), interface 16001`; `Bagger Compat: HasContainerAPI=true HasInstantInfo=false
+HasQuestInfo=true HasBagFamily=true`; `Bagger hooks missing on this build: none reported`;
+`Bagger last full refresh: n/a`. That matches R2 (C_Container present), R3 (`GetItemInfoInstant`
+missing, `GetItemInfo` fallback active), R4, R5 (all nine hooks present) and R13. The `n/a` was read
+before the first refresh succeeded (it crashed, see below). The refresh time **after** a successful
+refresh has not been reported yet.
+
+**Findings**
+- Initial install: Lua error `attempt to index local 'countString'` in `SetItemButtonCount`.
+  Mainline-style template buttons have no Count/icon/IconBorder objects: diagnostics listed only
+  Cooldown and IconQuestTexture as named children, 11 unnamed Texture regions and no FontString.
+  Fixed by PR #85 and PR #89 (own icon texture and count FontString). Four toc load errors for
+  not-yet-written files (Classifier, Sections, Legend, Money) were fixed by placeholders in PR #87.
+- After the fixes (user screenshots): `/bagger` opens one Bagger window with 42 occupied slots
+  shown with icons and stack counts, an Empty area with 26 empty slots, footer `26/68`; the window
+  fits on screen. Not a full-inventory test.
+- Observed once: the Empty area was missing (items only, footer still 26/68) while the default
+  keyring window (bag -2) was open; a later screenshot showed it again. Not reproduced, cause
+  unknown, possibly transient. The keyring is a separate default window and out of scope (the spec
+  takes over only carried bags 0..NUM_BAG_SLOTS); the user confirmed "key bag is separate".
+- Template art: every button, including empty slots, shows the template's blue frame; two icons
+  show no frame. Cosmetic, not a blocker; the category stripe arrives with T033.
+- Risk (known gap from T025 review): `ItemButtons.Init` returns early in combat, so after a
+  `/reload` in combat the pool stays empty until a later out-of-combat refresh. Relevant to row 13
+  and to a combat `/reload`.
+
+**US1 rows (quickstart §4)**
+
+| Row | Scenario | Status | Evidence / what is missing |
+|---|---|---|---|
+| 1 | Login, `/reload` | PARTIAL | Window loads after the fixes; the user reported no further Lua errors. |
+| 2 | Bag key, open-all key, bag slots | PARTIAL | Opening via `/bagger` shown. Bag key, open-all key and bag-slot clicks not reported. |
+| 3 | Escape / bag key closes | NOT TESTED | |
+| 4 | Fill every slot; `/bagger debug` | PARTIAL | 42 items + 26 empty shown, footer 26/68, fits on screen. Not a full inventory; refresh time after success not reported. |
+| 11 | Use potion/food in combat | NOT TESTED | |
+| 13 | Open bags in combat | NOT TESTED | See the combat `/reload` risk above. |
+| 15 | Mail, trade, bank | NOT TESTED | |
+| 16 | Shift-click link; split stack | NOT TESTED | |
+| 17 | Swap a bag (out of combat) | NOT TESTED | |
+| 18 | Move window, `/reload`, other character | NOT TESTED | |
+| 21 | Other addons disabled, repeat 1-4 | NOT TESTED | |
+| 22 | Game opens/closes bags at vendor, mail, bank, AH, trade | NOT TESTED | If it fails, the bare `OpenAllBags()` question must be raised. |
+| 23 | Bag key, then vendor and leave | NOT TESTED | |
+| 24 | Specialty bag empty slots dimmed; count | NOT TESTED | |
+
+**Still to run in game**: rows 3, 11, 13, 15, 16, 17, 18, 21, 22, 23, 24, plus the full versions of
+rows 2 and 4 (bag key, open-all key, bag-slot click; a completely full inventory and the
+`/bagger debug` last-refresh time, which must be < 50 ms).
