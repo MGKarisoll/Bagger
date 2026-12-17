@@ -8,8 +8,8 @@ Bagger is a World of Warcraft addon for the WoW Forever client that manages the 
 ### I. Client API Fidelity
 
 - Bagger MUST target the WoW Forever client and use only API functions, events and widgets that
-  exist in that client. TODO(INTERFACE_VERSION): record the exact client build and `## Interface:`
-  value once confirmed.
+  exist in that client: WoW Forever client version 1.60.1, build 71427 (Dec 10 2026), with
+  `## Interface: 16001` (verified in game on 2026-12-17 with `/run print(GetBuildInfo())`).
 - Code MUST NOT assume Retail-only or newer-expansion APIs (e.g. `C_Container`, `C_Item`)
   without a feature check (`if C_Container then ... else ... end`) and a working fallback.
 - Every API dependency that is uncertain MUST be verified in-game before a feature is marked done.
@@ -99,4 +99,4 @@ Rationale: a small, self-contained addon is easier to keep compatible with a nic
   a new principle or section or materially expanded guidance, PATCH for clarifications and wording.
 - Compliance is reviewed at every `/speckit-plan` (Constitution Check) and `/speckit-analyze` run.
 
-**Version**: 1.0.1 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-17
+**Version**: 1.0.2 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-17

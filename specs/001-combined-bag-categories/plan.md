@@ -64,7 +64,7 @@ containers × 36 slots plus the keyring, 14 Lua files
 
 | Principle | Status | How the design complies |
 |---|---|---|
-| I. Client API Fidelity | ✅ Pass, with verification items | Every uncertain container, item-info, quest-info and bag-family API goes through `Compat` with a feature check and fallback (R2–R4, R13); the bag functions to hook, the button template, the events and the money frame are feature-checked where they are used (R5–R7, R9). Uncertain calls are listed as **VERIFY IN-GAME** with `/run` checks in quickstart §3. The interface value TODO stays open until the user records it (R1). |
+| I. Client API Fidelity | ✅ Pass, with verification items | Every uncertain container, item-info, quest-info and bag-family API goes through `Compat` with a feature check and fallback (R2–R4, R13); the bag functions to hook, the button template, the events and the money frame are feature-checked where they are used (R5–R7, R9). Uncertain calls are listed as **VERIFY IN-GAME** with `/run` checks in quickstart §3. The interface value was verified in game (1.60.1, build 71427, `## Interface: 16001`) and recorded in the constitution (R1, T040). |
 | II. Combat-Safe & Taint-Free | ✅ Pass | Only `hooksecurefunc` post-hooks, no global overwrites (R5). Buttons use the secure Blizzard item template and are pre-created at login (R6). `SetPoint`/`Show`/`Hide` on buttons only outside `InCombatLockdown()`, otherwise deferred to `PLAYER_REGEN_ENABLED` (R7, FR-014a). |
 | III. Non-Destructive Item Handling | ✅ Pass | No code path moves, sells or uses items. All actions come from the template's click handlers. No sorting in this feature. Locked items are not reclassified. |
 | IV. Lightweight Performance | ✅ Pass | Dirty-bag batching through `BAG_UPDATE_DELAYED`. Cosmetic events touch only affected buttons. The button pool is reused. No `OnUpdate` except a self-removing one-frame fallback (R7). |
@@ -96,7 +96,7 @@ specs/001-combined-bag-categories/
 ### Source Code (repository root)
 
 ```text
-Bagger.toc                  # ## Interface (TODO R1), ## SavedVariables: BaggerDB, load order
+Bagger.toc                  # ## Interface: 16001 (R1), ## SavedVariables: BaggerDB, load order
 Locale/
 ├── enUS.lua                # Default strings (ns.L)
 └── ruRU.lua                # Overrides when GetLocale() == "ruRU"
@@ -180,7 +180,7 @@ No constitution violations, including for the 2026-12-17 amendment and the keyri
 
 ## Open Verification Items (carry into tasks)
 
-1. Record the client build and `## Interface:` value (R1; resolves the constitution TODO).
+1. ~~Record the client build and `## Interface:` value (R1; resolves the constitution TODO).~~ Done: 1.60.1 / build 71427 / `16001`, recorded in constitution 1.0.2 (T040).
 2. Confirm which Compat paths are active: `C_Container`, `GetItemInfoInstant`, quest info API
    (R2–R4).
 3. Confirm `ContainerFrameItemButtonTemplate` and its parent-ID convention, and that it can be used
