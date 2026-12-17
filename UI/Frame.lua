@@ -151,15 +151,41 @@ local function onFrameHide()
     decider.openedByGame = false
 end
 
--- Default container frames are not protected, so this is safe in combat.
+-- Hides a default container frame that carries a carried-inventory bag (0..NUM_BAG_SLOTS).
+-- Never touches the keyring, bank bags, or a protected frame in combat (Hooks.ShouldHideDefault).
+local function hideIfDefaultBag(f)
+    if ns.Hooks.ShouldHideDefault(f, NUM_BAG_SLOTS, inCombat()) then
+        f:Hide()
+    end
+end
+
 local function closeDefaultContainers()
     for i = 1, NUM_CONTAINER_FRAMES do
         local f = _G["ContainerFrame" .. i]
-        if f and f:IsShown() then
-            local id = f:GetID()
-            if id >= 0 and id <= NUM_BAG_SLOTS then
-                f:Hide()
-            end
+        if f then
+            hideIfDefaultBag(f)
+        end
+    end
+end
+
+-- The default frames may be shown after our post-hook ran (or by other code, e.g. the bag bar),
+-- so also watch each frame's OnShow. Frames created lazily are picked up on later hook calls.
+local watched = {}
+
+local function watchDefaultContainers()
+    for i = 1, NUM_CONTAINER_FRAMES do
+        local f = _G["ContainerFrame" .. i]
+        if f and not watched[f] and f.HookScript then
+            watched[f] = true
+            f:HookScript("OnShow", function(self)
+                -- Bag ID may be assigned just after Show: re-check on the next frame too.
+                hideIfDefaultBag(self)
+                if C_Timer and C_Timer.After then
+                    C_Timer.After(0, function()
+                        hideIfDefaultBag(self)
+                    end)
+                end
+            end)
         end
     end
 end
@@ -171,6 +197,7 @@ local function onHook(name, arg)
         if target ~= isShown() then
             setVisible(target)
         end
+        watchDefaultContainers()
         closeDefaultContainers()
     end
 end
@@ -184,6 +211,7 @@ function UI.InstallHooks()
     UI.missingHooks = {}
     UI.hasToggleAllBags = type(_G.ToggleAllBags) == "function"
     UI.BuildFrame():HookScript("OnHide", onFrameHide)
+    watchDefaultContainers()
     for _, name in ipairs(ns.Hooks.HOOK_NAMES) do
         if type(_G[name]) == "function" then
             hooksecurefunc(name, function(arg)
