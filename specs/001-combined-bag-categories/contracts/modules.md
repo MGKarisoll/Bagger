@@ -22,16 +22,20 @@ ns.Classifier.Classify(facts) -> key, isPending
 ### `ns.Layout`
 ```lua
 ns.Layout.Group(slots) -> sections   -- array ordered by display order; EMPTY last; hidden ones omitted
-ns.Layout.Compute(sections, opts) -> { positions = {[i]={x,y}}, headers = {[key]={x,y}}, width, height }
+ns.Layout.Compute(sections, opts) -> { positions = {[i]={x,y}}, headers = {[key]={x,y}}, width, height, scale }
 -- opts: { columns, cell, gap, headerHeight, padding }
 -- positions[i]: i is the slot's index in the concatenation of sections[k].slots in section order
 ns.Layout.ColumnsFor(totalSlots) -> integer
+ns.Layout.DEFAULTS            -- { cell = 37, gap = 2, headerHeight = 14, padding = 8,
+                              --   maxWidth = 1000, maxHeight = 600 }  (data-model.md § Layout)
 ```
 
 ### `ns.DB`
 ```lua
 ns.DB.Migrate(db) -> db          -- nil or older version → current version; keeps unknown keys
 ns.DB.CharKey(realm, name) -> "Realm-Name"
+ns.DB.ValidPosition(pos) -> boolean   -- data-model.md § WindowSettings rules
+ns.DB.DEFAULT_POSITION               -- { point = "BOTTOMRIGHT", relativePoint = "BOTTOMRIGHT", x = -60, y = 120 }
 ```
 
 ## API-bound modules
@@ -41,7 +45,8 @@ ns.DB.CharKey(realm, name) -> "Realm-Name"
 ns.Compat.GetNumSlots(bag) -> integer
 ns.Compat.GetSlotFacts(bag, slot) -> ItemFacts | nil
 ns.Compat.GetCooldown(bag, slot) -> start, duration, enable
-ns.Compat.HasQuestInfo, ns.Compat.HasInstantInfo  -- booleans for diagnostics (/bagger debug)
+ns.Compat.HasContainerAPI, ns.Compat.HasInstantInfo, ns.Compat.HasQuestInfo
+                              -- booleans for diagnostics (/bagger debug)
 ```
 
 ### `ns.Inventory`

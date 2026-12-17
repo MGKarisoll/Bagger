@@ -24,6 +24,9 @@ No default `ContainerFrameN` for bags 0..NUM_BAG_SLOTS stays visible while Bagge
 3. **Empty** area: all empty slots, no colour stripe.
 4. **Footer**: free slots `N/Total` on the left (FR-005) and money on the right (FR-015).
 
+The window is at most 1000 × 600 UI units. If a full inventory would be taller, the whole window
+is scaled down with `SetScale` (out of combat) instead of scrolling (data-model.md § Layout).
+
 ## Item button
 
 - Shows the standard icon, stack count, cooldown, quality border, lock desaturation and tooltip.

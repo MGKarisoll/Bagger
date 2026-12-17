@@ -84,6 +84,8 @@ occupied(classified) ──locked──▶ locked (category frozen) ──unlock
 ```
 
 While `locked`, the category is not recomputed (spec edge case: no reclassification mid-action).
+Exception: a slot that becomes occupied while already locked has no previous category to keep,
+so it is classified normally; every occupied slot always has a category (FR-008).
 
 ## CategorySection (runtime, `UI/Sections.lua`)
 
@@ -96,14 +98,24 @@ While `locked`, the category is not recomputed (spec edge case: no reclassificat
 
 ## Layout (pure, `Logic/Layout.lua`)
 
-`Compute(sections, opts) → { positions = { [i] = {x,y} }, headers = { [key] = {x,y} }, width, height }`
+`Compute(sections, opts) → { positions = { [i] = {x,y} }, headers = { [key] = {x,y} }, width, height, scale }`
 with `opts = { columns, cell, gap, headerHeight, padding }` (contracts/modules.md § `ns.Layout`).
 `i` is the slot's index in the concatenation of `sections[k].slots` in section order.
 
 - Sections are placed in `order`; hidden sections are skipped.
 - Each section starts a new row under its header and wraps at `columns`.
-- `columns` is derived from the total slot count so that a full inventory (up to 5 × 36 slots)
-  fits the default screen height without scrolling (spec edge case).
+- Defaults (`ns.Layout.DEFAULTS`, UI units at UI scale 1, where the screen is 768 tall):
+  `cell = 37` (the item button size), `gap = 2`, `headerHeight = 14`, `padding = 8`,
+  `maxWidth = 1000` (fits a 4:3 screen, 1024 wide), `maxHeight = 600` (768 minus title bar,
+  footer and the default action bars).
+- `ColumnsFor(totalSlots)` returns the smallest column count from 8 up to
+  `maxColumns = floor((maxWidth - 2·padding + gap) / (cell + gap))` (= 25) whose **worst-case**
+  height fits `maxHeight`, or `maxColumns` if none does. Worst case: 7 sections (6 categories +
+  EMPTY), six holding 1 slot each and one holding the rest, so
+  `rows = 6 + ceil((totalSlots - 6) / columns)`.
+- `scale = min(1, maxHeight / height)`. The UI applies it with `BaggerFrame:SetScale()` out of
+  combat, so a full inventory never needs scrolling (spec edge case). For 180 slots at 25
+  columns the worst case is 13 rows, height ≈ 619, scale ≈ 0.97.
 
 ## WindowSettings (persisted)
 
@@ -117,6 +129,18 @@ BaggerDB = {
   },
 }
 ```
+
+| Field | Type | Rules |
+|---|---|---|
+| `version` | integer | `1` for this schema; `Migrate` sets it |
+| `chars` | table keyed by `DB.CharKey(realm, name)` = `"Realm-Name"` | created empty by `Migrate` |
+| `chars[key].position` | table or nil | nil until the player first moves the window |
+| `position.point`, `position.relativePoint` | string | one of `TOPLEFT`, `TOP`, `TOPRIGHT`, `LEFT`, `CENTER`, `RIGHT`, `BOTTOMLEFT`, `BOTTOM`, `BOTTOMRIGHT` |
+| `position.x`, `position.y` | number | any finite number |
+
+`DB.ValidPosition(pos)` is true only when every rule above holds; otherwise the caller uses
+`DB.DEFAULT_POSITION` (`BOTTOMRIGHT`, `BOTTOMRIGHT`, -60, 120). Invalid values are never an
+error (contracts/saved-variables.md § Rules).
 
 `DB.Migrate(db)` takes any older shape (including nil) and returns a v1 table without dropping
 existing keys.
