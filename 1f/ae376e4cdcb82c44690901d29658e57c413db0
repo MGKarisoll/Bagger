@@ -1,0 +1,25 @@
+UI/ItemButtons.lua
+  s_d739346d80ecf4::t_ab2611228b034f 206,208-209
+specs/001-combined-bag-categories/contracts/ui-window.md
+  s_d739346d80ecf4::t_db7bc13c242a0c 75
+specs/001-combined-bag-categories/research.md
+  s_d739346d80ecf4::t_cd3bf0011ca4c5 151,176
+tests/unit/itembuttons_spec.lua
+  s_d739346d80ecf4::t_d2b52c1643c1a8 222-225,230,280,285
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1fae376e4cdcb82c44690901d29658e57c413db0",
+  "prompts": {},
+  "sessions": {
+    "s_d739346d80ecf4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "81864fb4-5d0a-42ff-96f5-7dee56322393",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
