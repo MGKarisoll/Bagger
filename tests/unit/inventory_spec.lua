@@ -7,6 +7,12 @@ describe("Inventory", function()
         _G.NUM_BAG_SLOTS = 4
         bags, families = {}, {}
         ns = {
+            Classifier = {
+                Classify = function(f)
+                    if f.classID == nil then return "MISC", true end
+                    return "C" .. f.classID .. (f.quest and "Q" or ""), false
+                end,
+            },
             Compat = {
                 MaxBag = function() return 4 end,
                 GetNumSlots = function(bag) return bags[bag] and #bags[bag] or 0 end,
@@ -92,6 +98,12 @@ describe("Inventory events", function()
         _G.InCombatLockdown = function() return combat end
         _G.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
         ns = {
+            Classifier = {
+                Classify = function(f)
+                    if f.classID == nil then return "MISC", true end
+                    return "C" .. f.classID .. (f.quest and "Q" or ""), false
+                end,
+            },
             Compat = {
                 MaxBag = function() return 4 end,
                 GetNumSlots = function(bag) return bags[bag] and #bags[bag] or 0 end,
@@ -178,5 +190,121 @@ describe("Inventory events", function()
         assert.are.equal(1, #timers)
         timers[1]()
         assert.are.equal(1, #refreshes)
+    end)
+
+    describe("classification", function()
+        local function slot() return ns.Inventory.slots[0][1] end
+
+        it("classifies on scan and clears empty slots", function()
+            bags[0] = { { itemID = 1, classID = 2 }, { itemID = 2 }, false }
+            ns.Inventory.ScanAll()
+            assert.are.equal("C2", slot().category)
+            assert.is_false(slot().pending)
+            assert.are.equal("MISC", ns.Inventory.slots[0][2].category)
+            assert.is_true(ns.Inventory.slots[0][2].pending)
+            assert.is_nil(ns.Inventory.slots[0][3].category)
+            assert.is_false(ns.Inventory.slots[0][3].pending)
+        end)
+
+        it("keeps the previous category while locked", function()
+            bags[0] = { { itemID = 1, classID = 2 } }
+            ns.Inventory.ScanAll()
+            bags[0][1] = { itemID = 1, classID = 7, locked = true }
+            ns.Inventory.ScanBag(0)
+            assert.are.equal("C2", slot().category)
+        end)
+
+        it("classifies normally when locked with no previous category", function()
+            bags[0] = { false }
+            ns.Inventory.ScanAll()
+            bags[0][1] = { itemID = 1, classID = 7, locked = true }
+            ns.Inventory.ScanBag(0)
+            assert.are.equal("C7", slot().category)
+        end)
+
+        it("classifies normally when locked and the itemID differs", function()
+            bags[0] = { { itemID = 1, classID = 2 } }
+            ns.Inventory.ScanAll()
+            bags[0][1] = { itemID = 9, classID = 7, locked = true }
+            ns.Inventory.ScanBag(0)
+            assert.are.equal("C7", slot().category)
+            assert.are.equal(9, slot().classifiedItemID)
+        end)
+
+        it("re-classifies on unlock and refreshes only if the category changed", function()
+            bags[0] = { { itemID = 1, classID = 2 } }
+            ns.Inventory.ScanAll()
+            bags[0][1] = { itemID = 1, classID = 7, locked = true }
+            ns.Inventory.OnEvent("ITEM_LOCK_CHANGED", 0, 1)
+            assert.are.equal("C2", slot().category)
+            assert.are.equal(0, #refreshes)
+            bags[0][1] = { itemID = 1, classID = 2 }
+            ns.Inventory.OnEvent("ITEM_LOCK_CHANGED", 0, 1)
+            assert.are.equal(0, #refreshes)
+            bags[0][1] = { itemID = 1, classID = 7 }
+            ns.Inventory.OnEvent("ITEM_LOCK_CHANGED", 0, 1)
+            assert.are.equal("C7", slot().category)
+            assert.are.equal(1, #refreshes)
+            assert.is_true(refreshes[1][0])
+        end)
+
+        it("defers the unlock refresh while in combat", function()
+            bags[0] = { { itemID = 1, classID = 2 } }
+            ns.Inventory.ScanAll()
+            combat = true
+            bags[0][1] = { itemID = 1, classID = 7 }
+            ns.Inventory.OnEvent("ITEM_LOCK_CHANGED", 0, 1)
+            assert.are.equal(0, #refreshes)
+            assert.is_true(ns.Inventory.layoutPending)
+        end)
+
+        it("GET_ITEM_INFO_RECEIVED re-reads pending slots and refreshes only on change", function()
+            bags[0] = { { itemID = 5 }, { itemID = 6 } }
+            ns.Inventory.ScanAll()
+            assert.is_true(slot().pending)
+            ns.Inventory.OnEvent("GET_ITEM_INFO_RECEIVED", 5)
+            assert.are.equal(0, #refreshes) -- data still not there: MISC stays MISC
+            assert.is_true(slot().pending)
+            bags[0][1] = { itemID = 5, classID = 4 }
+            ns.Inventory.OnEvent("GET_ITEM_INFO_RECEIVED", 5)
+            assert.are.equal("C4", slot().category)
+            assert.is_false(slot().pending)
+            assert.are.equal(1, #refreshes)
+            assert.is_true(refreshes[1][0])
+            ns.Inventory.OnEvent("GET_ITEM_INFO_RECEIVED", 5)
+            assert.are.equal(1, #refreshes)
+            assert.is_true(ns.Inventory.slots[0][2].pending) -- other item untouched
+        end)
+
+        it("quest events rescan every bag", function()
+            bags[0] = { { itemID = 1, classID = 2 } }
+            ns.Inventory.ScanAll()
+            bags[0][1] = { itemID = 1, classID = 2, quest = true }
+            ns.Inventory.OnEvent("QUEST_ACCEPTED", 1)
+            assert.are.equal("C2Q", slot().category)
+            assert.are.equal(1, #refreshes)
+            bags[0][1] = { itemID = 1, classID = 2 }
+            ns.Inventory.OnEvent("QUEST_REMOVED", 1)
+            assert.are.equal("C2", slot().category)
+            assert.are.equal(2, #refreshes)
+        end)
+    end)
+
+    it("registers the optional events, skipping ones that fail", function()
+        local registered = {}
+        _G.CreateFrame = function()
+            return {
+                SetScript = function() end,
+                RegisterEvent = function(_, e)
+                    if e == "QUEST_REMOVED" then error("unknown event") end
+                    registered[e] = true
+                end,
+            }
+        end
+        ns.Inventory.RegisterEvents()
+        _G.CreateFrame = nil
+        assert.is_true(registered.GET_ITEM_INFO_RECEIVED)
+        assert.is_true(registered.QUEST_ACCEPTED)
+        assert.is_nil(registered.QUEST_REMOVED)
     end)
 end)

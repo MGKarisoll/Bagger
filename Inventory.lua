@@ -1,4 +1,4 @@
--- Inventory: the BagSlot table and bag scanning (no events, no classification, no UI here).
+-- Inventory: the BagSlot table, bag scanning, classification and inventory events.
 -- See specs/001-combined-bag-categories/data-model.md § BagSlot and § Free-slot count,
 -- contracts/modules.md § ns.Inventory, research R13.
 local _, ns = ...
@@ -6,11 +6,35 @@ local _, ns = ...
 local Inventory = {}
 ns.Inventory = Inventory
 
--- slots[bag][slot] = BagSlot { bag, slot, specialty, facts, category, pending, button }
+-- slots[bag][slot] = BagSlot { bag, slot, specialty, facts, category, pending, classifiedItemID,
+-- button }
 Inventory.slots = {}
 
 local function maxBag()
     return ns.Compat.MaxBag()
+end
+
+-- Sets rec.category / rec.pending from rec.facts via ns.Classifier. While the slot is locked
+-- (mid-drag) the previous category is kept, unless there is none or it belongs to a different
+-- item (rec.classifiedItemID), so an occupied slot is never left uncategorised or mislabelled.
+-- Returns true when the category changed.
+local function classify(rec)
+    local old = rec.category
+    local facts = rec.facts
+    if facts == nil then
+        rec.category = nil
+        rec.pending = false
+        rec.classifiedItemID = nil
+        return old ~= nil
+    end
+    if facts.locked and old ~= nil and rec.classifiedItemID == facts.itemID then
+        return false
+    end
+    local category, pending = ns.Classifier.Classify(facts)
+    rec.category = category
+    rec.pending = pending and true or false
+    rec.classifiedItemID = facts.itemID
+    return category ~= old
 end
 
 -- Re-reads one bag through ns.Compat. Specialty is re-derived on every scan so a swapped bag is
@@ -36,10 +60,7 @@ function Inventory.ScanBag(bag)
         end
         rec.specialty = specialty
         rec.facts = compat.GetSlotFacts(bag, slot)
-        if rec.facts == nil then
-            rec.category = nil
-            rec.pending = false
-        end
+        classify(rec)
     end
     for slot = #list, size + 1, -1 do
         list[slot] = nil
@@ -114,6 +135,20 @@ local function callRefresh(dirty)
     end
 end
 
+-- Asks for a re-layout of the given dirty set; in combat it is held until PLAYER_REGEN_ENABLED.
+local function requestRefresh(dirty)
+    if inCombat() then
+        local held = Inventory.pendingDirty or {}
+        for bag in pairs(dirty) do
+            held[bag] = true
+        end
+        Inventory.pendingDirty = held
+        Inventory.layoutPending = true
+        return
+    end
+    callRefresh(dirty)
+end
+
 local function callRefreshButtons(affected)
     local UI = ns.UI
     if UI and UI.RefreshButtons and #affected > 0 then
@@ -133,16 +168,7 @@ function Inventory.Flush()
     for bag in pairs(dirty) do
         Inventory.ScanBag(bag)
     end
-    if inCombat() then
-        local held = Inventory.pendingDirty or {}
-        for bag in pairs(dirty) do
-            held[bag] = true
-        end
-        Inventory.pendingDirty = held
-        Inventory.layoutPending = true
-        return
-    end
-    callRefresh(dirty)
+    requestRefresh(dirty)
 end
 
 -- Fallback when BAG_UPDATE_DELAYED is unavailable: coalesce one flush per frame.
@@ -193,6 +219,27 @@ local function rereadSlots(bag, slot)
     return affected
 end
 
+-- FR-011: item data arrived; re-read pending slots holding that item and re-layout on change.
+function Inventory.OnItemInfo(itemID)
+    local changed
+    for bag = 0, maxBag() do
+        local list = Inventory.slots[bag]
+        for s = 1, list and #list or 0 do
+            local rec = list[s]
+            if rec.pending and rec.facts and rec.facts.itemID == itemID then
+                rec.facts = ns.Compat.GetSlotFacts(bag, s)
+                if classify(rec) then
+                    changed = changed or {}
+                    changed[bag] = true
+                end
+            end
+        end
+    end
+    if changed then
+        requestRefresh(changed)
+    end
+end
+
 function Inventory.OnEvent(event, arg1, arg2)
     if event == "BAG_UPDATE" then
         markDirty(arg1)
@@ -202,9 +249,31 @@ function Inventory.OnEvent(event, arg1, arg2)
     elseif event == "BAG_UPDATE_DELAYED" then
         Inventory.Flush()
     elseif event == "ITEM_LOCK_CHANGED" or event == "BAG_UPDATE_COOLDOWN" then
-        -- Cosmetic only: no re-classification here (T031 adds it on unlock).
         local slot = event == "ITEM_LOCK_CHANGED" and arg2 or nil
-        callRefreshButtons(rereadSlots(arg1, slot))
+        local affected = rereadSlots(arg1, slot)
+        if event == "ITEM_LOCK_CHANGED" then
+            -- Re-classify; a locked slot keeps its category (see classify), so only an unlock
+            -- (or a slot with no valid category yet) can change anything here.
+            local changed
+            for _, rec in ipairs(affected) do
+                if classify(rec) then
+                    changed = changed or {}
+                    changed[rec.bag] = true
+                end
+            end
+            if changed then
+                requestRefresh(changed)
+            end
+        end
+        callRefreshButtons(affected)
+    elseif event == "GET_ITEM_INFO_RECEIVED" then
+        Inventory.OnItemInfo(arg1)
+    elseif event == "QUEST_ACCEPTED" or event == "QUEST_REMOVED" then
+        -- Quest flags changed: rescan every bag through the normal flush path.
+        for bag = 0, maxBag() do
+            markDirty(bag)
+        end
+        Inventory.Flush()
     elseif event == "PLAYER_REGEN_ENABLED" then
         if Inventory.layoutPending then
             local held = Inventory.pendingDirty
@@ -231,5 +300,9 @@ function Inventory.RegisterEvents()
     end
     if not pcall(eventFrame.RegisterEvent, eventFrame, "BAG_UPDATE_DELAYED") then
         Inventory.useFallbackFlush = true
+    end
+    -- Optional events: skip any this client rejects.
+    for _, event in ipairs({ "GET_ITEM_INFO_RECEIVED", "QUEST_ACCEPTED", "QUEST_REMOVED" }) do
+        pcall(eventFrame.RegisterEvent, eventFrame, event)
     end
 end
