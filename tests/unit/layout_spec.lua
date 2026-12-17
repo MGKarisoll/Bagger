@@ -236,4 +236,143 @@ describe("ns.Layout", function()
             assert.are.equal(1, #e.slots)
         end)
     end)
+
+    -- T028: category grouping (final Group, lands in T030). Occupied slots carry `facts` and
+    -- `category` (BagSlot.category, set by Inventory via the classifier).
+    describe("Group by category", function()
+        local ORDER = { "QUEST", "EQUIPMENT", "CONSUMABLE", "CRAFTING", "MISC", "JUNK" }
+
+        local function item(bag, slot, category, specialty)
+            return {
+                bag = bag, slot = slot, specialty = specialty or false,
+                facts = { itemID = 1000 + bag * 100 + slot }, category = category, pending = false,
+            }
+        end
+
+        local function empty(bag, slot, specialty)
+            return { bag = bag, slot = slot, specialty = specialty or false }
+        end
+
+        local function keys(sections)
+            local out = {}
+            for i, s in ipairs(sections) do
+                out[i] = s.key
+            end
+            return out
+        end
+
+        local function find(sections, key)
+            for _, s in ipairs(sections) do
+                if s.key == key then
+                    return s
+                end
+            end
+        end
+
+        local function ids(sec)
+            local out = {}
+            for i, s in ipairs(sec.slots) do
+                out[i] = s.bag .. ":" .. s.slot
+            end
+            return out
+        end
+
+        it("orders sections QUEST, EQUIPMENT, CONSUMABLE, CRAFTING, MISC, JUNK, then EMPTY", function()
+            -- Input deliberately in a different order from the display order.
+            local slots = {
+                item(0, 1, "JUNK"), item(0, 2, "MISC"), item(0, 3, "CRAFTING"),
+                item(0, 4, "CONSUMABLE"), item(0, 5, "EQUIPMENT"), item(0, 6, "QUEST"),
+                empty(0, 7),
+            }
+            assert.are.same(
+                { "QUEST", "EQUIPMENT", "CONSUMABLE", "CRAFTING", "MISC", "JUNK", "EMPTY" },
+                keys(L.Group(slots))
+            )
+        end)
+
+        it("groups each occupied slot under its category", function()
+            local slots = { item(0, 1, "MISC"), item(0, 2, "QUEST"), item(0, 3, "MISC") }
+            local sections = L.Group(slots)
+            assert.are.same({ "0:2" }, ids(find(sections, "QUEST")))
+            assert.are.same({ "0:1", "0:3" }, ids(find(sections, "MISC")))
+        end)
+
+        it("omits categories that have no slots", function()
+            local sections = L.Group({ item(0, 1, "EQUIPMENT"), item(0, 2, "JUNK") })
+            assert.are.same({ "EQUIPMENT", "JUNK" }, keys(sections))
+        end)
+
+        it("omits every section, EMPTY included, for no slots", function()
+            assert.are.same({}, L.Group({}))
+        end)
+
+        it("omits EMPTY when no slot is empty, of either kind", function()
+            local sections = L.Group({ item(0, 1, "MISC"), item(1, 1, "MISC", true) })
+            assert.is_nil(find(sections, "EMPTY"))
+        end)
+
+        it("keeps EMPTY when only specialty slots are empty", function()
+            local sections = L.Group({ item(0, 1, "MISC"), empty(1, 1, true) })
+            assert.are.same({ "MISC", "EMPTY" }, keys(sections))
+            assert.are.same({ "1:1" }, ids(find(sections, "EMPTY")))
+        end)
+
+        it("marks every returned section visible", function()
+            for _, sec in ipairs(L.Group({ item(0, 1, "QUEST"), item(0, 2, "JUNK"), empty(0, 3) })) do
+                assert.is_true(sec.visible, sec.key)
+            end
+        end)
+
+        it("keeps bag order (bag asc, slot asc) inside a section", function()
+            local slots = {
+                item(0, 1, "CONSUMABLE"), item(0, 2, "MISC"), item(0, 3, "CONSUMABLE"),
+                item(1, 1, "CONSUMABLE"), item(1, 2, "CONSUMABLE"), item(2, 1, "CONSUMABLE"),
+            }
+            assert.are.same(
+                { "0:1", "0:3", "1:1", "1:2", "2:1" },
+                ids(find(L.Group(slots), "CONSUMABLE"))
+            )
+        end)
+
+        it("lists general-purpose empty slots before specialty ones, mixed with items", function()
+            local slots = {
+                empty(0, 1), item(0, 2, "MISC"), empty(1, 1, true),
+                empty(2, 1), item(2, 2, "QUEST"), empty(3, 1, true),
+            }
+            local sections = L.Group(slots)
+            assert.are.same({ "0:1", "2:1", "1:1", "3:1" }, ids(find(sections, "EMPTY")))
+            assert.are.same({ "0:2" }, ids(find(sections, "MISC")))
+            assert.are.same({ "2:2" }, ids(find(sections, "QUEST")))
+        end)
+
+        it("does not put occupied slots into EMPTY or empty slots into a category", function()
+            local sections = L.Group({ item(0, 1, "MISC"), empty(0, 2) })
+            for _, s in ipairs(find(sections, "EMPTY").slots) do
+                assert.is_nil(s.facts)
+            end
+            for _, s in ipairs(find(sections, "MISC").slots) do
+                assert.is_not_nil(s.facts)
+            end
+        end)
+
+        it("fits the 180-slot worst case (six sections of 1, one of 174) at scale 1", function()
+            -- Seven sections: six categories with one item each, 174 empty slots.
+            local slots, n = {}, 0
+            for _, key in ipairs(ORDER) do
+                n = n + 1
+                slots[n] = item(0, n, key)
+            end
+            for _ = 1, 174 do
+                n = n + 1
+                slots[n] = empty(0, n)
+            end
+            local sections = L.Group(slots)
+            assert.are.equal(7, #sections)
+            assert.are.equal(174, #find(sections, "EMPTY").slots)
+            local r = L.Compute(sections)
+            assert.is_true(r.width <= 1000, "width " .. r.width)
+            assert.is_true(r.height <= 620, "height " .. r.height)
+            assert.are.equal(1, r.scale)
+        end)
+    end)
 end)
