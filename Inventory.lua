@@ -14,6 +14,34 @@ local function maxBag()
     return ns.Compat.MaxBag()
 end
 
+local function keyringBag()
+    return ns.Compat.KeyringBag()
+end
+
+-- True for a carried bag (0..MaxBag) or the keyring bag when this client has one (FR-019).
+local function isTrackedBag(bag)
+    if type(bag) ~= "number" then
+        return false
+    end
+    if bag >= 0 and bag <= maxBag() then
+        return true
+    end
+    return bag == keyringBag()
+end
+
+-- Bag IDs in display order: carried bags ascending, then the keyring (specialty slots, last).
+local function orderedBags()
+    local out = {}
+    for bag = 0, maxBag() do
+        out[#out + 1] = bag
+    end
+    local keyring = keyringBag()
+    if keyring ~= nil then
+        out[#out + 1] = keyring
+    end
+    return out
+end
+
 -- Sets rec.category / rec.pending from rec.facts via ns.Classifier. While the slot is locked
 -- (mid-drag) the previous category is kept, unless there is none or it belongs to a different
 -- item (rec.classifiedItemID), so an occupied slot is never left uncategorised or mislabelled.
@@ -41,12 +69,13 @@ end
 -- picked up; records past the bag's current size are dropped. Records are reused so a pooled
 -- button stays attached to its (bag, slot).
 function Inventory.ScanBag(bag)
-    if type(bag) ~= "number" or bag < 0 or bag > maxBag() then
+    if not isTrackedBag(bag) then
         return
     end
     local compat = ns.Compat
     local size = compat.GetNumSlots(bag)
-    local specialty = compat.GetBagFamily(bag) ~= 0
+    -- The keyring reports family 0 on this client but is always a specialty bag (R14).
+    local specialty = bag == keyringBag() or compat.GetBagFamily(bag) ~= 0
     local list = Inventory.slots[bag]
     if not list then
         list = {}
@@ -68,15 +97,16 @@ function Inventory.ScanBag(bag)
 end
 
 function Inventory.ScanAll()
-    for bag = 0, maxBag() do
+    for _, bag in ipairs(orderedBags()) do
         Inventory.ScanBag(bag)
     end
 end
 
--- All BagSlot records as a flat list: bag ascending, slot ascending (input for ns.Layout.Group).
-function Inventory:SlotList()
+-- All BagSlot records as a flat list in bag order (carried bags ascending, then the keyring),
+-- slot ascending within a bag: the input for ns.Layout.Group.
+function Inventory:OrderedSlots()
     local out = {}
-    for bag = 0, maxBag() do
+    for _, bag in ipairs(orderedBags()) do
         local list = self.slots[bag]
         if list then
             for slot = 1, #list do
@@ -87,10 +117,13 @@ function Inventory:SlotList()
     return out
 end
 
+-- Kept for existing callers (UI/Frame.lua until T059).
+Inventory.SlotList = Inventory.OrderedSlots
+
 -- free, total over general-purpose slots only; specialty slots are in neither number (FR-005).
 function Inventory:FreeAndTotal()
     local free, total = 0, 0
-    for bag = 0, maxBag() do
+    for _, bag in ipairs(orderedBags()) do
         local list = self.slots[bag]
         if list then
             for slot = 1, #list do
@@ -119,7 +152,7 @@ Inventory.useFallbackFlush = false
 Inventory.flushScheduled = false
 
 local function markDirty(bag)
-    if type(bag) == "number" and bag >= 0 and bag <= maxBag() then
+    if isTrackedBag(bag) then
         Inventory.dirty[bag] = true
     end
 end
@@ -209,7 +242,7 @@ local function rereadSlots(bag, slot)
             one(bag, s)
         end
     else
-        for b = 0, maxBag() do
+        for _, b in ipairs(orderedBags()) do
             local list = Inventory.slots[b]
             for s = 1, list and #list or 0 do
                 one(b, s)
@@ -222,7 +255,7 @@ end
 -- FR-011: item data arrived; re-read pending slots holding that item and re-layout on change.
 function Inventory.OnItemInfo(itemID)
     local changed
-    for bag = 0, maxBag() do
+    for _, bag in ipairs(orderedBags()) do
         local list = Inventory.slots[bag]
         for s = 1, list and #list or 0 do
             local rec = list[s]
@@ -270,7 +303,7 @@ function Inventory.OnEvent(event, arg1, arg2)
         Inventory.OnItemInfo(arg1)
     elseif event == "QUEST_ACCEPTED" or event == "QUEST_REMOVED" then
         -- Quest flags changed: rescan every bag through the normal flush path.
-        for bag = 0, maxBag() do
+        for _, bag in ipairs(orderedBags()) do
             markDirty(bag)
         end
         Inventory.Flush()

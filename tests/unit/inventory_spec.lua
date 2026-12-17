@@ -15,6 +15,7 @@ describe("Inventory", function()
             },
             Compat = {
                 MaxBag = function() return 4 end,
+                KeyringBag = function() return nil end,
                 GetNumSlots = function(bag) return bags[bag] and #bags[bag] or 0 end,
                 GetSlotFacts = function(bag, slot) return bags[bag][slot] or nil end,
                 GetBagFamily = function(bag) return families[bag] or 0 end,
@@ -89,6 +90,105 @@ describe("Inventory", function()
     end)
 end)
 
+describe("Inventory keyring", function()
+    local ns, bags, families, keyring
+
+    before_each(function()
+        _G.NUM_BAG_SLOTS = 4
+        bags, families, keyring = {}, {}, -1
+        ns = {
+            Classifier = {
+                Classify = function(f)
+                    if f.classID == 13 then return "MISC", false end
+                    return "C" .. tostring(f.classID), false
+                end,
+            },
+            Compat = {
+                MaxBag = function() return 4 end,
+                KeyringBag = function() return keyring end,
+                GetNumSlots = function(bag) return bags[bag] and #bags[bag] or 0 end,
+                GetSlotFacts = function(bag, slot) return bags[bag][slot] or nil end,
+                GetBagFamily = function(bag) return families[bag] or 0 end,
+            },
+        }
+        load.load("Inventory.lua", ns)
+        _G.InCombatLockdown = function() return false end
+        _G.C_Timer = { After = function() end }
+        ns.UI = { Refresh = function() end }
+    end)
+
+    after_each(function()
+        _G.NUM_BAG_SLOTS = nil
+        _G.InCombatLockdown = nil
+        _G.C_Timer = nil
+    end)
+
+    it("scans the keyring as specialty even though its family is 0, classifying keys as MISC", function()
+        bags[0] = { false }
+        bags[-1] = { { itemID = 9, classID = 13 }, false, false, false, false, false, false, false }
+        ns.Inventory.ScanAll()
+        local list = ns.Inventory.slots[-1]
+        assert.are.equal(8, #list)
+        assert.are.equal(0, ns.Compat.GetBagFamily(-1))
+        assert.is_true(list[1].specialty)
+        assert.is_true(list[8].specialty)
+        assert.are.equal("MISC", list[1].category)
+    end)
+
+    it("marks and flushes the keyring on BAG_UPDATE(-1) and ignores other non-carried bags", function()
+        bags[-1] = { false, false }
+        bags[5] = { false }
+        bags[-2] = { false }
+        ns.Inventory.OnEvent("BAG_UPDATE", -1)
+        ns.Inventory.OnEvent("BAG_UPDATE", 5)
+        ns.Inventory.OnEvent("BAG_UPDATE", -2)
+        assert.are.same({ [-1] = true }, ns.Inventory.dirty)
+        ns.Inventory.OnEvent("BAG_UPDATE_DELAYED")
+        assert.are.equal(2, #ns.Inventory.slots[-1])
+        assert.is_nil(ns.Inventory.slots[5])
+        assert.is_nil(ns.Inventory.slots[-2])
+    end)
+
+    it("drops records beyond the keyring's current size", function()
+        bags[-1] = { false, false, false, false }
+        ns.Inventory.ScanBag(-1)
+        bags[-1] = { false, false }
+        ns.Inventory.ScanBag(-1)
+        assert.are.equal(2, #ns.Inventory.slots[-1])
+    end)
+
+    it("leaves keyring slots out of FreeAndTotal", function()
+        bags[0] = { false, { itemID = 1, classID = 2 } }
+        bags[-1] = { false, false, { itemID = 9, classID = 13 } }
+        ns.Inventory.ScanAll()
+        local free, total = ns.Inventory:FreeAndTotal()
+        assert.are.equal(1, free)
+        assert.are.equal(2, total)
+    end)
+
+    it("orders slots by bag ascending with the keyring last", function()
+        bags[-1] = { false, false }
+        bags[2] = { false }
+        bags[0] = { false, false }
+        ns.Inventory.ScanAll()
+        local out = ns.Inventory.OrderedSlots(ns.Inventory)
+        local seq = {}
+        for _, rec in ipairs(out) do seq[#seq + 1] = rec.bag .. ":" .. rec.slot end
+        assert.are.same({ "0:1", "0:2", "2:1", "-1:1", "-1:2" }, seq)
+    end)
+
+    it("tracks no keyring when KeyringBag() is nil", function()
+        keyring = nil
+        bags[0] = { false }
+        bags[-1] = { false }
+        ns.Inventory.ScanAll()
+        ns.Inventory.OnEvent("BAG_UPDATE", -1)
+        assert.is_nil(ns.Inventory.slots[-1])
+        assert.are.same({}, ns.Inventory.dirty)
+        assert.are.equal(1, #ns.Inventory:OrderedSlots())
+    end)
+end)
+
 describe("Inventory events", function()
     local ns, bags, refreshes, buttons, timers, combat
 
@@ -106,6 +206,7 @@ describe("Inventory events", function()
             },
             Compat = {
                 MaxBag = function() return 4 end,
+                KeyringBag = function() return nil end,
                 GetNumSlots = function(bag) return bags[bag] and #bags[bag] or 0 end,
                 GetSlotFacts = function(bag, slot) return bags[bag][slot] or nil end,
                 GetBagFamily = function() return 0 end,
