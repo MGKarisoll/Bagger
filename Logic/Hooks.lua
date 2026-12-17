@@ -45,6 +45,48 @@ function Hooks.ActionFor(name, arg, hasToggleAll, numBagSlots)
     return action
 end
 
+--- Bag ID of a default container frame. Client builds expose it differently, so try
+-- GetBagID(), .bagID, then GetID(), skipping missing or nil/non-numeric results.
+-- @return number or nil
+function Hooks.BagIdOf(frame)
+    if type(frame) ~= "table" then
+        return nil
+    end
+    if type(frame.GetBagID) == "function" then
+        local ok, id = pcall(frame.GetBagID, frame)
+        if ok and type(id) == "number" then
+            return id
+        end
+    end
+    if type(frame.bagID) == "number" then
+        return frame.bagID
+    end
+    if type(frame.GetID) == "function" then
+        local ok, id = pcall(frame.GetID, frame)
+        if ok and type(id) == "number" then
+            return id
+        end
+    end
+    return nil
+end
+
+--- Whether a default container frame must be hidden while Bagger is active: it is shown and
+-- carries a carried-inventory bag (0..numBagSlots). Never the keyring (-2), bank bags, or a
+-- protected frame during combat. Frames with an unknown bag ID are left alone.
+function Hooks.ShouldHideDefault(frame, numBagSlots, inCombat)
+    if type(frame) ~= "table" or not frame:IsShown() then
+        return false
+    end
+    local id = Hooks.BagIdOf(frame)
+    if not id or id < 0 or id > numBagSlots then
+        return false
+    end
+    if inCombat and frame:IsProtected() then
+        return false
+    end
+    return true
+end
+
 --- A decider remembers the window state across the nested hooks of one GetTime() tick.
 function Hooks.NewDecider()
     local d = {

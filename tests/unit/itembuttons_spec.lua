@@ -54,7 +54,7 @@ describe("ItemButtons", function()
     local ItemButtons
     before_each(function()
         local ns = load.load("UI/ItemButtons.lua", {})
-        ns.Compat = { GetCooldown = function() return 0, 0, 0 end }
+        ns.Compat = { MaxBag = function() return 4 end, GetCooldown = function() return 0, 0, 0 end }
         ItemButtons = ns.ItemButtons
     end)
 

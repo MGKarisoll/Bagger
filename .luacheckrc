@@ -38,6 +38,7 @@ local addon = {
         "MoneyFrame_Update",
         "MoneyFrame_SetType",
         "NUM_BAG_SLOTS",
+        "NUM_REAGENTBAG_SLOTS",
         "NUM_CONTAINER_FRAMES",
         "UIParent",
         "GameTooltip",

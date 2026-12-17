@@ -71,7 +71,7 @@ before the related task is marked done.
   `OpenBackpack`, `OpenAllBags`, `ToggleAllBags` (if it exists), `CloseBackpack`, `CloseBag` and
   `CloseAllBags`. Each open/toggle hook shows or toggles `BaggerFrame` and closes any default
   `ContainerFrameN` that the original call opened. Escape closes the window through
-  `tinsert(UISpecialFrames, "BaggerFrame")`. Only carried-inventory bags (0 to `NUM_BAG_SLOTS`) are
+  `tinsert(UISpecialFrames, "BaggerFrame")`. Only carried-inventory bags (0 to `ns.Compat.MaxBag()` = `NUM_BAG_SLOTS` + `NUM_REAGENTBAG_SLOTS`) are
   intercepted; bank bags are left alone (out of scope). **VERIFY IN-GAME** (which functions exist,
   and the toggle behaviour in quickstart §4 rows 2, 3, 14, 22 and 23)
 - **Hook behaviour**: Toggle functions toggle, open functions show and close functions hide. Nested
@@ -110,7 +110,7 @@ before the related task is marked done.
   must be raised with the user and recorded in plan Complexity Tracking before implementation
   continues. As a safety net, `ns.UI` defers `Show`/`Hide` to `PLAYER_REGEN_ENABLED` when
   `BaggerFrame:IsProtected() and InCombatLockdown()`. **VERIFY IN-GAME**
-- **Pool size and the in-combat bag-swap limit**: The pool holds `(NUM_BAG_SLOTS + 1) × 36`
+- **Pool size and the in-combat bag-swap limit**: The pool holds `(ns.Compat.MaxBag() + 1) × 36`
   buttons, created at `PLAYER_LOGIN`. If a bag reports more than 36 slots, the pool grows the next
   time Bagger is out of combat. If the template is protected (quickstart §3) and a bag is
   equipped or enlarged during combat, buttons for the added slots cannot be shown until
@@ -261,7 +261,7 @@ refresh has not been reported yet.
 - Observed once: the Empty area was missing (items only, footer still 26/68) while the default
   keyring window (bag -2) was open; a later screenshot showed it again. Not reproduced, cause
   unknown, possibly transient. The keyring is a separate default window and out of scope (the spec
-  takes over only carried bags 0..NUM_BAG_SLOTS); the user confirmed "key bag is separate".
+  takes over only carried bags 0..`ns.Compat.MaxBag()`); the user confirmed "key bag is separate".
 - Template art: every button, including empty slots, shows the template's blue frame; two icons
   show no frame. Cosmetic, not a blocker; the category stripe arrives with T033.
 - Risk (known gap from T025 review): `ItemButtons.Init` returns early in combat, so after a
@@ -290,3 +290,12 @@ refresh has not been reported yet.
 **Still to run in game**: rows 3, 11, 13, 15, 16, 17, 18, 21, 22, 23, 24, plus the full versions of
 rows 2 and 4 (bag key, open-all key, bag-slot click; a completely full inventory and the
 `/bagger debug` last-refresh time, which must be < 50 ms).
+
+## In-game result 2026-12-17: carried-bag range includes the reagent bag slot
+
+`/run print(NUM_BAG_SLOTS, NUM_REAGENTBAG_SLOTS, C_Container.GetContainerNumSlots(5))` printed
+`4 1 8`: this client has a fifth carried bag slot (bag 5, the reagent bag slot) holding the
+8-slot Woolen Bag, and its default `ContainerFrame6` reported `GetBagID() == GetID() == 5`. The
+original range 0..`NUM_BAG_SLOTS` skipped it. The upper bound is now `ns.Compat.MaxBag()` =
+`NUM_BAG_SLOTS + (NUM_REAGENTBAG_SLOTS or 0)`, shared by Inventory, the item-button pool and the
+bag hooks. The keyring is bag -1 on this client and bank bags stay above the range: both untouched.

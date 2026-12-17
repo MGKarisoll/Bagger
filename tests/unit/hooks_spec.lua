@@ -91,3 +91,49 @@ describe("ns.Hooks decider", function()
         assert.is_false(D:Apply("hide", 2, false))
     end)
 end)
+
+describe("ns.Hooks default container frames", function()
+    local H
+    before_each(function()
+        H = load("Logic/Hooks.lua", {}).Hooks
+    end)
+
+    local function frame(opts)
+        local f = { shown = opts.shown ~= false, prot = opts.protected }
+        function f.IsShown() return f.shown end
+        function f.IsProtected() return f.prot end
+        if opts.getBagID then function f.GetBagID() return opts.getBagID end end
+        if opts.getID then function f.GetID() return opts.getID end end
+        f.bagID = opts.bagID
+        return f
+    end
+
+    it("resolves the bag ID in order GetBagID, bagID, GetID", function()
+        assert.equal(2, H.BagIdOf(frame({ getBagID = 2, bagID = 3, getID = 4 })))
+        assert.equal(3, H.BagIdOf(frame({ bagID = 3, getID = 4 })))
+        assert.equal(4, H.BagIdOf(frame({ getID = 4 })))
+        assert.equal(4, H.BagIdOf(frame({ getBagID = nil, getID = 4 })))
+        assert.is_nil(H.BagIdOf(frame({})))
+        assert.is_nil(H.BagIdOf(nil))
+    end)
+
+    it("hides shown frames of bags 0..numBagSlots with any accessor", function()
+        assert.is_true(H.ShouldHideDefault(frame({ getBagID = 1 }), 4, false))
+        assert.is_true(H.ShouldHideDefault(frame({ bagID = 0 }), 4, false))
+        assert.is_true(H.ShouldHideDefault(frame({ getID = 4 }), 4, false))
+    end)
+
+    it("leaves keyring, bank bags, hidden and unknown frames alone", function()
+        assert.is_false(H.ShouldHideDefault(frame({ getBagID = -2 }), 4, false))
+        assert.is_false(H.ShouldHideDefault(frame({ getBagID = 5 }), 4, false))
+        assert.is_false(H.ShouldHideDefault(frame({ getBagID = 1, shown = false }), 4, false))
+        assert.is_false(H.ShouldHideDefault(frame({}), 4, false))
+    end)
+
+    it("skips protected frames in combat only", function()
+        local f = frame({ getBagID = 1, protected = true })
+        assert.is_false(H.ShouldHideDefault(f, 4, true))
+        assert.is_true(H.ShouldHideDefault(f, 4, false))
+        assert.is_true(H.ShouldHideDefault(frame({ getBagID = 1 }), 4, true))
+    end)
+end)

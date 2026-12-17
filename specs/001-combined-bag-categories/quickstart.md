@@ -47,6 +47,8 @@ Run each line in game. Record the results in research.md and set `## Interface:`
 /run for _,n in ipairs({"SetItemButtonTexture","SetItemButtonCount","SetItemButtonDesaturated","SetItemButtonQuality","CooldownFrame_Set","ContainerFrame_UpdateCooldown"}) do print(n, type(_G[n])) end
 /run local b=BaggerItemButton1; for k,v in pairs(b) do if type(v)=="table" and v.GetObjectType then print(k, v:GetObjectType(), v:GetName()) end end
 /run local b=BaggerItemButton1; for i,r in ipairs({b:GetRegions()}) do print(i, r:GetObjectType(), r:GetName()) end
+/run for i=1,NUM_CONTAINER_FRAMES do local f=_G["ContainerFrame"..i]; if f then print(i, f:IsShown(), f.GetBagID and f:GetBagID(), f:GetID(), f.bagID) end end
+/run print(NUM_BAG_SLOTS, NUM_REAGENTBAG_SLOTS, C_Container.GetContainerNumSlots(5))
 ```
 
 The last two lines list the real child names of a Bagger item button (run after `/reload` with Bagger
@@ -59,6 +61,10 @@ Expected: `Template protected false` (see research R6 § Window in combat) and `
 implementing US2. If `BagFamily API` prints `false`, specialty bags cannot be told apart on this
 build: every slot is treated as general-purpose (research R13); report it so row 24 can be marked
 N/A.
+
+The `ContainerFrame` line (row 2 diagnostics) prints, per default container frame: index, shown,
+`GetBagID()`, `GetID()`, `.bagID`. Run it with a default bag window open next to Bagger and report
+the output.
 
 After installing Bagger, `/bagger debug` prints the build, the interface number, the active Compat
 paths, any bag functions that could not be hooked and the last full refresh time. The other

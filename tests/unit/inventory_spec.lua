@@ -8,6 +8,7 @@ describe("Inventory", function()
         bags, families = {}, {}
         ns = {
             Compat = {
+                MaxBag = function() return 4 end,
                 GetNumSlots = function(bag) return bags[bag] and #bags[bag] or 0 end,
                 GetSlotFacts = function(bag, slot) return bags[bag][slot] or nil end,
                 GetBagFamily = function(bag) return families[bag] or 0 end,
@@ -92,6 +93,7 @@ describe("Inventory events", function()
         _G.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
         ns = {
             Compat = {
+                MaxBag = function() return 4 end,
                 GetNumSlots = function(bag) return bags[bag] and #bags[bag] or 0 end,
                 GetSlotFacts = function(bag, slot) return bags[bag][slot] or nil end,
                 GetBagFamily = function() return 0 end,

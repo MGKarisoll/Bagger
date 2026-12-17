@@ -6,13 +6,13 @@
 |---|---|
 | Bag key (`ToggleBackpack`) | Toggles `BaggerFrame` |
 | Open-all-bags key (`ToggleAllBags`; on builds without it, `OpenAllBags()` with no argument) | Toggles `BaggerFrame` |
-| Click backpack or bag slot (`ToggleBag(0..NUM_BAG_SLOTS)`) | Toggles `BaggerFrame` |
+| Click backpack or bag slot (`ToggleBag(0..ns.Compat.MaxBag())`) | Toggles `BaggerFrame` |
 | Game opens bags (vendor, mail, bank, auction house, trade → `OpenAllBags`/`OpenBackpack`/`OpenBag`) | Shows `BaggerFrame` (FR-002a) |
 | Game closes bags (`CloseAllBags`, `CloseBackpack`, `CloseBag`, e.g. on leaving the vendor) | Hides `BaggerFrame` if the game opened it; leaves it open if the player had opened it before (FR-002a) |
 | Escape | Hides `BaggerFrame` (`UISpecialFrames`) |
-| Bank bag slots (bag IDs above `NUM_BAG_SLOTS`) | Not intercepted; default behaviour |
+| Bank bag slots (bag IDs above `ns.Compat.MaxBag()`) | Not intercepted; default behaviour |
 
-No default `ContainerFrameN` for bags 0..NUM_BAG_SLOTS stays visible while Bagger is loaded.
+No default `ContainerFrameN` for bags 0..`ns.Compat.MaxBag()` stays visible while Bagger is loaded.
 
 ### Hook behaviour
 

@@ -17,7 +17,7 @@ local bound = {} -- [bag][slot] = button
 local count = 0 -- buttons created so far
 
 local function maxBag()
-    return NUM_BAG_SLOTS or 4
+    return ns.Compat.MaxBag()
 end
 
 -- Pure: pool size for the given number of bag slots (backpack included).
