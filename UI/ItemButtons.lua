@@ -20,9 +20,19 @@ local function maxBag()
     return ns.Compat.MaxBag()
 end
 
--- Pure: pool size for the given number of bag slots (backpack included).
-function ItemButtons.PoolSize(numBagSlots)
-    return (numBagSlots + 1) * SLOTS_PER_BAG
+-- Pure: pool size for the given number of bag slots (backpack included) plus `keyringSlots`
+-- (the keyring's real size, 0/nil without one): (numBagSlots + 1) * 36 + keyringSlots.
+function ItemButtons.PoolSize(numBagSlots, keyringSlots)
+    return (numBagSlots + 1) * SLOTS_PER_BAG + (keyringSlots or 0)
+end
+
+-- The keyring's bag ID and current slot count, or nil, 0 when this client has none (FR-021).
+local function keyring()
+    local bag = ns.Compat.KeyringBag()
+    if bag == nil then
+        return nil, 0
+    end
+    return bag, ns.Compat.GetNumSlots(bag)
 end
 
 local function holderFor(bag)
@@ -46,7 +56,9 @@ local function createButton(bag)
     return button
 end
 
--- Out of combat, at PLAYER_LOGIN: create the holders and the full pool.
+-- Out of combat, at PLAYER_LOGIN: create the holders (keyring included) and the full pool. The
+-- pool also grows later, out of combat, in Acquire when the keyring (or a bag) reports more slots
+-- than there are buttons.
 function ItemButtons.Init()
     if InCombatLockdown() then
         return
@@ -54,7 +66,11 @@ function ItemButtons.Init()
     for bag = 0, maxBag() do
         holderFor(bag)
     end
-    while count < ItemButtons.PoolSize(maxBag()) do
+    local keyBag, keySlots = keyring()
+    if keyBag ~= nil then
+        holderFor(keyBag)
+    end
+    while count < ItemButtons.PoolSize(maxBag(), keySlots) do
         free[#free + 1] = createButton(0)
     end
 end
@@ -67,6 +83,10 @@ function ItemButtons.SetHolderParent(parent)
     end
     for bag = 0, maxBag() do
         holderFor(bag):SetParent(parent)
+    end
+    local keyBag = keyring()
+    if keyBag ~= nil then
+        holderFor(keyBag):SetParent(parent)
     end
     return true
 end

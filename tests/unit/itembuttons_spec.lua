@@ -218,6 +218,140 @@ describe("ItemButtons", function()
         end)
     end)
 
+    describe("keyring (FR-019)", function()
+        local frames, combat, keySize
+        local function frame(parent)
+            local f = { parent = parent, children = {} }
+            function f.SetID(self, id) self.id = id end
+            function f.GetID(self) return self.id end
+            function f.SetSize() end
+            function f.SetParent(self, p) self.parent = p end
+            function f.GetParent(self) return self.parent end
+            function f.Hide() end
+            function f.ClearAllPoints() end
+            return f
+        end
+        local function setup(keyBag)
+            local ns = load.load("UI/ItemButtons.lua", {})
+            ns.Compat = {
+                MaxBag = function() return 4 end,
+                KeyringBag = function() return keyBag end,
+                GetNumSlots = function(bag) return bag == keyBag and keySize or 0 end,
+                GetCooldown = function() return 0, 0, 0 end,
+            }
+            return ns.ItemButtons
+        end
+        before_each(function()
+            frames, combat, keySize = {}, false, 8
+            _G.UIParent = {}
+            _G.InCombatLockdown = function() return combat end
+            _G.CreateFrame = function(_, _, parent)
+                local f = frame(parent)
+                frames[#frames + 1] = f
+                return f
+            end
+        end)
+        after_each(function()
+            _G.UIParent, _G.InCombatLockdown, _G.CreateFrame = nil, nil, nil
+        end)
+
+        local function holderWithId(id)
+            for _, f in ipairs(frames) do
+                if f.id == id and f.parent == _G.UIParent then return f end
+            end
+        end
+
+        it("adds the keyring size to the pool size", function()
+            assert.equals(188, setup(-1).PoolSize(4, 8))
+            assert.equals(180, setup(-1).PoolSize(4))
+        end)
+
+        it("creates a holder with SetID(KeyringBag()) and a pool that includes the keyring", function()
+            local IB = setup(-1)
+            IB.Init()
+            assert.is_not_nil(holderWithId(-1))
+            local holders = 0
+            for _, f in ipairs(frames) do
+                if f.id ~= nil then holders = holders + 1 end
+            end
+            assert.equals(5 + 1, holders) -- bags 0..4 and the keyring
+            assert.equals(#frames - 6, IB.PoolSize(4, 8)) -- buttons only
+        end)
+
+        it("creates no keyring holder and no extra buttons without a keyring", function()
+            local IB = setup(nil)
+            IB.Init()
+            assert.is_nil(holderWithId(-1))
+            assert.equals(5 + 180, #frames)
+        end)
+
+        it("parents the keyring holder with the others", function()
+            local IB = setup(-1)
+            IB.Init()
+            local parent = {}
+            assert.is_true(IB.SetHolderParent(parent))
+            local keyHolder
+            for _, f in ipairs(frames) do
+                if f.id == -1 then keyHolder = f end
+            end
+            assert.equals(parent, keyHolder.parent)
+        end)
+
+        it("acquires a keyring slot bound to the keyring holder and releases it", function()
+            local IB = setup(-1)
+            IB.Init()
+            local holder
+            for _, f in ipairs(frames) do
+                if f.id == -1 then holder = f end
+            end
+            local before = #frames
+            local b = IB.Acquire(-1, 3)
+            assert.equals(holder, b:GetParent())
+            assert.equals(3, b:GetID())
+            assert.equals(b, IB.Acquire(-1, 3))
+            assert.equals(before, #frames) -- taken from the pool, nothing created
+            IB.Release(-1, 3)
+            assert.equals(b, IB.Acquire(-1, 4)) -- the released button is back in the pool
+        end)
+
+        it("grows the pool out of combat when the keyring grows, and not in combat", function()
+            local IB = setup(-1)
+            IB.Init()
+            for slot = 1, 8 do assert.is_not_nil(IB.Acquire(-1, slot)) end
+            local before = #frames
+            -- the other bags' buttons are still free, so exhaust the pool first
+            for bag = 0, 4 do
+                for slot = 1, 36 do IB.Acquire(bag, slot) end
+            end
+            assert.equals(before, #frames)
+            keySize = 12
+            assert.is_not_nil(IB.Acquire(-1, 9)) -- out of combat: creates a button
+            assert.equals(before + 1, #frames)
+            combat = true
+            assert.is_nil(IB.Acquire(-1, 10)) -- in combat: no button for a new slot
+            assert.equals(before + 1, #frames)
+        end)
+
+        describe("dimming", function()
+            local function buttonFor()
+                return button()
+            end
+            it("dims an empty keyring slot", function()
+                local IB = setup(-1)
+                local b = buttonFor()
+                IB.Update(b, { bag = -1, slot = 1, specialty = true })
+                assert.is_true(b.lastOverlay.shown)
+            end)
+            it("does not dim an occupied keyring slot", function()
+                local IB = setup(-1)
+                local b = buttonFor()
+                IB.Update(b, { bag = -1, slot = 1, specialty = true })
+                IB.Update(b, { bag = -1, slot = 1, specialty = true, facts = { texture = "key", count = 1 } })
+                assert.is_false(b.lastOverlay.shown)
+            end)
+        end)
+    end)
+
     describe("category brackets", function()
         -- arms: OVERLAY textures with the bracket thickness and length (other overlays excluded);
         -- the constants are read from the module, and the length must be 3x the thickness.
