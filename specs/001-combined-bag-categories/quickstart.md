@@ -51,7 +51,9 @@ Expected: `Template protected false` (see research R6 § Window in combat) and `
 `GetItemInfo` prints `nil nil`, classification cannot work on this build: stop and report before
 implementing US2.
 
-After installing Bagger, `/bagger debug` prints the same facts.
+After installing Bagger, `/bagger debug` prints the build, the interface number, the active Compat
+paths, any bag functions that could not be hooked and the last full refresh time. The other
+checks above are only available as `/run` lines.
 
 ## 4. In-game test checklist (constitution gate; maps to spec scenarios)
 

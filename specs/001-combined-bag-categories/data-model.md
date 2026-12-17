@@ -63,7 +63,7 @@ A slot whose `classID` is nil is **pending** (FR-011).
 
 The function is deterministic and never raises, whatever the input (nil fields included).
 
-## BagSlot (runtime, `Core`)
+## BagSlot (runtime, owned by `Inventory.lua`)
 
 | Field | Type | Notes |
 |---|---|---|
@@ -87,7 +87,7 @@ While `locked`, the category is not recomputed (spec edge case: no reclassificat
 Exception: a slot that becomes occupied while already locked has no previous category to keep,
 so it is classified normally; every occupied slot always has a category (FR-008).
 
-## CategorySection (runtime, `UI/Sections.lua`)
+## CategorySection (built by `Logic/Layout.lua` `Group`; headers drawn by `UI/Sections.lua`)
 
 | Field | Type | Notes |
 |---|---|---|
@@ -114,11 +114,13 @@ defaults to `ColumnsFor(total slots)`, the rest to `ns.Layout.DEFAULTS` (contrac
   `maxColumns = floor((maxWidth - 2·padding + gap) / (cell + gap))` (= 25) whose **worst-case**
   height fits `maxHeight`, or `maxColumns` if none does. Worst case: 7 sections (6 categories +
   EMPTY), six holding 1 slot each and one holding the rest, so
-  `rows = 6 + ceil((totalSlots - 6) / columns)`.
+  `rows = min(totalSlots, 6) + ceil(max(0, totalSlots - 6) / columns)`.
 - For 180 slots at 25 columns the worst case is 13 rows, height ≈ 619, so a full inventory of
   36-slot bags fits at the default scale without scrolling (spec edge case).
 - `scale = min(1, maxHeight / height)` is a fallback for bags larger than 36 slots only. The UI
-  applies it with `BaggerFrame:SetScale()` out of combat.
+  applies it with `BaggerFrame:SetScale()` out of combat. The saved window position is read
+  with `GetPoint()` and restored with `SetPoint()` after the scale is set, so both use the
+  frame's own scaled units.
 
 ## WindowSettings (persisted)
 
