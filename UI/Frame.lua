@@ -94,7 +94,7 @@ function UI.BuildFrame()
 
     frame.legendButton = UI.BuildLegendButton(frame, close)
 
-    -- Sections and item buttons are placed here by T022.
+    -- Item buttons are placed here by T022.
     local content = CreateFrame("Frame", nil, frame)
     content:SetPoint("TOPLEFT", frame, "TOPLEFT", UI.PADDING, -UI.TITLE_HEIGHT)
     content:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -UI.PADDING, UI.FOOTER_HEIGHT)
@@ -352,10 +352,6 @@ local function layoutAll()
 
     local sections = ns.Layout.Group(ns.Inventory:SlotList())
     local layout = ns.Layout.Compute(sections)
-    -- Headers sit at layout.headers; Compute's height already includes them (FR-014).
-    if ns.Sections and ns.Sections.Apply then
-        ns.Sections:Apply(layout)
-    end
 
     generation = generation + 1
     local index = 0
