@@ -1,0 +1,71 @@
+# Quickstart & Validation: Combined Bag with Item Categories
+
+**Feature**: `001-combined-bag-categories` | **Plan**: [plan.md](./plan.md)
+
+## Prerequisites
+
+- Lua 5.1 (or LuaJIT), `luarocks install busted`, `luarocks install luacheck`
+- WoW Forever client (ruRU is fine) with script errors visible: `/console scriptErrors 1`
+  (or BugSack, though Bagger must also be tested alone, per Principle V)
+
+## 1. Offline checks (every change)
+
+```bash
+luacheck Bagger/
+```
+
+```bash
+busted
+```
+
+Expected: luacheck reports 0 warnings and 0 errors, and all busted tests pass. The unit tests cover
+[modules.md](./contracts/modules.md) § Pure modules: category precedence, class-table lookups for
+every class ID 0–15, unknown and nil inputs, the layout of a full 180-slot inventory, and
+`DB.Migrate(nil)`.
+
+## 2. Install into the client
+
+Link or copy the repo's `Bagger/` folder to `<WoW Forever>/Interface/AddOns/Bagger`, then `/reload`.
+
+## 3. Verify client API assumptions (research R1–R4, R6, R9)
+
+Run each line in game. Record the results in research.md and set `## Interface:` in the `.toc`.
+
+```text
+/run print(GetBuildInfo())
+/run print("C_Container", C_Container ~= nil, "Instant", GetItemInfoInstant ~= nil)
+/run print("QuestInfo", (C_Container and C_Container.GetContainerItemQuestInfo or GetContainerItemQuestInfo) ~= nil)
+/run local f=CreateFrame("Frame"); print("DELAYED event", pcall(f.RegisterEvent, f, "BAG_UPDATE_DELAYED"))
+/run print("Item template", pcall(CreateFrame, "Button", nil, UIParent, "ContainerFrameItemButtonTemplate"))
+/run print("Money", MoneyFrame_Update ~= nil, pcall(CreateFrame, "Frame", nil, UIParent, "SmallMoneyFrameTemplate"))
+```
+
+After installing Bagger, `/bagger debug` prints the same facts.
+
+## 4. In-game test checklist (constitution gate; maps to spec scenarios)
+
+| # | Scenario | Expected | Spec ref |
+|---|---|---|---|
+| 1 | Log in, `/reload` | No Lua errors; window closed | SC-005 |
+| 2 | Bag key, open-all key, click each bag slot | One Bagger window; no default bag frames | US1-1, FR-002 |
+| 3 | Escape / bag key again | Window closes | US1-4 |
+| 4 | Fill every slot | Every item shown once; free = 0/N; window fits on screen | SC-001 |
+| 5 | Carry one potion, quest item, sword, linen cloth and grey item | Correct section and stripe colour for each | US2-1, SC-003 |
+| 6 | Carry a grey-quality weapon | In Junk, not Equipment | US2-2, FR-010 |
+| 7 | Carry a quest-starter item of a non-quest class | In Quest items | R4 |
+| 8 | Hover several items | Tooltip normal; icon, count and cooldown readable | US2-4 |
+| 9 | Click the `?` button | Legend lists six categories with colours | US2-5 |
+| 10 | Empty one category | Its section disappears; loot one → it reappears | US2-7, US2-8 |
+| 11 | Enter combat, right-click a potion/food | Item used; no "action blocked" | US1-2, SC-007 |
+| 12 | Loot during combat | Icon, count and colour update; sections re-lay out when combat ends | FR-014a |
+| 13 | Open bags while in combat | Window opens, items usable | Edge case |
+| 14 | Vendor: right-click to sell; buy something | Sells; money updates to match the default UI | FR-003, US3-2, SC-006 |
+| 15 | Mail: attach an item. Trade: place an item. Bank: drag to bank | Same as default bags | FR-003 |
+| 16 | Shift-click an item into chat; split a stack | Link inserted; split dialog works | FR-003 |
+| 17 | Swap a bag for a different size (out of combat) | Slot count matches the new total | US1-5 |
+| 18 | Move the window, `/reload`, log on another character | Position kept per character | FR-007 |
+| 19 | Character with 0 money / large gold | Shows `0` copper / full value readable | US3-3, edge case |
+| 20 | Fresh login with an uncached item | Shown as Miscellaneous, recoloured when info arrives | FR-011 |
+| 21 | Disable all other addons, repeat 1–4 | Works standalone | Principle V |
+
+Sorting is not part of this feature, so the constitution's "interrupted sort" check is N/A here.
