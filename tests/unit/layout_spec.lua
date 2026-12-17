@@ -21,9 +21,10 @@ describe("ns.Layout", function()
         return { key = key, slots = slots, visible = n > 0 }
     end
 
-    -- data-model.md height formula.
-    local function expectedHeight(opts, headers, rows)
-        return 2 * opts.padding + headers * opts.headerHeight + rows * opts.cell + (rows - 1) * opts.gap
+    -- data-model.md height formula: `rows` rows in total, `groups` of them starting a new row.
+    local function expectedHeight(opts, rows, groups)
+        return 2 * opts.padding + rows * opts.cell + (rows - groups) * opts.gap
+            + (groups - 1) * opts.groupGap
     end
 
     describe("DEFAULTS", function()
@@ -31,83 +32,100 @@ describe("ns.Layout", function()
             local D = L.DEFAULTS
             assert.are.equal(37, D.cell)
             assert.are.equal(2, D.gap)
-            assert.are.equal(14, D.headerHeight)
+            assert.are.equal(6, D.groupGap)
             assert.are.equal(8, D.padding)
             assert.are.equal(1000, D.maxWidth)
             assert.are.equal(620, D.maxHeight)
+            assert.is_nil(D.headerHeight)
         end)
     end)
 
     describe("ColumnsFor", function()
         it("returns 8 for small slot counts, including 0 and 1-6", function()
             for n = 0, 6 do
-                assert.are.equal(8, L.ColumnsFor(n), "n=" .. n)
+                assert.are.equal(8, L.ColumnsFor(n), "flat n=" .. n)
+                assert.are.equal(8, L.ColumnsFor(n, true), "separated n=" .. n)
             end
         end)
 
         it("never returns less than 8 or more than 25", function()
-            for _, n in ipairs({ 0, 1, 16, 36, 72, 108, 144, 180, 220, 500, 5000 }) do
-                local c = L.ColumnsFor(n)
-                assert.is_true(c >= 8 and c <= 25, "n=" .. n .. " c=" .. c)
+            for _, separate in ipairs({ false, true }) do
+                for _, n in ipairs({ 0, 1, 16, 36, 72, 108, 144, 180, 220, 500, 5000 }) do
+                    local c = L.ColumnsFor(n, separate)
+                    assert.is_true(c >= 8 and c <= 25, "n=" .. n .. " c=" .. c)
+                end
             end
         end)
 
-        it("returns 25 for a full inventory of 180 slots", function()
-            assert.are.equal(25, L.ColumnsFor(180))
+        it("returns 12 flat and 22 separated for a full inventory of 180 slots", function()
+            assert.are.equal(12, L.ColumnsFor(180))
+            assert.are.equal(22, L.ColumnsFor(180, true))
         end)
 
         it("does not shrink as the slot count grows", function()
-            local prev = 0
-            for n = 0, 260 do
-                local c = L.ColumnsFor(n)
-                assert.is_true(c >= prev, "n=" .. n)
-                prev = c
+            for _, separate in ipairs({ false, true }) do
+                local prev = 0
+                for n = 0, 260 do
+                    local c = L.ColumnsFor(n, separate)
+                    assert.is_true(c >= prev, "n=" .. n)
+                    prev = c
+                end
             end
         end)
 
         it("picks the smallest count whose worst-case height fits", function()
             local D = L.DEFAULTS
-            local function worstHeight(n, columns)
-                local rows = math.min(n, 6) + math.ceil(math.max(0, n - 6) / columns)
-                return expectedHeight(D, 7, rows)
+            local function worstHeight(n, columns, separate)
+                if separate then
+                    local rows = math.min(n, 6) + math.ceil(math.max(0, n - 6) / columns)
+                    return expectedHeight(D, rows, math.min(n, 7))
+                end
+                return expectedHeight(D, math.ceil(n / columns), 1)
             end
-            for _, n in ipairs({ 20, 60, 100, 140, 180 }) do
-                local c = L.ColumnsFor(n)
-                assert.is_true(worstHeight(n, c) <= D.maxHeight or c == 25, "fits n=" .. n)
-                if c > 8 then
-                    assert.is_true(worstHeight(n, c - 1) > D.maxHeight, "minimal n=" .. n)
+            for _, separate in ipairs({ false, true }) do
+                for _, n in ipairs({ 20, 60, 100, 140, 180 }) do
+                    local c = L.ColumnsFor(n, separate)
+                    assert.is_true(worstHeight(n, c, separate) <= D.maxHeight or c == 25, "fits n=" .. n)
+                    if c > 8 then
+                        assert.is_true(worstHeight(n, c - 1, separate) > D.maxHeight, "minimal n=" .. n)
+                    end
                 end
             end
         end)
     end)
 
     describe("Compute", function()
-        it("fits a single 180-slot section at scale 1", function()
-            local r = L.Compute({ section("MISC", 180) }, nil)
-            assert.is_true(r.width <= 1000)
-            assert.is_true(r.height <= 620)
-            assert.are.equal(1, r.scale)
+        it("fits a single 180-slot section at scale 1, flat or separated", function()
+            for _, separate in ipairs({ false, true }) do
+                local r = L.Compute({ section("MISC", 180) }, { separateGroups = separate })
+                assert.is_true(r.width <= 1000)
+                assert.is_true(r.height <= 620)
+                assert.are.equal(1, r.scale)
+            end
         end)
 
-        it("scales down the 220-slot worst case to fit maxHeight", function()
+        it("scales down the 220-slot worst case to fit maxHeight (separated)", function()
             local sections = {
                 section("QUEST", 1), section("EQUIPMENT", 1), section("CONSUMABLE", 1),
                 section("CRAFTING", 1), section("MISC", 1), section("JUNK", 1),
                 section("EMPTY", 214),
             }
-            local r = L.Compute(sections)
-            -- 7 headers, 6 + ceil(214 / 25) = 15 rows at 25 columns.
-            assert.are.equal(expectedHeight(L.DEFAULTS, 7, 15), r.height)
-            assert.are.equal(697, r.height)
+            local r = L.Compute(sections, { separateGroups = true })
+            -- 7 groups, 6 + ceil(214 / 25) = 15 rows at 25 columns.
+            assert.are.equal(expectedHeight(L.DEFAULTS, 15, 7), r.height)
             assert.is_true(r.scale < 1)
             assert.is_true(r.height * r.scale <= 620 + 1e-9)
+        end)
+
+        it("returns no headers", function()
+            local r = L.Compute({ section("QUEST", 2), section("MISC", 2) })
+            assert.is_nil(r.headers)
         end)
 
         it("returns N positions in bag order for a single section", function()
             local n = 30
             local columns = 8
-            local sec = section("MISC", n)
-            local r = L.Compute({ sec }, { columns = columns })
+            local r = L.Compute({ section("MISC", n) }, { columns = columns })
             local D = L.DEFAULTS
             local step = D.cell + D.gap
             local count = 0
@@ -115,9 +133,9 @@ describe("ns.Layout", function()
                 count = count + 1
             end
             assert.are.equal(n, count)
-            -- The first slot sits at the left padding, under the section header.
+            -- The first slot sits at the top-left padding; there is no header above it.
             assert.are.equal(D.padding, r.positions[1].x)
-            assert.are.equal(D.padding + D.headerHeight, r.positions[1].y)
+            assert.are.equal(D.padding, r.positions[1].y)
             for i = 1, n do
                 local col, row = (i - 1) % columns, math.floor((i - 1) / columns)
                 assert.are.equal(r.positions[1].x + col * step, r.positions[i].x, "x of " .. i)
@@ -136,51 +154,106 @@ describe("ns.Layout", function()
         end)
 
         it("covers every position with width and height", function()
-            for _, n in ipairs({ 1, 7, 8, 9, 36, 180 }) do
-                local r = L.Compute({ section("MISC", n) })
-                for i = 1, n do
-                    local p = r.positions[i]
-                    assert.is_true(p.x >= 0 and p.y >= 0, "origin n=" .. n .. " i=" .. i)
-                    assert.is_true(p.x + L.DEFAULTS.cell <= r.width, "width n=" .. n .. " i=" .. i)
-                    assert.is_true(p.y + L.DEFAULTS.cell <= r.height, "height n=" .. n .. " i=" .. i)
+            for _, separate in ipairs({ false, true }) do
+                for _, n in ipairs({ 1, 7, 8, 9, 36, 180 }) do
+                    local r = L.Compute({ section("MISC", n) }, { separateGroups = separate })
+                    for i = 1, n do
+                        local p = r.positions[i]
+                        assert.is_true(p.x >= 0 and p.y >= 0, "origin n=" .. n .. " i=" .. i)
+                        assert.is_true(p.x + L.DEFAULTS.cell <= r.width, "width n=" .. n .. " i=" .. i)
+                        assert.is_true(p.y + L.DEFAULTS.cell <= r.height, "height n=" .. n .. " i=" .. i)
+                    end
                 end
             end
         end)
 
         it("matches the data-model height formula", function()
             local r = L.Compute({ section("MISC", 30) }, { columns = 8 })
-            -- 1 header, ceil(30 / 8) = 4 rows.
-            assert.are.equal(expectedHeight(L.DEFAULTS, 1, 4), r.height)
+            -- Flat: ceil(30 / 8) = 4 rows.
+            assert.are.equal(expectedHeight(L.DEFAULTS, 4, 1), r.height)
+            local sep = L.Compute({ section("QUEST", 3), section("MISC", 9) }, { columns = 8, separateGroups = true })
+            -- 1 + 2 rows, 2 groups.
+            assert.are.equal(expectedHeight(L.DEFAULTS, 3, 2), sep.height)
         end)
 
-        it("indexes positions across sections in section order", function()
-            local a, b = section("QUEST", 3), section("MISC", 2, 10)
-            local r = L.Compute({ a, b }, { columns = 8 })
-            assert.is_not_nil(r.positions[5])
-            assert.is_nil(r.positions[6])
-            -- The second section starts a new row under its own header.
-            assert.is_true(r.positions[4].y > r.positions[3].y)
-            assert.are.equal(r.positions[1].x, r.positions[4].x)
-            assert.is_not_nil(r.headers.QUEST)
-            assert.is_not_nil(r.headers.MISC)
-            assert.is_true(r.headers.MISC.y > r.headers.QUEST.y)
+        describe("flat (default)", function()
+            it("flows sections one after another with no row break or gap", function()
+                local a, b = section("QUEST", 3), section("MISC", 7, 10)
+                local r = L.Compute({ a, b }, { columns = 8 })
+                local step = L.DEFAULTS.cell + L.DEFAULTS.gap
+                assert.is_nil(r.positions[11])
+                -- Slot 4 (first of the second section) directly follows slot 3 in the same row.
+                assert.are.equal(r.positions[3].y, r.positions[4].y)
+                assert.are.equal(r.positions[3].x + step, r.positions[4].x)
+                -- Slot 9 wraps to the next row, in the first column.
+                assert.are.equal(r.positions[1].x, r.positions[9].x)
+                assert.are.equal(r.positions[1].y + step, r.positions[9].y)
+                assert.are.equal(L.DEFAULTS.padding + step + L.DEFAULTS.cell + L.DEFAULTS.padding, r.height)
+            end)
+
+            it("gives the same positions as one section holding all the slots", function()
+                local sections = { section("QUEST", 5), section("JUNK", 11, 10), section("EMPTY", 4, 30) }
+                local r = L.Compute(sections, { columns = 8 })
+                local one = L.Compute({ section("MISC", 20) }, { columns = 8 })
+                assert.are.same(one.positions, r.positions)
+                assert.are.equal(one.height, r.height)
+                assert.are.equal(one.width, r.width)
+            end)
+
+            it("is the default when separateGroups is false or omitted", function()
+                local sections = { section("QUEST", 3), section("MISC", 7, 10) }
+                assert.are.same(
+                    L.Compute(sections, { columns = 8 }).positions,
+                    L.Compute(sections, { columns = 8, separateGroups = false }).positions
+                )
+            end)
+
+            it("sizes the width by the widest row", function()
+                local D = L.DEFAULTS
+                local r = L.Compute({ section("QUEST", 3), section("MISC", 2, 10) }, { columns = 8 })
+                assert.are.equal(2 * D.padding + 5 * D.cell + 4 * D.gap, r.width)
+            end)
+        end)
+
+        describe("separated (separateGroups = true)", function()
+            it("starts each section on a new row, groupGap below the previous section", function()
+                local a, b = section("QUEST", 3), section("MISC", 2, 10)
+                local r = L.Compute({ a, b }, { columns = 8, separateGroups = true })
+                local D = L.DEFAULTS
+                assert.is_not_nil(r.positions[5])
+                assert.is_nil(r.positions[6])
+                assert.are.equal(r.positions[1].x, r.positions[4].x)
+                assert.are.equal(r.positions[1].y + D.cell + D.groupGap, r.positions[4].y)
+            end)
+
+            it("starts a wrapped section's next row one cell step down", function()
+                local r = L.Compute({ section("QUEST", 10), section("MISC", 1, 20) },
+                    { columns = 8, separateGroups = true })
+                local D = L.DEFAULTS
+                assert.are.equal(r.positions[1].y + D.cell + D.gap, r.positions[9].y)
+                assert.are.equal(r.positions[9].y + D.cell + D.groupGap, r.positions[11].y)
+            end)
         end)
 
         it("skips hidden sections", function()
-            local r = L.Compute({ section("QUEST", 0), section("MISC", 2) }, { columns = 8 })
-            assert.is_nil(r.headers.QUEST)
-            assert.is_not_nil(r.headers.MISC)
-            assert.is_not_nil(r.positions[2])
-            assert.is_nil(r.positions[3])
+            for _, separate in ipairs({ false, true }) do
+                local r = L.Compute({ section("QUEST", 0), section("MISC", 2) },
+                    { columns = 8, separateGroups = separate })
+                assert.is_not_nil(r.positions[2])
+                assert.is_nil(r.positions[3])
+                assert.are.equal(L.DEFAULTS.padding, r.positions[1].y)
+            end
         end)
 
         it("returns a valid minimal size for 0 slots", function()
-            for _, sections in ipairs({ {}, { section("MISC", 0) } }) do
-                local r = L.Compute(sections)
-                assert.is_nil(next(r.positions))
-                assert.is_true(type(r.width) == "number" and r.width >= 0)
-                assert.is_true(type(r.height) == "number" and r.height >= 0)
-                assert.are.equal(1, r.scale)
+            for _, separate in ipairs({ false, true }) do
+                for _, sections in ipairs({ {}, { section("MISC", 0) } }) do
+                    local r = L.Compute(sections, { separateGroups = separate })
+                    assert.is_nil(next(r.positions))
+                    assert.is_true(type(r.width) == "number" and r.width >= 0)
+                    assert.are.equal(2 * L.DEFAULTS.padding, r.height)
+                    assert.are.equal(1, r.scale)
+                end
             end
         end)
     end)
@@ -355,7 +428,7 @@ describe("ns.Layout", function()
             end
         end)
 
-        it("fits the 180-slot worst case (six sections of 1, one of 174) at scale 1", function()
+        it("fits the 180-slot worst case (six sections of 1, one of 174) at scale 1, flat or separated", function()
             -- Seven sections: six categories with one item each, 174 empty slots.
             local slots, n = {}, 0
             for _, key in ipairs(ORDER) do
@@ -369,10 +442,12 @@ describe("ns.Layout", function()
             local sections = L.Group(slots)
             assert.are.equal(7, #sections)
             assert.are.equal(174, #find(sections, "EMPTY").slots)
-            local r = L.Compute(sections)
-            assert.is_true(r.width <= 1000, "width " .. r.width)
-            assert.is_true(r.height <= 620, "height " .. r.height)
-            assert.are.equal(1, r.scale)
+            for _, separate in ipairs({ false, true }) do
+                local r = L.Compute(sections, { separateGroups = separate })
+                assert.is_true(r.width <= 1000, "width " .. r.width)
+                assert.is_true(r.height <= 620, "height " .. r.height)
+                assert.are.equal(1, r.scale)
+            end
         end)
     end)
 end)

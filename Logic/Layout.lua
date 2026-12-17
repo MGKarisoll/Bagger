@@ -10,7 +10,7 @@ ns.Layout = Layout
 Layout.DEFAULTS = {
     cell = 37,
     gap = 2,
-    headerHeight = 14,
+    groupGap = 6,
     padding = 8,
     maxWidth = 1000,
     maxHeight = 620,
@@ -19,19 +19,31 @@ Layout.DEFAULTS = {
 local D = Layout.DEFAULTS
 local MIN_COLUMNS = 8
 local MAX_COLUMNS = math.floor((D.maxWidth - 2 * D.padding + D.gap) / (D.cell + D.gap))
--- Worst case: 6 categories + EMPTY, six holding one slot each and one holding the rest.
+-- Worst case when groups are separated: 6 categories + EMPTY, six holding one slot each and one
+-- holding the rest.
 local WORST_SECTIONS = 7
 
-local function height(headers, rows)
-    return 2 * D.padding + headers * D.headerHeight + rows * D.cell + math.max(0, rows - 1) * D.gap
+-- data-model.md § Layout: `rows` rows in total, `groups` of them starting a new row.
+local function height(rows, groups)
+    if rows <= 0 then
+        return 2 * D.padding
+    end
+    return 2 * D.padding + rows * D.cell + (rows - groups) * D.gap + (groups - 1) * D.groupGap
 end
 
 -- Smallest column count (8..maxColumns) whose worst-case height fits maxHeight.
-function Layout.ColumnsFor(totalSlots)
+function Layout.ColumnsFor(totalSlots, separateGroups)
     local n = math.max(0, totalSlots or 0)
     for columns = MIN_COLUMNS, MAX_COLUMNS do
-        local rows = math.min(n, 6) + math.ceil(math.max(0, n - 6) / columns)
-        if height(WORST_SECTIONS, rows) <= D.maxHeight then
+        local rows, groups
+        if separateGroups then
+            groups = math.min(n, WORST_SECTIONS)
+            rows = math.min(n, 6) + math.ceil(math.max(0, n - 6) / columns)
+        else
+            groups = 1
+            rows = math.ceil(n / columns)
+        end
+        if height(rows, groups) <= D.maxHeight then
             return columns
         end
     end
@@ -39,13 +51,17 @@ function Layout.ColumnsFor(totalSlots)
 end
 
 -- Positions are offsets from the window's top-left corner, growing right and down.
+-- Flat (default): all visible slots flow as one grid, wrapping at `columns`, with no row break or
+-- gap between sections. opts.separateGroups: each visible section starts a new row, groupGap below
+-- the previous section. There are no headers (FR-014, FR-017).
 function Layout.Compute(sections, opts)
     opts = opts or {}
     local cell = opts.cell or D.cell
     local gap = opts.gap or D.gap
-    local headerHeight = opts.headerHeight or D.headerHeight
+    local groupGap = opts.groupGap or D.groupGap
     local padding = opts.padding or D.padding
     local maxHeight = opts.maxHeight or D.maxHeight
+    local separate = opts.separateGroups == true
 
     local total = 0
     for _, section in ipairs(sections) do
@@ -53,32 +69,37 @@ function Layout.Compute(sections, opts)
             total = total + #section.slots
         end
     end
-    local columns = opts.columns or Layout.ColumnsFor(total)
+    local columns = opts.columns or Layout.ColumnsFor(total, separate)
 
-    local positions, headers = {}, {}
+    local positions = {}
     local step = cell + gap
     local y = padding
     local index, usedColumns, shown = 0, 0, 0
     for _, section in ipairs(sections) do
-        if section.visible ~= false then
-            local count = #section.slots
-            if shown > 0 then
-                y = y + gap
+        local count = section.visible ~= false and #section.slots or 0
+        if count > 0 then
+            if separate then
+                if shown > 0 then
+                    y = y + groupGap
+                end
+                shown = shown + 1
             end
-            shown = shown + 1
-            headers[section.key] = { x = padding, y = y }
-            y = y + headerHeight
             for i = 1, count do
-                local col, row = (i - 1) % columns, math.floor((i - 1) / columns)
-                index = index + 1
-                positions[index] = { x = padding + col * step, y = y + row * step }
+                -- Flat mode keeps one running index across sections, so rows wrap continuously.
+                local n = separate and i or (index + i)
+                local col, row = (n - 1) % columns, math.floor((n - 1) / columns)
+                positions[index + i] = { x = padding + col * step, y = y + row * step }
             end
-            local rows = math.ceil(count / columns)
-            usedColumns = math.max(usedColumns, math.min(count, columns))
-            if rows > 0 then
-                y = y + rows * step - gap
+            index = index + count
+            if separate then
+                y = y + math.ceil(count / columns) * step - gap
+                usedColumns = math.max(usedColumns, math.min(count, columns))
             end
         end
+    end
+    if not separate and index > 0 then
+        y = y + math.ceil(index / columns) * step - gap
+        usedColumns = math.min(index, columns)
     end
 
     local width = 2 * padding + usedColumns * cell + math.max(0, usedColumns - 1) * gap
@@ -89,7 +110,6 @@ function Layout.Compute(sections, opts)
     end
     return {
         positions = positions,
-        headers = headers,
         width = width,
         height = totalHeight,
         scale = scale,
