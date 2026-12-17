@@ -20,23 +20,23 @@ describe("ns.DB", function()
     end
 
     describe("Migrate", function()
-        it("turns nil into a fresh v1 table with an empty chars table", function()
+        it("turns nil into a fresh v2 table with an empty chars table", function()
             local db = DB.Migrate(nil)
             assert.is_table(db)
-            assert.equals(1, db.version)
+            assert.equals(2, db.version)
             assert.is_table(db.chars)
             assert.is_nil(next(db.chars))
         end)
 
         it("creates chars when a versioned table lacks it", function()
             local db = DB.Migrate({ version = 1 })
-            assert.equals(1, db.version)
+            assert.equals(2, db.version)
             assert.is_table(db.chars)
         end)
 
-        it("brings a table without a version up to v1", function()
+        it("brings a table without a version up to v2", function()
             local db = DB.Migrate({})
-            assert.equals(1, db.version)
+            assert.equals(2, db.version)
             assert.is_table(db.chars)
         end)
 
@@ -48,7 +48,7 @@ describe("ns.DB", function()
                 futureSetting = { a = 1 },
             }
             local db = DB.Migrate(input)
-            assert.equals(1, db.version)
+            assert.equals(2, db.version)
             assert.same({ a = 1 }, db.futureSetting)
             assert.equals("keep", db.chars["Realm-Name"].extra)
             assert.same(position, db.chars["Realm-Name"].position)
@@ -57,7 +57,33 @@ describe("ns.DB", function()
         it("keeps unknown keys when migrating an older table", function()
             local db = DB.Migrate({ legacy = true })
             assert.is_true(db.legacy)
-            assert.equals(1, db.version)
+            assert.equals(2, db.version)
+        end)
+
+        it("migrates a v1 character to v2 without a separateGroups value", function()
+            local db = DB.Migrate({ version = 1, chars = { ["R-N"] = { position = pos() } } })
+            assert.equals(2, db.version)
+            assert.is_nil(db.chars["R-N"].separateGroups)
+            assert.same(pos(), db.chars["R-N"].position)
+        end)
+
+        it("keeps a boolean separateGroups and drops any other value", function()
+            local db = DB.Migrate({
+                version = 2,
+                chars = {
+                    ["A-A"] = { separateGroups = true },
+                    ["B-B"] = { separateGroups = false },
+                    ["C-C"] = { separateGroups = "yes", extra = 1 },
+                    ["D-D"] = { separateGroups = 1 },
+                    ["E-E"] = "not a table",
+                },
+            })
+            assert.is_true(db.chars["A-A"].separateGroups)
+            assert.is_false(db.chars["B-B"].separateGroups)
+            assert.is_nil(db.chars["C-C"].separateGroups)
+            assert.equals(1, db.chars["C-C"].extra)
+            assert.is_nil(db.chars["D-D"].separateGroups)
+            assert.equals("not a table", db.chars["E-E"])
         end)
 
         it("is idempotent", function()
@@ -176,6 +202,26 @@ describe("ns.DB", function()
                     DB.ValidPosition(bad)
                 end)
             end
+        end)
+    end)
+
+    describe("ResolveSeparateGroups", function()
+        it("is true only for a table whose separateGroups is true", function()
+            assert.is_true(DB.ResolveSeparateGroups({ separateGroups = true }))
+        end)
+
+        it("is false for false, missing and non-boolean values", function()
+            assert.is_false(DB.ResolveSeparateGroups({ separateGroups = false }))
+            assert.is_false(DB.ResolveSeparateGroups({}))
+            assert.is_false(DB.ResolveSeparateGroups({ separateGroups = "true" }))
+            assert.is_false(DB.ResolveSeparateGroups({ separateGroups = 1 }))
+        end)
+
+        it("is false and never raises for nil and non-table entries", function()
+            for _, bad in ipairs({ "x", 0, true }) do
+                assert.is_false(DB.ResolveSeparateGroups(bad))
+            end
+            assert.is_false(DB.ResolveSeparateGroups(nil))
         end)
     end)
 
