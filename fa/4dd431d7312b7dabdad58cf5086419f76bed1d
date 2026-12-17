@@ -1,0 +1,21 @@
+Logic/Layout.lua
+  s_0f4c7c0cd8885f::t_2ef0a33788984a 1-126
+specs/001-combined-bag-categories/tasks.md
+  s_0f4c7c0cd8885f::t_d3f9e8cfede717 77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fa4dd431d7312b7dabdad58cf5086419f76bed1d",
+  "prompts": {},
+  "sessions": {
+    "s_0f4c7c0cd8885f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4cd5c8d5-5a95-47f2-b881-4d27188df022",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
