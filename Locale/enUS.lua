@@ -13,6 +13,10 @@ ns.L = setmetatable({
     FREE_SLOTS = "%d/%d",
     LEGEND = "Categories",
     SPECIALTY_SLOT = "Specialty bag",
+    GROUPS_BUTTON = "G",
+    GROUPS = "Separate groups",
+    GROUPS_ON = "on",
+    GROUPS_OFF = "off",
 }, {
     __index = function(_, key)
         return key

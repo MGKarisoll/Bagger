@@ -20,25 +20,34 @@ UI.lastRefreshMs = nil   -- duration of the last full refresh (SC-002)
 
 local frame
 
--- The "?" title-bar button (FR-012): toggles the legend panel; its tooltip is ns.L.LEGEND.
--- Falls back to a plain Button when the panel template is missing on this client.
-function UI.BuildLegendButton(parent, closeButton)
+-- A 20x20 title-bar button with `text`. Falls back to a plain Button when the panel template is
+-- missing on this client.
+local function makeTitleButton(parent, text)
     local button
     local ok, created = pcall(CreateFrame, "Button", nil, parent, "UIPanelButtonTemplate")
     if ok and created then
         button = created
-        button:SetText("?")
+        button:SetText(text)
     else
         button = CreateFrame("Button", nil, parent)
         local label = button:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         label:SetAllPoints(button)
-        label:SetText("?")
+        label:SetText(text)
         button:SetFontString(label)
         local hl = button:CreateTexture(nil, "HIGHLIGHT")
         hl:SetAllPoints(button)
         hl:SetColorTexture(1, 1, 1, 0.2)
     end
     button:SetSize(20, 20)
+    button:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+    return button
+end
+
+-- The "?" title-bar button (FR-012): toggles the legend panel; its tooltip is ns.L.LEGEND.
+function UI.BuildLegendButton(parent, closeButton)
+    local button = makeTitleButton(parent, "?")
     button:SetPoint("RIGHT", closeButton, "LEFT", 2, 0)
     button:SetScript("OnClick", function()
         if ns.Legend and ns.Legend.Toggle then
@@ -50,9 +59,24 @@ function UI.BuildLegendButton(parent, closeButton)
         GameTooltip:SetText(ns.L.LEGEND)
         GameTooltip:Show()
     end)
-    button:SetScript("OnLeave", function()
-        GameTooltip:Hide()
+    return button
+end
+
+local function showGroupsTooltip(button)
+    GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
+    GameTooltip:SetText(ns.L.GROUPS .. ": " .. (UI.GetSeparateGroups() and ns.L.GROUPS_ON or ns.L.GROUPS_OFF))
+    GameTooltip:Show()
+end
+
+-- The separate-groups toggle (FR-017), left of the "?" button. Highlight stays locked while on.
+function UI.BuildGroupsButton(parent, legendButton)
+    local button = makeTitleButton(parent, ns.L.GROUPS_BUTTON)
+    button:SetPoint("RIGHT", legendButton, "LEFT", 0, 0)
+    button:SetScript("OnClick", function(self)
+        UI:ToggleSeparateGroups()
+        showGroupsTooltip(self) -- the pointer is on the button: refresh the state in the tooltip
     end)
+    button:SetScript("OnEnter", showGroupsTooltip)
     return button
 end
 
@@ -93,6 +117,8 @@ function UI.BuildFrame()
     frame.closeButton = close
 
     frame.legendButton = UI.BuildLegendButton(frame, close)
+    frame.groupsButton = UI.BuildGroupsButton(frame, frame.legendButton)
+    UI.UpdateGroupsButton()
 
     -- Item buttons are placed here by T022.
     local content = CreateFrame("Frame", nil, frame)
@@ -318,6 +344,38 @@ function UI.RestorePosition()
     f:SetPoint(pos.point, UIParent, pos.relativePoint, pos.x, pos.y)
 end
 
+-- Separate groups (FR-017, contracts/saved-variables.md): per character, default off ----------
+
+function UI.GetSeparateGroups()
+    return ns.DB.ResolveSeparateGroups(charEntry(false))
+end
+
+function UI.UpdateGroupsButton()
+    local button = frame and frame.groupsButton
+    if not button then
+        return
+    end
+    if UI.GetSeparateGroups() then
+        button:LockHighlight()
+    else
+        button:UnlockHighlight()
+    end
+end
+
+-- Stores the choice, updates the button at once and re-lays out (deferred in combat by Refresh).
+function UI:SetSeparateGroups(on)
+    local entry = charEntry(true)
+    if entry then
+        entry.separateGroups = on and true or false
+    end
+    UI.UpdateGroupsButton()
+    UI:Refresh()
+end
+
+function UI:ToggleSeparateGroups()
+    UI:SetSeparateGroups(not UI.GetSeparateGroups())
+end
+
 -- Refresh ---------------------------------------------------------------------------------------
 
 local placed = {}      -- placed[bag][slot] = generation in which the slot last got a button
@@ -351,7 +409,7 @@ local function layoutAll()
     end
 
     local sections = ns.Layout.Group(ns.Inventory:SlotList())
-    local layout = ns.Layout.Compute(sections)
+    local layout = ns.Layout.Compute(sections, { separateGroups = UI.GetSeparateGroups() })
 
     generation = generation + 1
     local index = 0
