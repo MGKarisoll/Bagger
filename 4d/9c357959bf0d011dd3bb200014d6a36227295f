@@ -1,0 +1,21 @@
+CHANGELOG.md
+  s_30addc7361954e::t_49130d236f6763 1-14
+specs/001-combined-bag-categories/tasks.md
+  s_30addc7361954e::t_02dca772db88b6 35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4d9c357959bf0d011dd3bb200014d6a36227295f",
+  "prompts": {},
+  "sessions": {
+    "s_30addc7361954e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e1fcd679-f3bd-4b03-8850-51271ab48d19",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
