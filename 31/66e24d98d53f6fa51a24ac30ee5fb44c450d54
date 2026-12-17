@@ -1,0 +1,23 @@
+UI/ItemButtons.lua
+  s_d82f19382fcb1c::t_63d26ba1fd7c38 107,109,164-183,189-200,221,233-243,259-269
+specs/001-combined-bag-categories/quickstart.md
+  s_d82f19382fcb1c::t_0ad10e7bf313ce 53-54
+tests/unit/itembuttons_spec.lua
+  s_d82f19382fcb1c::t_579d1479bf49da 12-13,25-26,37-43,100-132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3166e24d98d53f6fa51a24ac30ee5fb44c450d54",
+  "prompts": {},
+  "sessions": {
+    "s_d82f19382fcb1c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2e204d01-2544-4706-aee2-692825782234",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
