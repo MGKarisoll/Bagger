@@ -87,7 +87,7 @@ function Inventory:FreeAndTotal()
 end
 
 -- Events and batching (research R7) -----------------------------------------------------------
--- Entry point for Core's PLAYER_LOGIN step list (wired in T025): ns.Inventory:RegisterEvents().
+-- Entry point for Core's PLAYER_LOGIN step list (wired in T025): ns.Inventory.RegisterEvents().
 -- Handlers never touch secure frames; the only UI calls are ns.UI:Refresh / ns.UI:RefreshButtons,
 -- which are nil-safe here because ns.UI is loaded later (and decides itself about combat).
 
@@ -217,7 +217,7 @@ end
 
 local eventFrame
 
-function Inventory:RegisterEvents()
+function Inventory.RegisterEvents()
     if eventFrame then
         return
     end

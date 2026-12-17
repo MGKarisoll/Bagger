@@ -167,7 +167,7 @@ describe("Inventory events", function()
                 end,
             }
         end
-        ns.Inventory:RegisterEvents()
+        ns.Inventory.RegisterEvents()
         _G.CreateFrame = nil
         assert.is_true(registered.BAG_UPDATE)
         assert.is_true(ns.Inventory.useFallbackFlush)
