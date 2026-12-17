@@ -16,7 +16,8 @@ ns.Categories.Lookup(classID, subclassID) -> key   -- table lookup; unknown → 
 ```lua
 ns.Classifier.Classify(facts) -> key, isPending
 -- facts: { classID?, subclassID?, quality?, isQuestItem?, questID? }
--- Never errors. Rules and precedence: data-model.md § Classification.
+-- Never errors. isPending is true whenever classID is nil.
+-- Rules and precedence: data-model.md § Classification.
 ```
 
 ### `ns.Layout`

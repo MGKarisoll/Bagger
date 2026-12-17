@@ -64,7 +64,8 @@ before the related task is marked done.
   `CloseAllBags`. Each open/toggle hook shows or toggles `BaggerFrame` and closes any default
   `ContainerFrameN` that the original call opened. Escape closes the window through
   `tinsert(UISpecialFrames, "BaggerFrame")`. Only carried-inventory bags (0 to `NUM_BAG_SLOTS`) are
-  intercepted; bank bags are left alone (out of scope).
+  intercepted; bank bags are left alone (out of scope). **VERIFY IN-GAME** (which functions exist,
+  and the toggle behaviour in quickstart §4 rows 2, 3 and 14)
 - **Hook behaviour**: Toggle functions toggle, open functions show and close functions hide. Nested
   calls are coalesced per `GetTime()` tick so the outermost call decides; the exact rules are in
   contracts/ui-window.md § Hook behaviour.
@@ -116,7 +117,8 @@ before the related task is marked done.
   re-layout if its category changed. `GET_ITEM_INFO_RECEIVED` re-reads the pending slots for that
   item and requests a re-layout only if a category actually changed (FR-011, FR-014a). `PLAYER_MONEY` updates only the money
   display. A re-layout requested during combat sets `layoutPending` and runs on
-  `PLAYER_REGEN_ENABLED`.
+  `PLAYER_REGEN_ENABLED`. **VERIFY IN-GAME** (`BAG_UPDATE_DELAYED`, `C_Timer` and the item/quest
+  events exist)
 - **Rationale**: This keeps the per-event cost proportional to what changed, with no `OnUpdate`
   polling.
 - **Alternatives considered**: A full rescan on every `BAG_UPDATE` was rejected because looting

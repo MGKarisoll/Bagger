@@ -40,7 +40,8 @@ Each hooked function maps to exactly one action:
 2. **Category sections** in fixed order: Quest items, Equipment, Consumables, Crafting materials,
    Miscellaneous, Junk. Each has a header in its category colour and its item buttons. Empty
    sections are hidden (FR-014).
-3. **Empty** area: all empty slots, no colour stripe.
+3. **Empty** area: all empty slots, no colour stripe. Hidden, with its header, when there are no
+   free slots.
 4. **Footer**: free slots `N/Total` on the left (FR-005) and money on the right (FR-015).
 
 The window is at most 1000 × 620 UI units, which fits five 36-slot bags at the default scale.
@@ -55,8 +56,8 @@ scrolling (data-model.md § Layout).
 
 ## Legend (FR-012)
 
-A small panel listing the six categories, each with a colour swatch and its localized name. Toggled
-by the `?` button; hidden by default; the setting is not persisted in this feature.
+A small panel titled with `LEGEND`, listing the six categories, each with a colour swatch and its localized name. Toggled
+by the `?` button (tooltip `LEGEND`); hidden by default; the setting is not persisted in this feature.
 
 ## Combat behaviour (FR-014a, Principle II)
 

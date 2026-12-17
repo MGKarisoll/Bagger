@@ -51,7 +51,7 @@ for bags larger than 36 slots (data-model.md § Layout).
 without a player click (Principle III). Event-driven updates with no `OnUpdate` polling, and pooled
 buttons (Principle IV). Locale-independent classification (FR-012a).
 
-**Scale/Scope**: 1 window, 6 categories, at most 5 carried containers × 36 slots, about 10 Lua
+**Scale/Scope**: 1 window, 6 categories, at most 5 carried containers × 36 slots, 14 Lua
 files
 
 ## Constitution Check
@@ -148,4 +148,5 @@ No constitution violations. This section is intentionally empty.
 7. Confirm the item-button template is not protected, so the window can open and close in
    combat (R6 § Window in combat), and which item-button helper functions exist (R6).
 
-Each item has a `/run` check in quickstart §3.
+Each item has a `/run` check in quickstart §3 or a row in §4 (the template's parent-ID convention
+and in-combat use are covered by rows 2 and 11).

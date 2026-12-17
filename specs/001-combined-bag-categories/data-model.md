@@ -31,7 +31,7 @@ table still accepts `[classID] = { default = KEY, [subclassID] = KEY }`, so the 
 spec's Assumptions can change without code edits.
 
 **Validation**: the six keys are unique; precedence and order are each a permutation of 1–6;
-each colour has an RGB distance of at least 20 (on a 0–255 scale) from every quality colour
+each colour has a Euclidean RGB distance of at least 20 (on a 0–255 scale) from every quality colour
 listed in research R8, qualities 0–7 (checked by a unit test).
 
 ## ItemFacts (per occupied slot, from `Compat`)
@@ -57,9 +57,12 @@ A slot whose `classID` is nil is **pending** (FR-011).
 
 1. `isQuestItem` or `questID ~= nil` or `classID == 12` → QUEST
 2. `quality == 0` → JUNK
-3. `classID == nil` → MISC with `isPending = true`
+3. `classID == nil` → MISC
 4. class/subclass table lookup → its key
 5. otherwise → MISC (FR-012b)
+
+`isPending` is true whenever `classID` is nil, whichever rule matched. A grey item whose class
+is not yet known is therefore JUNK and pending, and becomes QUEST if it turns out to be class 12.
 
 The function is deterministic and never raises, whatever the input (nil fields included).
 
@@ -96,7 +99,7 @@ the slot is re-classified, and a re-layout is requested if the category changed.
 | `key` | category key or `"EMPTY"` | `EMPTY` is always last |
 | `header` | FontString | text = localized name, coloured with the category colour; EMPTY header is uncoloured |
 | `slots` | array of BagSlot | bag order kept (bag asc, slot asc) |
-| `visible` | boolean | false when `#slots == 0` (FR-014) |
+| `visible` | boolean | false when `#slots == 0` (FR-014); this applies to `EMPTY` too, so with no free slots the Empty area and its header are hidden |
 
 ## Layout (pure, `Logic/Layout.lua`)
 
