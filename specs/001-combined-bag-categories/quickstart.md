@@ -45,7 +45,12 @@ Run each line in game. Record the results in research.md and set `## Interface:`
 /run for _,n in ipairs({"ToggleBackpack","ToggleBag","OpenBag","OpenBackpack","OpenAllBags","ToggleAllBags","CloseBackpack","CloseBag","CloseAllBags"}) do print(n, type(_G[n])) end
 /run print("BagFamily API", (C_Container and C_Container.GetContainerNumFreeSlots or GetContainerNumFreeSlots) ~= nil)
 /run for _,n in ipairs({"SetItemButtonTexture","SetItemButtonCount","SetItemButtonDesaturated","SetItemButtonQuality","CooldownFrame_Set","ContainerFrame_UpdateCooldown"}) do print(n, type(_G[n])) end
+/run local b=BaggerItemButton1; for k,v in pairs(b) do if type(v)=="table" and v.GetObjectType then print(k, v:GetObjectType(), v:GetName()) end end
+/run local b=BaggerItemButton1; for i,r in ipairs({b:GetRegions()}) do print(i, r:GetObjectType(), r:GetName()) end
 ```
+
+The last two lines list the real child names of a Bagger item button (run after `/reload` with Bagger
+installed); report them if item icons, counts or borders still look wrong.
 
 Expected: `Template protected false` (see research R6 § Window in combat) and `GetItemInfo class/sub 15 0`
 (item 6948 is the Hearthstone, always cached). If `GetItemInfoInstant` is missing **and**
