@@ -58,15 +58,16 @@ ns.DB.DEFAULT_POSITION               -- { point = "BOTTOMRIGHT", relativePoint =
 ns.Compat.MaxBag() -> integer   -- NUM_BAG_SLOTS + (NUM_REAGENTBAG_SLOTS or 0), default 4; highest carried bag ID (4 1 on this client, so 5)
 ns.Compat.KeyringBag() -> integer | nil   -- the keyring's bag ID on this client, or nil when there is no keyring
                               -- (FR-021, R14). Feature-checked: the numeric global KEYRING_CONTAINER when it
-                              -- exists and GetNumSlots of it is > 0; the fallback rule is decided by the R14
-                              -- diagnostics (-1 on this client per the default window, -2 on older Classic).
-                              -- Never hard-code the ID elsewhere; every other module asks this function.
-ns.Compat.GetNumSlots(bag) -> integer
+                              -- exists and the API slot count of it is > 0, else nil (no literal fallback;
+                              -- it is -1 on this client, verified). Never hard-code the ID elsewhere.
+ns.Compat.GetNumSlots(bag) -> integer   -- for KeyringBag() it is min(GetKeyRingSize(), API count) when
+                              -- GetKeyRingSize is a function returning a positive number (8 here; the API
+                              -- says 32, its maximum), else the API count; so callers need no special case
 ns.Compat.GetSlotFacts(bag, slot) -> ItemFacts | nil
 ns.Compat.GetCooldown(bag, slot) -> start, duration, enable
 ns.Compat.GetBagFamily(bag) -> integer   -- 0 = general-purpose; 0 for the backpack, when the
                               -- client has no bag-family API, and when the API returns nil (R13).
-                              -- Callers treat the keyring bag as specialty whatever this returns (R14).
+                              -- Stays 0 for the keyring (verified); Inventory forces specialty for it (R14).
 ns.Compat.HasContainerAPI, ns.Compat.HasInstantInfo, ns.Compat.HasQuestInfo, ns.Compat.HasBagFamily
                               -- booleans for diagnostics (/bagger debug)
 ```
@@ -114,11 +115,13 @@ ns.Legend:Toggle()            -- show/hide the legend panel
 
 ### Bag hooks (in `UI/Frame.lua`, see contracts/ui-window.md)
 
-Besides the nine bag functions of R5, the post-hook list gains `ToggleKeyRing` (toggle; VERIFY
-IN-GAME that it exists, recorded for `/bagger debug` like the others when missing). After each
-hook, any default `ContainerFrameN` that is shown for bag `ns.Compat.KeyringBag()` is hidden, like
-the frames for bags 0..`MaxBag()`. When `KeyringBag()` is nil nothing about the keyring is hooked
-or hidden.
+The post-hook list of R5 is unchanged: `ToggleKeyRing` does not exist on this client (verified), so
+it is not a hook target (the `type(_G[name]) == "function"` check records it as missing for
+`/bagger debug` and ignores it). `ToggleBag`, `OpenBag` and `CloseBag` with `ns.Compat.KeyringBag()`
+are bag triggers like any carried bag. Because the game's way of opening the keyring is not known,
+the default `ContainerFrameN` whose bag ID is `KeyringBag()` is hidden after each hook and whenever
+it is shown (`HookScript` `OnShow` on the existing frames), like the frames for bags 0..`MaxBag()`.
+When `KeyringBag()` is nil nothing about the keyring is hooked or hidden.
 
 ## Slash command
 

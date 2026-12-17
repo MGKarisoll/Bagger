@@ -270,16 +270,21 @@ and confirm the displayed amount changes to match the default UI.
 - **FR-019**: When the client has a keyring, its slots MUST appear in the combined window, after the
   slots of the carried bags in bag order. Keyring slots are specialty slots: an empty keyring slot
   is dimmed like an empty specialty-bag slot, placed after the general-purpose empty slots and
-  never counted in the free-slot total (FR-005, FR-014). An occupied keyring slot (keys) is
+  never counted in the free-slot total (FR-005, FR-014), whatever the bag-family API returns for the
+  keyring (it returns 0 on this client). The number of keyring slots is its real size:
+  `GetKeyRingSize()` when it exists (8 on this client, may grow as keys are added), bounded by the API
+  slot count of the keyring bag (32, its maximum), and the API count only when `GetKeyRingSize` is
+  missing (research R14). An occupied keyring slot (keys) is
   classified like any item (class 13 Key is Miscellaneous), and every item interaction of FR-003,
   including use by right-click, works from it.
 - **FR-020**: The default keyring window MUST NOT stay open next to Bagger: wherever the game opens it,
-  Bagger hides it as it does the default bag frames. The game's keyring toggle (expected function
-  `ToggleKeyRing`, VERIFY IN-GAME) MUST toggle the combined window, and opening a bag by the keyring's
-  bag ID MUST show it, like any bag-open trigger (FR-002).
+  Bagger hides it as it does the default bag frames (the default keyring window is hidden whenever it
+  is shown, since the function the game uses to open it is not known; `ToggleKeyRing` does not exist on
+  this client). Opening or toggling a bag by the keyring's bag ID MUST show or toggle the combined
+  window, like any bag-open trigger (FR-002).
 - **FR-021**: The keyring's bag ID and slot count MUST come from `ns.Compat` only
-  (feature-checked: this client uses bag `-1`, older Classic clients `-2`; research R14), through
-  a function that returns the ID or nil. When the keyring is unavailable or reports no slots,
+  (feature-checked: `KEYRING_CONTAINER`, which is `-1` on this client; research R14), through
+  a function that returns the ID or nil; the slot count is `min(GetKeyRingSize(), API count)`. When the keyring is unavailable or reports no slots,
   Bagger MUST behave as before this amendment (no keyring slots, nothing hidden, no error).
 
 **Money**
@@ -338,8 +343,9 @@ and confirm the displayed amount changes to match the default UI.
 - The Hearthstone is pinned first by item ID 6948 (confirmed with the user); further pinned items
   are out of scope for this feature (the list is built to take them later).
 - Keys sit in the keyring; the keyring's bag ID on this client is `-1` and its default window is
-  `ContainerFrame2` (user diagnostics, 2026-12-17). Whether the game's keyring constant agrees
-  is still to be verified (research R14).
+  `ContainerFrame2` (user diagnostics, 2026-12-17); `KEYRING_CONTAINER` is `-1` too, the visible
+  keyring has 8 slots (`GetKeyRingSize()`) while the API reports 32, and `ToggleKeyRing` does not exist
+  (verified in game, research R14).
 - Gold display shows the current character only; account-wide totals across characters are out of
   scope.
 - Default category colours are chosen by the add-on; letting players customise colours or turn

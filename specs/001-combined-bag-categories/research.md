@@ -249,25 +249,52 @@ before the related task is marked done.
   R13) its empty slots are dimmed, placed after the general-purpose empty slots, and excluded
   from the footer count. Keys are class 13, which `data-model.md` already maps to MISC.
   `KeyringBag()` returns `KEYRING_CONTAINER` when that global is a number and
-  `C_Container.GetContainerNumSlots` of it is above 0; otherwise nil. If the diagnostics below
-  show that the global is missing or differs from the bag the default keyring window uses
-  (`-1` on this client), the diagnostics decide the fallback (a literal `-1` inside `Compat`
-  only, behind that check), recorded here before the Compat task is closed. **VERIFY IN-GAME**
-- **Evidence so far (user diagnostics, 2026-12-17)**: the default keyring window "Связка ключей"
-  is `ContainerFrame2` with bag ID `-1` on this client (not `-2` as in old Classic);
-  `NUM_CONTAINER_FRAMES` is 7. Not yet known: whether `KEYRING_CONTAINER` exists and its value
-  (old Classic: `-2`; `-1` is `BANK_CONTAINER` there, so a slot count for `-1` alone proves
-  nothing), the keyring slot count, the family value, and the toggle function's name.
-- **Default window and triggers**: after each bag hook, the default `ContainerFrameN` shown for
-  the keyring bag is hidden (default container frames are not protected, same as R5). The game's
-  keyring toggle (expected `ToggleKeyRing`) is post-hooked as a toggle action; `ToggleBag` /
-  `OpenBag` with the keyring bag ID count as bag triggers. `BAG_UPDATE(bag)` for the keyring bag
-  is expected to fire; if it does not (or a `KEYRING_UPDATE`-like event is the only signal),
-  the keys would go stale: found by quickstart row 33/34, record the actual event here.
-  **VERIFY IN-GAME**
+  `C_Container.GetContainerNumSlots` of it is above 0; otherwise nil (rule fixed by the
+  verified results below: the global exists and equals `-1`, so no literal fallback is needed).
+  **Slot count**: `ns.Compat.GetNumSlots(KeyringBag())` returns `min(GetKeyRingSize(), API count)`
+  when `GetKeyRingSize` is a function and returns a positive number, and the API count only when
+  `GetKeyRingSize` is missing. The API count (32) is the keyring's maximum capacity, not its
+  visible size (8 and growing as keys are added), so using it would add phantom empty slots.
+  Inventory and ItemButtons call `GetNumSlots` like for any bag and need no special case.
+  `GetBagFamily(KeyringBag())` stays what the API says (0 here); `Inventory` forces specialty.
+- **Verified in game (2026-12-17, client 1.60.1 build 71427, ruRU, 19:51-19:52; default keyring
+  window not opened for these lines)**:
+  - `print("keyring", C_Container.GetContainerNumSlots(-1), C_Container.GetContainerNumSlots(-2), KEYRING_CONTAINER, BANK_CONTAINER)`
+    -> `keyring 32 0 -1 nil`: bag `-1` reports 32 slots, `-2` reports 0, `KEYRING_CONTAINER` exists
+    and equals `-1` (agrees with the default window's bag), `BANK_CONTAINER` is nil here.
+  - `print("fn", type(ToggleKeyRing), type(_G["ContainerFrame2"]), type(HasKey), type(GetKeyRingSize), type(C_Container.GetContainerNumFreeSlots))`
+    -> `fn nil table function function function`: **`ToggleKeyRing` does not exist**;
+    `ContainerFrame2`, `HasKey`, `GetKeyRingSize` and `C_Container.GetContainerNumFreeSlots` exist.
+  - `print("free", C_Container.GetContainerNumFreeSlots(-1), "family", select(2, C_Container.GetContainerNumFreeSlots(-1)))`
+    -> `free 27 family 0`: 27 free of 32 per the API (5 keys carried); the bag family is **0**, so the
+    "family ~= 0 means specialty" rule would call the keyring general-purpose: `Inventory` must force
+    specialty for the keyring bag (T056).
+  - `print("size", GetKeyRingSize and GetKeyRingSize(), C_Container.GetContainerNumSlots(-1))`
+    -> `size 8 32`: the real, visible keyring size is 8 (5 keys + 3 empty, as in the default window,
+    which grows as keys are added); 32 is the maximum capacity.
+  - Earlier diagnostic (2026-12-17 18:30, not rerun): `ContainerFrame2` is the default keyring window
+    with `GetBagID()` -1 and `GetID()` -1; `NUM_CONTAINER_FRAMES` is 7.
+  - **Not run**: the "window open" variants (the lines above with the default keyring window open),
+    including the `ContainerFrame2` line with `IsShown()`; the frame's bag ID comes from the earlier
+    ContainerFrame diagnostic only.
+- **Still VERIFY IN-GAME (carried into T060)**:
+  - How the game opens the default keyring window (bag bar keyring button, key binding, which
+    function: `ToggleKeyRing` does not exist). Until known, Bagger hides the default
+    `ContainerFrameN` whose bag ID is the keyring bag whenever it is shown (see below).
+  - Whether `BAG_UPDATE` fires with bag `-1` when a key is added or removed, and when the keyring
+    grows (a new key past the current size): if not, record the actual event here.
+  - That `SetID(-1)` works on an item button holder (quickstart row 36, right-click use of a key).
+- **Default window and triggers**: `ToggleKeyRing` does not exist, so it is not hooked. `ToggleBag`,
+  `OpenBag` and `CloseBag` with the keyring bag ID count as bag triggers like any carried bag.
+  Because the game's way of opening the keyring is not known, the default `ContainerFrameN` whose bag
+  ID is the keyring bag is hidden after each bag hook and also whenever it is shown (`HookScript`
+  `OnShow` on the existing `ContainerFrameN`; default container frames are not protected, same as
+  R5), so the default keyring window never stays open next to Bagger. `BAG_UPDATE(bag)` for the
+  keyring bag is expected to fire (still to verify, above).
 - **Buttons**: a bag holder with `SetID(keyringBag)` and pool buttons as for any bag (R6); the pool
-  gets one more bag's worth of buttons (`SetID` with a negative number must be accepted: VERIFY
-  IN-GAME, quickstart row 36 right-click use).
+  holds the keyring's real size (8 on this client, from `GetNumSlots`; it may grow, and the pool
+  grows out of combat; `SetID` with a negative number must be accepted: VERIFY IN-GAME,
+  quickstart row 36 right-click use).
 - **Rationale**: keys are items the player uses (lockpicking, doors) and the separate default window
   was the one thing left outside the combined bag (the user asked for it on 2026-12-17). Reusing
   the specialty rule adds no new display concept.
@@ -275,20 +302,15 @@ before the related task is marked done.
   the feature); hard-coding `-2` or `-1` in several modules was rejected (Principle I: this client
   differs from Classic; one `Compat` function owns the answer); a "keyring" category was rejected
   (YAGNI: keys are Miscellaneous like any other class 13 item).
-- **VERIFY IN-GAME `/run` lines** (one per line, each under 255 characters; run with the default
-  keyring window closed, then open; report every print):
+- **`/run` lines** (one per line, each under 255 characters). The first four were run on 2026-12-17
+  (results above); the fifth is the size line:
 
   ```text
   /run print("keyring", C_Container.GetContainerNumSlots(-1), C_Container.GetContainerNumSlots(-2), KEYRING_CONTAINER, BANK_CONTAINER)
   /run print("fn", type(ToggleKeyRing), type(_G["ContainerFrame2"]), type(HasKey), type(GetKeyRingSize), type(C_Container.GetContainerNumFreeSlots))
   /run print("free", C_Container.GetContainerNumFreeSlots(-1), "family", select(2, C_Container.GetContainerNumFreeSlots(-1)))
-  /run local f=ContainerFrame2; print("f2", f:GetID(), f:IsShown(), f.GetBagID and f:GetBagID(), f.bagID, f.name, f:GetName())
+  /run print("size", GetKeyRingSize and GetKeyRingSize(), C_Container.GetContainerNumSlots(-1))
   ```
-
-  The first line settles which of `-1`/`-2` is a real keyring and what `KEYRING_CONTAINER` is; the
-  second whether `ToggleKeyRing` exists; the third the family value (non-zero expected); the fourth
-  re-confirms the frame to hide. Results are recorded here under "Verified in game" by the
-  keyring API-gate task.
 
 ## R15. Pinned items (FR-018)
 

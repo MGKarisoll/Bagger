@@ -52,13 +52,16 @@ Run each line in game. Record the results in research.md and set `## Interface:`
 /run print("keyring", C_Container.GetContainerNumSlots(-1), C_Container.GetContainerNumSlots(-2), KEYRING_CONTAINER, BANK_CONTAINER)
 /run print("fn", type(ToggleKeyRing), type(_G["ContainerFrame2"]), type(HasKey), type(GetKeyRingSize), type(C_Container.GetContainerNumFreeSlots))
 /run print("free", C_Container.GetContainerNumFreeSlots(-1), "family", select(2, C_Container.GetContainerNumFreeSlots(-1)))
+/run print("size", GetKeyRingSize and GetKeyRingSize(), C_Container.GetContainerNumSlots(-1))
 /run local f=ContainerFrame2; print("f2", f:GetID(), f:IsShown(), f.GetBagID and f:GetBagID(), f.bagID, f.name, f:GetName())
 ```
 
-The four keyring lines (research R14) are run with the default keyring window both closed and
-open (press the keyring key or button); report all prints. `GetContainerNumSlots(-1)` also returns
-a number on a client where -1 is the bank container, so read it together with `BANK_CONTAINER`
-and `KEYRING_CONTAINER`.
+The first four keyring lines (research R14) were run on 2026-12-17 (client 1.60.1, ruRU) and are
+verified: `keyring 32 0 -1 nil`, `fn nil table function function function` (`ToggleKeyRing` does not
+exist), `free 27 family 0`, `size 8 32` (the keyring shows 8 slots, `GetKeyRingSize()`; 32 is the API
+maximum). The `ContainerFrame2` line and the "window open" variants were not run; T060 still needs:
+how the game opens the default keyring window, whether `BAG_UPDATE` fires with bag `-1` on key
+changes and growth.
 
 The last two lines list the real child names of a Bagger item button (run after `/reload` with Bagger
 installed); report them if item icons, counts or borders still look wrong. One more line gives the
@@ -118,9 +121,9 @@ texture chosen for empty slots (open the bags first); report it if empty slots l
 | 31 | Same, with separate groups on | The Hearthstone sits alone at the start of the first row; the first category group starts on the next row; bracket colour unchanged | FR-018, FR-017, US2-10 |
 | 32 | Move the Hearthstone to another bag / the last slot, `/reload` | It is still first; moving it does not reorder anything else | FR-018 |
 | 33 | Carry keys in the keyring; open the window | The keys appear after the items of the carried bags (flat: inside the Miscellaneous group, in bag order, i.e. after the other Miscellaneous items), with the Miscellaneous bracket colour | FR-019, US1-7 |
-| 34 | Keyring with empty slots; fill every general-purpose slot | The empty keyring slots are dimmed and come last in the Empty area (after general-purpose empties); the footer count leaves them out and reads 0/N | FR-019, FR-005 |
-| 35 | Press the keyring key or button; open bags at a vendor | `BaggerFrame` opens/toggles; no default keyring window ("Связка ключей") appears next to Bagger | FR-020 |
+| 34 | Keyring with empty slots (8 slots on this client, 5 keys + 3 empty in the 2026-12-17 check; no phantom empties up to 32); fill every general-purpose slot | The empty keyring slots are dimmed and come last in the Empty area (after general-purpose empties); the footer count leaves them out and reads 0/N | FR-019, FR-005 |
+| 35 | Press the keyring key or button (note which function/button opens the default window); add a key to a full keyring; open bags at a vendor | `BaggerFrame` opens/toggles; no default keyring window ("Связка ключей") appears next to Bagger | FR-020 |
 | 36 | Right-click a key (e.g. at a locked door or lockbox), in and out of combat | The key is used like from the default keyring; no "action blocked" | FR-019, FR-003 |
-| 37 | `/bagger debug` | Prints the keyring bag ID (`-1` expected) and its slot count; matches the §3 keyring lines | FR-021, R14 |
+| 37 | `/bagger debug` | Prints the keyring bag ID (`-1` expected) and its slot count (`GetKeyRingSize()`, 8 at the check, not 32); matches the §3 keyring lines | FR-021, R14 |
 
 Sorting is not part of this feature, so the constitution's "interrupted sort" check is N/A here.

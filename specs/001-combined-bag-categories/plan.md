@@ -158,8 +158,9 @@ and are harmless in the client. Pure logic is separated into `Logic/` so busted 
 - **Flat by default**: no design change; FR-017 and the quickstart rows 25-29 already say it, the
   wording in spec, contracts and quickstart is aligned (no new task).
 - **Keyring**: `ns.Compat.KeyringBag()` (bag `-1` here, nil when absent), keyring BagSlots always
-  specialty, a holder and pool buttons for the keyring bag, `ToggleKeyRing` post-hook plus hiding
-  the default keyring `ContainerFrameN` (research R14, contracts/modules.md, contracts/ui-window.md).
+  specialty, slot count from `GetKeyRingSize()` (8, not the API's 32), a holder and pool buttons for the
+  keyring bag, hiding the default keyring `ContainerFrameN` after each hook and on `OnShow`
+  (`ToggleKeyRing` does not exist; research R14, contracts/modules.md, contracts/ui-window.md).
   The slot order puts the keyring last through `Inventory.OrderedSlots()`; `Group` keeps input order.
 - **Constitution**: Principle I: the keyring bag ID, slot count and the toggle function are all
   feature-checked in `Compat`/the hook list and listed as VERIFY IN-GAME with exact `/run` lines
@@ -174,8 +175,8 @@ and are harmless in the client. Pure logic is separated into `Logic/` so busted 
 
 ## Complexity Tracking
 
-No constitution violations, including for the 2026-12-17 amendment. This section is intentionally
-empty.
+No constitution violations, including for the 2026-12-17 amendment and the keyring API-gate results
+(T053): none.
 
 ## Open Verification Items (carry into tasks)
 
@@ -194,9 +195,9 @@ empty.
 8. Confirm a bag-family API exists (`GetContainerNumFreeSlots`, R13), and that the game closes
    only the bags it opened itself when a vendor, bank, mail, auction or trade window closes (R5,
    FR-002a).
-9. Keyring (R14): the bag ID and slot count (`KEYRING_CONTAINER` vs the default window's `-1`),
-   that `ToggleKeyRing` exists, the bag-family value of the keyring, that `BAG_UPDATE` fires for it,
-   and that `SetID` takes the keyring's negative bag ID on an item button's holder.
+9. Keyring (R14): bag ID, slot count, family value and `ToggleKeyRing` are verified (T053). Still to
+   verify (T060): how the game opens the default keyring window, that `BAG_UPDATE(-1)` fires on key
+   changes and when the keyring grows, and that `SetID` takes the keyring's negative bag ID.
 
 Each item has a `/run` check in quickstart §3 or a row in §4 (the template's parent-ID convention
 and in-combat use are covered by rows 2 and 11; the bag family by §3 and row 24; the game's own
