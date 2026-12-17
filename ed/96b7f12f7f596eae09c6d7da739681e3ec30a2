@@ -1,0 +1,21 @@
+.specify/memory/constitution.md
+  s_74a8e8a22f93a4::t_218fcd895cc930 67-70,102
+specs/001-combined-bag-categories/tasks.md
+  s_74a8e8a22f93a4::t_46422b76b6ff52 136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ed96b7f12f7f596eae09c6d7da739681e3ec30a2",
+  "prompts": {},
+  "sessions": {
+    "s_74a8e8a22f93a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "073859e7-f39d-4529-8d9d-9619f005bcdf",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
