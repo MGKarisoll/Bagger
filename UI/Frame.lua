@@ -1,7 +1,10 @@
 local _, ns = ...
 
+-- Methods use the colon form of contracts/modules.md § ns.UI (ns.UI:Show()); self is unused.
+-- luacheck: ignore 212/self
+
 -- The Bagger window shell: movable, clamped title-bar frame, content area and footer.
--- Show/Hide/Refresh live in T022, hooks in T023, position persistence in T024.
+-- Show/Hide/Refresh: T022 (below). Hooks: T023, position persistence: T024. UNVERIFIED IN GAME.
 local UI = ns.UI or {}
 ns.UI = UI
 
@@ -10,6 +13,10 @@ UI.HEIGHT = 420
 UI.TITLE_HEIGHT = 24
 UI.FOOTER_HEIGHT = 22
 UI.PADDING = 8
+UI.MIN_WIDTH = 200
+
+UI.layoutPending = false -- a re-layout was requested in combat; redone at PLAYER_REGEN_ENABLED
+UI.lastRefreshMs = nil   -- duration of the last full refresh (SC-002)
 
 local frame
 
@@ -60,6 +67,13 @@ function UI.BuildFrame()
 
     tinsert(UISpecialFrames, "BaggerFrame")
 
+    -- Only for work deferred out of combat (show/hide safety net, pending re-layout).
+    local regen = CreateFrame("Frame")
+    regen:RegisterEvent("PLAYER_REGEN_ENABLED")
+    regen:SetScript("OnEvent", function()
+        UI.OnRegenEnabled()
+    end)
+
     UI.UpdateFooter()
     return frame
 end
@@ -71,4 +85,154 @@ function UI.UpdateFooter()
     end
     local free, total = ns.Inventory:FreeAndTotal()
     UI.footer:SetText(ns.L.FREE_SLOTS:format(free, total))
+end
+
+-- Show / Hide / Toggle (research R6 § Window in combat) ---------------------------------------
+-- The window frame is not protected in the in-game gate, so this is a safety net: if it ever is,
+-- the change waits for PLAYER_REGEN_ENABLED instead of erroring. Show does no layout work:
+-- Refresh keeps the layout current even while hidden.
+
+local pendingVisible -- nil, true (show) or false (hide) while deferred
+
+local function inCombat()
+    return InCombatLockdown and InCombatLockdown() or false
+end
+
+local function setVisible(visible)
+    local f = UI.BuildFrame()
+    if f:IsProtected() and inCombat() then
+        pendingVisible = visible
+        return
+    end
+    pendingVisible = nil
+    if visible then
+        f:Show()
+    else
+        f:Hide()
+    end
+end
+
+function UI:Show()
+    setVisible(true)
+end
+
+function UI:Hide()
+    setVisible(false)
+end
+
+function UI:Toggle()
+    local visible = pendingVisible
+    if visible == nil then
+        visible = frame ~= nil and frame:IsShown()
+    end
+    setVisible(not visible)
+end
+
+-- Refresh ---------------------------------------------------------------------------------------
+
+local placed = {}      -- placed[bag][slot] = generation in which the slot last got a button
+local generation = 0
+local holdersParented = false
+
+local function updateButtons(slots)
+    local ItemButtons = ns.ItemButtons
+    for _, rec in ipairs(slots) do
+        local button = rec.button
+        if button then
+            ItemButtons.Update(button, rec)
+        end
+    end
+end
+
+-- Cosmetic refresh of the given slot records (icon, count, lock, cooldown, dimming). Safe in combat.
+function UI:RefreshButtons(slots)
+    if slots then
+        updateButtons(slots)
+    end
+end
+
+-- Full re-layout of every slot, out of combat only. Positions come from ns.Layout (top-left
+-- offsets, growing right and down); `dirty` is unused until T030 re-classifies per bag.
+local function layoutAll()
+    local ItemButtons = ns.ItemButtons
+    local f = UI.BuildFrame()
+    if not holdersParented then
+        holdersParented = ItemButtons.SetHolderParent(UI.content)
+    end
+
+    local sections = ns.Layout.Group(ns.Inventory:SlotList())
+    local layout = ns.Layout.Compute(sections)
+    -- T032 hook: ns.Sections:Apply(layout) places section headers from layout.headers here.
+
+    generation = generation + 1
+    local index = 0
+    for _, section in ipairs(sections) do
+        if section.visible ~= false then
+            for _, rec in ipairs(section.slots) do
+                index = index + 1
+                local pos = layout.positions[index]
+                local button = ItemButtons.Acquire(rec.bag, rec.slot)
+                if button and pos then
+                    button:ClearAllPoints()
+                    button:SetPoint("TOPLEFT", f, "TOPLEFT", pos.x, -(pos.y + UI.TITLE_HEIGHT))
+                    button:Show()
+                    rec.button = button
+                    ItemButtons.Update(button, rec)
+                    local bag = placed[rec.bag]
+                    if not bag then
+                        bag = {}
+                        placed[rec.bag] = bag
+                    end
+                    bag[rec.slot] = generation
+                end
+            end
+        end
+    end
+
+    -- Slots beyond the current capacity (bag removed or shrunk): return their buttons (US1-5).
+    for bagId, bag in pairs(placed) do
+        for slot, gen in pairs(bag) do
+            if gen ~= generation then
+                bag[slot] = nil
+                ItemButtons.Release(bagId, slot)
+                local list = ns.Inventory.slots[bagId]
+                local rec = list and list[slot]
+                if rec then
+                    rec.button = nil
+                end
+            end
+        end
+    end
+
+    f:SetSize(math.max(layout.width, UI.MIN_WIDTH), layout.height + UI.TITLE_HEIGHT + UI.FOOTER_HEIGHT)
+    f:SetScale(layout.scale)
+end
+
+function UI:Refresh(_dirty)
+    if not frame then
+        return -- not built yet (Core builds it at login, T025)
+    end
+    if inCombat() then
+        UI.layoutPending = true
+        updateButtons(ns.Inventory:SlotList())
+        UI.UpdateFooter()
+        return
+    end
+    local started = debugprofilestop and debugprofilestop() or nil
+    layoutAll()
+    UI.layoutPending = false
+    UI.UpdateFooter()
+    if started then
+        UI.lastRefreshMs = debugprofilestop() - started
+    end
+end
+
+-- Runs at PLAYER_REGEN_ENABLED: apply a deferred show/hide, then a pending re-layout.
+function UI.OnRegenEnabled()
+    if pendingVisible ~= nil then
+        setVisible(pendingVisible)
+    end
+    if UI.layoutPending then
+        UI:Refresh({})
+    end
 end
