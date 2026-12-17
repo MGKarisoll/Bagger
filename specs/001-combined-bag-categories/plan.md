@@ -151,7 +151,7 @@ and are harmless in the client. Pure logic is separated into `Logic/` so busted 
 ## Amendment 2026-12-17: pinned Hearthstone, flat default and keyring (FR-018 to FR-021)
 
 - **Why**: after reviewing the window in game the user asked for the Hearthstone always first (even
-  though it is Miscellaneous), items one after another by default (already the case since
+  though it is Miscellaneous), items in the continuous category-ordered grid by default (already the case since
   FR-017), the keyring shown in the combined window, and the spec updated.
 - **Pinned items**: `ns.Layout.PINNED_ITEMS = { 6948 }` and a leading `PINNED` section built by
   `Layout.Group` (pure, unit-tested; research R15, data-model.md § Pinned items). No new module.

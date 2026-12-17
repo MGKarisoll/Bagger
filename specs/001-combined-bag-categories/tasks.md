@@ -160,7 +160,7 @@ plan § Amendment). Each task is one GitHub issue and one branch.
 
 **Purpose**: The Hearthstone is always the first item (FR-018, research R15); the keyring is shown
 in the combined window (FR-019 to FR-021, research R14). Each task is one GitHub issue and one
-branch. **Already implemented, no task:** items one after another by default (flat layout, FR-017,
+branch. **Already implemented, no task:** the continuous category-ordered grid by default (flat layout, FR-017,
 T046-T050); the spec, contracts and quickstart wording was aligned with it in this amendment.
 
 - [ ] T051 [US2] Pinned ordering tests first: extend `tests/unit/layout_spec.lua` for `ns.Layout.PINNED_ITEMS` (initially `{ 6948 }`) and `Group` (data-model.md § Pinned items): a carried Hearthstone (`facts.itemID == 6948`, category MISC) lands in a leading `PINNED` section and not in MISC, with its `category` unchanged; several copies stay in bag order; with two pinned IDs the list order wins, then bag order; no `PINNED` section when none is carried; an empty slot is never pinned; a pending slot (nil `classID`) with `itemID` 6948 is pinned; the match is by number (a table with another ID or a name never matches); flat `Compute` puts the Hearthstone at position 1 and in separated mode it starts its own first row with no gap above; the 180-slot worst case still fits `maxHeight` with a `PINNED` section (FR-018)

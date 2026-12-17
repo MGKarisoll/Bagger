@@ -114,10 +114,10 @@ texture chosen for empty slots (open the bags first); report it if empty slots l
 | 27 | With separate groups on, `/reload`, then log on another character | Still on after `/reload`; the other character starts off and keeps its own choice | FR-017, US2-9 |
 | 28 | In combat, click the `G` button (button highlight changes at once) | No "action blocked"; the layout changes when combat ends; items stay usable meanwhile | FR-017, FR-014a |
 | 29 | Fill the bags (full inventory) with the button off, then on | Window fits on screen at the default scale in both states; `/bagger debug` last refresh < 50 ms | SC-001, SC-002 |
-| 30 | Carry a Hearthstone (Miscellaneous), flat layout (button off) | The Hearthstone is the very first slot of the grid, before the first category group and the quest items; its bracket colour is Miscellaneous | FR-018, US2-10 |
+| 30 | Carry a Hearthstone (Miscellaneous), flat layout (button off) | The Hearthstone is the very first slot of the grid, then the Quest group follows without a break; it is not shown again in Miscellaneous; its bracket colour is Miscellaneous | FR-018, US2-10 |
 | 31 | Same, with separate groups on | The Hearthstone sits alone at the start of the first row; the first category group starts on the next row; bracket colour unchanged | FR-018, FR-017, US2-10 |
 | 32 | Move the Hearthstone to another bag / the last slot, `/reload` | It is still first; moving it does not reorder anything else | FR-018 |
-| 33 | Carry keys in the keyring; open the window | The keys appear after the items of the carried bags (flat: within Miscellaneous, in bag order, i.e. after other Miscellaneous items), with the Miscellaneous bracket colour | FR-019, US1-7 |
+| 33 | Carry keys in the keyring; open the window | The keys appear after the items of the carried bags (flat: inside the Miscellaneous group, in bag order, i.e. after the other Miscellaneous items), with the Miscellaneous bracket colour | FR-019, US1-7 |
 | 34 | Keyring with empty slots; fill every general-purpose slot | The empty keyring slots are dimmed and come last in the Empty area (after general-purpose empties); the footer count leaves them out and reads 0/N | FR-019, FR-005 |
 | 35 | Press the keyring key or button; open bags at a vendor | `BaggerFrame` opens/toggles; no default keyring window ("Связка ключей") appears next to Bagger | FR-020 |
 | 36 | Right-click a key (e.g. at a locked door or lockbox), in and out of combat | The key is used like from the default keyring; no "action blocked" | FR-019, FR-003 |

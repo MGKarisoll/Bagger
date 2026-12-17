@@ -27,7 +27,7 @@
 ### Session 2026-12-17 (amendment: pinned Hearthstone, flat by default, keyring)
 
 - Q: Where should the Hearthstone go, given that it is Miscellaneous by classification? → A: Always first in the window, whatever its category, in both layouts (FR-018). It keeps its Miscellaneous bracket colour. The rule is a small list of pinned item IDs, so more items can be pinned later.
-- Q: How should items be shown by default? → A: One after another in bag order, as one continuous grid with no group separation (already the default since FR-017); the title-bar button separates the groups, the choice is saved per character, and the colour brackets mark the category in both layouts.
+- Q: How should items be shown by default? → A: Items are grouped by category in the fixed order and the groups are concatenated into one continuous grid (no row break, gap or names between groups, empty slots last; inside a group, bag order), already the default since FR-017; the title-bar button separates the groups, the choice is saved per character, and the colour brackets mark the category in both layouts.
 - Q: Should the keyring be shown in the combined window? → A: Yes (this reverses the earlier "keyring out of scope" assumption). Its slots appear after the carried bags as specialty slots: empty keyring slots are dimmed and never counted in the free-slot footer (FR-019). The default keyring window must not stay open next to Bagger (FR-020). On this client the keyring is bag `-1` (default window `ContainerFrame2`, "Связка ключей"), checked through `ns.Compat` only (FR-021, research R14).
 
 ## User Scenarios & Testing *(mandatory)*
@@ -263,9 +263,9 @@ and confirm the displayed amount changes to match the default UI.
   changing the ordering code. The match MUST use the numeric item ID, never an item name (FR-012a;
   the client is ruRU). Several copies or stacks of pinned items all go first: in pinned-list order,
   then in bag order. In the flat layout (FR-017) a pinned item is simply the first slot(s) of the
-  grid; with separate groups on, the pinned items form a leading group that starts the first row,
+  grid, followed by the first category group without a break; with separate groups on, the pinned items form a leading group that starts the first row,
   before the first category group (no label, no gap above it). A pinned item keeps its
-  classification and bracket colour (the Hearthstone stays Miscellaneous), is never moved out of
+  classification and bracket colour (the Hearthstone stays Miscellaneous), is removed from its category group (never shown twice), is never moved out of
   its slot in the bags, and the rule uses no WoW API (pure ordering).
 - **FR-019**: When the client has a keyring, its slots MUST appear in the combined window, after the
   slots of the carried bags in bag order. Keyring slots are specialty slots: an empty keyring slot
@@ -333,8 +333,8 @@ and confirm the displayed amount changes to match the default UI.
 - "Quest food" in the original request is folded into Quest items (confirmed with the user).
 - Within a group, items keep their relative bag order (no sorting within groups in this feature).
   Bag order is the backpack, the equipped bags in slot order, then the keyring.
-- Items are shown one after another in bag order by default (the flat layout, one continuous grid);
-  separating the groups is an opt-in per character (FR-017). This default is already implemented.
+- By default the category groups follow one another in one continuous grid (the flat layout, FR-017;
+  inside a group, bag order); separating the groups is an opt-in per character (FR-017). This default is already implemented.
 - The Hearthstone is pinned first by item ID 6948 (confirmed with the user); further pinned items
   are out of scope for this feature (the list is built to take them later).
 - Keys sit in the keyring; the keyring's bag ID on this client is `-1` and its default window is

@@ -61,8 +61,9 @@ Each hooked function maps to exactly one action:
    default (separate groups off) the buttons flow as one continuous grid: no row break or gap
    between groups, groups told apart by their bracket colour (FR-017). With separate groups on,
    each group (and the empty slots) starts a new row with a small gap above it; the pinned items
-   form the first group, alone on the first row. Groups without items take no room. Items are
-   shown one after another in bag order by default; the group button is opt-in.
+   form the first group, alone on the first row. Groups without items take no room. By
+   default the groups are concatenated into one continuous grid in category order (inside a group,
+   bag order); the group button is opt-in.
 3. **Empty slots** come last, after the last category group, with no category brackets and no
    label. Empty slots of general-purpose bags come first; empty slots of specialty bags (quiver,
    ammo pouch, soul shard bag, profession bags, the keyring) follow and are dimmed (§ Item button). Nothing is
