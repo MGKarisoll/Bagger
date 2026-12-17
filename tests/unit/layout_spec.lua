@@ -57,9 +57,9 @@ describe("ns.Layout", function()
             end
         end)
 
-        it("returns 12 flat and 22 separated for a full inventory of 180 slots", function()
+        it("returns 12 flat and 25 separated for a full inventory of 180 slots", function()
             assert.are.equal(12, L.ColumnsFor(180))
-            assert.are.equal(22, L.ColumnsFor(180, true))
+            assert.are.equal(25, L.ColumnsFor(180, true))
         end)
 
         it("does not shrink as the slot count grows", function()
@@ -77,8 +77,9 @@ describe("ns.Layout", function()
             local D = L.DEFAULTS
             local function worstHeight(n, columns, separate)
                 if separate then
-                    local rows = math.min(n, 6) + math.ceil(math.max(0, n - 6) / columns)
-                    return expectedHeight(D, rows, math.min(n, 7))
+                    -- 8 sections worst case: PINNED + 6 categories + EMPTY (T052).
+                    local rows = math.min(n, 7) + math.ceil(math.max(0, n - 7) / columns)
+                    return expectedHeight(D, rows, math.min(n, 8))
                 end
                 return expectedHeight(D, math.ceil(n / columns), 1)
             end

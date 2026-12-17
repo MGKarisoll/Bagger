@@ -150,11 +150,9 @@ rest to `ns.Layout.DEFAULTS` (contracts/modules.md § `ns.Layout`).
   `maxColumns = floor((maxWidth - 2·padding + gap) / (cell + gap))` (= 25) whose **worst-case**
   height fits `maxHeight`, or `maxColumns` if none does.
   - Flat: `rows = ceil(totalSlots / columns)`.
-  - Separated: worst case is 7 sections (6 categories + EMPTY), six holding 1 slot each and one
-    holding the rest, so `rows = min(totalSlots, 6) + ceil(max(0, totalSlots - 6) / columns)`
-    over `g = min(totalSlots, 7)` sections. With the `PINNED` section there can be 8 sections;
-    `ColumnsFor` keeps its 7-section worst case plus one row for it (`g = min(totalSlots, 8)`, `rows`
-    counting the pinned row), so the height guarantee still holds.
+  - Separated: worst case is 8 sections (`PINNED` + 6 categories + `EMPTY`), seven holding 1 slot
+    each and one holding the rest, so `rows = min(totalSlots, 7) + ceil(max(0, totalSlots - 7) / columns)`
+    over `g = min(totalSlots, 8)` sections.
 - `height = 2·padding + rows·cell + (rows − g)·gap + (g − 1)·groupGap`, where `rows` is the
   total row count over all visible sections and `g` the number of visible sections that start a
   new row: `g = 1` when flat (so the formula reads `2·padding + rows·cell + (rows − 1)·gap`),
@@ -162,8 +160,8 @@ rest to `ns.Layout.DEFAULTS` (contracts/modules.md § `ns.Layout`).
   `height = 2·padding`.
 - `width = 2·padding + usedColumns·cell + (usedColumns − 1)·gap`, `usedColumns` being the widest
   row (at most `columns`).
-- Example: 180 slots flat → 12 columns, 15 rows, height 16 + 555 + 28 = 599; separated → 22
-  columns, worst case 14 rows over 7 groups, height 16 + 518 + 14 + 36 = 584; both fit
+- Example: 180 slots flat → 12 columns, 15 rows, height 16 + 555 + 28 = 599; separated → 25
+  columns, worst case 14 rows over 8 groups, height 16 + 518 + 12 + 42 = 588; both fit
   `maxHeight` without scrolling (spec edge case).
 - `scale = min(1, maxHeight / height)` is a fallback for bags larger than 36 slots only. The UI
   applies it with `BaggerFrame:SetScale()` out of combat. The saved window position is read

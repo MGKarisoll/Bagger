@@ -19,9 +19,13 @@ Layout.DEFAULTS = {
 local D = Layout.DEFAULTS
 local MIN_COLUMNS = 8
 local MAX_COLUMNS = math.floor((D.maxWidth - 2 * D.padding + D.gap) / (D.cell + D.gap))
--- Worst case when groups are separated: 6 categories + EMPTY, six holding one slot each and one
--- holding the rest.
-local WORST_SECTIONS = 7
+-- Worst case when groups are separated: PINNED + 6 categories + EMPTY, seven holding one slot each
+-- and one holding the rest.
+local WORST_SECTIONS = 8
+
+-- Item IDs shown first in a leading PINNED section (FR-018). Order here is display order.
+-- 6948 is the Hearthstone.
+Layout.PINNED_ITEMS = { 6948 }
 
 -- data-model.md § Layout: `rows` rows in total, `groups` of them starting a new row.
 local function height(rows, groups)
@@ -38,7 +42,8 @@ function Layout.ColumnsFor(totalSlots, separateGroups)
         local rows, groups
         if separateGroups then
             groups = math.min(n, WORST_SECTIONS)
-            rows = math.min(n, 6) + math.ceil(math.max(0, n - 6) / columns)
+            rows = math.min(n, WORST_SECTIONS - 1)
+                + math.ceil(math.max(0, n - (WORST_SECTIONS - 1)) / columns)
         else
             groups = 1
             rows = math.ceil(n / columns)
@@ -130,14 +135,26 @@ local function categoryOrder()
 end
 
 -- Group slots (input in bag order) into CategorySections: one per category that has slots, in
--- Category.order, then EMPTY. A slot is empty when it has no `facts` (data-model.md § BagSlot).
+-- Category.order, then EMPTY. A PINNED section leads when a PINNED_ITEMS item is
+-- carried (those slots leave their category section). A slot is empty when it has no `facts` (data-model.md § BagSlot).
 -- EMPTY lists general-purpose slots first, then specialty slots, each in bag order, and is
 -- omitted when there are no empty slots. An occupied slot without a known `category` (not yet
 -- classified) goes to MISC so nothing is lost.
 function Layout.Group(slots)
     local byCategory, general, specialty = {}, {}, {}
+    local pinned = {}
+    for i, id in ipairs(Layout.PINNED_ITEMS) do
+        if type(id) == "number" and pinned[id] == nil then
+            pinned[id] = { rank = i, slots = {} }
+        end
+    end
     for _, slot in ipairs(slots or {}) do
-        if slot.facts then
+        local itemID = slot.facts and slot.facts.itemID
+        local pin = type(itemID) == "number" and pinned[itemID]
+        if pin then
+            -- Pinned: leaves its category section; `category` itself is untouched.
+            pin.slots[#pin.slots + 1] = slot
+        elseif slot.facts then
             local key = slot.category
             if ns.Categories and ns.Categories.byKey and not ns.Categories.byKey[key] then
                 key = "MISC"
@@ -157,6 +174,20 @@ function Layout.Group(slots)
     end
 
     local sections = {}
+    local ranked = {}
+    for _, pin in pairs(pinned) do
+        ranked[#ranked + 1] = pin
+    end
+    table.sort(ranked, function(a, b) return a.rank < b.rank end)
+    local pinnedSlots = {}
+    for _, pin in ipairs(ranked) do
+        for _, slot in ipairs(pin.slots) do
+            pinnedSlots[#pinnedSlots + 1] = slot
+        end
+    end
+    if #pinnedSlots > 0 then
+        sections[1] = { key = "PINNED", slots = pinnedSlots, visible = true }
+    end
     for _, key in ipairs(categoryOrder()) do
         local bucket = byCategory[key]
         if bucket then
