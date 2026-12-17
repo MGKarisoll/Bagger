@@ -219,12 +219,15 @@ describe("ItemButtons", function()
     end)
 
     describe("category brackets", function()
-        -- arms: OVERLAY textures with a 2 px thickness and 11 px length (other overlays excluded)
+        -- arms: OVERLAY textures with the bracket thickness and length (other overlays excluded);
+        -- the constants are read from the module, and the length must be 3x the thickness.
+        local K = load.load("UI/ItemButtons.lua", {}).ItemButtons
+        local TH, LEN = K.BRACKET_THICKNESS, K.BRACKET_LENGTH
         local function bracketArms(b)
             local out = {}
             for _, t in ipairs(b.arms) do
                 local w, h = t.width, t.height
-                if (w == 2 and h == 11) or (w == 11 and h == 2) then out[#out + 1] = t end
+                if (w == TH and h == LEN) or (w == LEN and h == TH) then out[#out + 1] = t end
             end
             return out
         end
@@ -274,11 +277,12 @@ describe("ItemButtons", function()
             end
         end)
 
-        it("creates four 2x11 arms at OVERLAY sub-level 5 on the right corners and reuses them", function()
+        it("creates four arms at OVERLAY sub-level 5 on the right corners and reuses them", function()
             local IB = setup(cats)
             local b = bracketButton()
             IB.Update(b, recFor("QUEST", item))
             local arms = bracketArms(b)
+            assert.equals(TH * 3, LEN)
             assert.equals(4, #arms)
             local corners = {}
             for _, a in ipairs(arms) do

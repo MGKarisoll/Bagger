@@ -72,7 +72,7 @@ scrolling (data-model.md § Layout).
 ## Item button
 
 - Shows the standard icon, stack count, cooldown, quality border, lock desaturation and tooltip.
-- Has colour corner brackets (right-angle, 2 px thick, 11 px arms) on the top-right and bottom-left corners in the category colour; hidden for empty slots (FR-009, R8).
+- Has colour corner brackets (right-angle, 2 px thick, arm length = 3x thickness = 6 px) on the top-right and bottom-left corners in the category colour; hidden for empty slots (FR-009, R8).
 - An empty slot of a specialty bag is dimmed with a black overlay at 55% alpha over the slot
   background (FR-014, R13). The overlay is hidden as soon as the slot holds an item; items in
   specialty bags look like any other item.
