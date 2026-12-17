@@ -27,7 +27,7 @@ every class ID 0–15, unknown and nil inputs, the layout of a full 180-slot inv
 
 Link or copy the repo's `Bagger/` folder to `<WoW Forever>/Interface/AddOns/Bagger`, then `/reload`.
 
-## 3. Verify client API assumptions (research R1–R7, R9)
+## 3. Verify client API assumptions (research R1–R7, R9, R13)
 
 Run each line in game. Record the results in research.md and set `## Interface:` in the `.toc`.
 
@@ -43,13 +43,16 @@ Run each line in game. Record the results in research.md and set `## Interface:`
 /run local f=CreateFrame("Frame"); for _,e in ipairs({"GET_ITEM_INFO_RECEIVED","QUEST_ACCEPTED","QUEST_REMOVED"}) do print(e, pcall(f.RegisterEvent, f, e)) end
 /run print("C_Timer", C_Timer ~= nil and C_Timer.After ~= nil, "debugprofilestop", debugprofilestop ~= nil)
 /run for _,n in ipairs({"ToggleBackpack","ToggleBag","OpenBag","OpenBackpack","OpenAllBags","ToggleAllBags","CloseBackpack","CloseBag","CloseAllBags"}) do print(n, type(_G[n])) end
+/run print("BagFamily API", (C_Container and C_Container.GetContainerNumFreeSlots or GetContainerNumFreeSlots) ~= nil)
 /run for _,n in ipairs({"SetItemButtonTexture","SetItemButtonCount","SetItemButtonDesaturated","SetItemButtonQuality","CooldownFrame_Set","ContainerFrame_UpdateCooldown"}) do print(n, type(_G[n])) end
 ```
 
 Expected: `Template protected false` (see research R6 § Window in combat) and `GetItemInfo class/sub 15 0`
 (item 6948 is the Hearthstone, always cached). If `GetItemInfoInstant` is missing **and**
 `GetItemInfo` prints `nil nil`, classification cannot work on this build: stop and report before
-implementing US2.
+implementing US2. If `BagFamily API` prints `false`, specialty bags cannot be told apart on this
+build: every slot is treated as general-purpose (research R13); report it so row 24 can be marked
+N/A.
 
 After installing Bagger, `/bagger debug` prints the build, the interface number, the active Compat
 paths, any bag functions that could not be hooked and the last full refresh time. The other
@@ -63,11 +66,11 @@ checks above are only available as `/run` lines.
 | 2 | Bag key, open-all key, click each bag slot | One Bagger window; no default bag frames | US1-1, FR-002 |
 | 3 | Escape / bag key again | Window closes | US1-4 |
 | 4 | Fill every slot, open the window, run `/bagger debug` | Every item shown once; free = 0/N; window fits on screen; last refresh < 50 ms | SC-001, SC-002 |
-| 5 | Carry at least 3 different items of each category (18+ in total), e.g. a potion, food and a reagent; a sword, armour and arrows; linen cloth, an ore and a recipe; a spare bag, a key and the Hearthstone; three grey items; three quest items | Count the items in the right section with the right stripe: at least 95% correct and 100% carry some category colour. Note any misplaced item with its class/subclass | US2-1, SC-003 |
+| 5 | Carry at least 3 different items of each category (18+ in total), e.g. a potion, food and a bandage; a sword, armour and arrows; linen cloth, an ore and a recipe; a spare bag, a key, the Hearthstone and a spell reagent; three grey items; three quest items | Count the items in the right section with the right stripe: at least 95% correct and 100% carry some category colour. Note any misplaced item with its class/subclass | US2-1, SC-003 |
 | 6 | Carry a grey-quality weapon | In Junk, not Equipment | US2-2, FR-010 |
 | 7 | Carry a quest-starter item of a non-quest class | In Quest items | R4 |
 | 8 | Hover several items | Tooltip normal; icon, count and cooldown readable | US2-4 |
-| 9 | Click the `?` button | Legend lists six categories with colours | US2-5 |
+| 9 | Click the `?` button | Legend lists six categories with colours, then the dimmed specialty-slot row | US2-5, FR-012, FR-014 |
 | 10 | Empty one category | Its section disappears; loot one → it reappears | US2-7, US2-8 |
 | 11 | Enter combat, right-click a potion/food | Item used; no "action blocked" | US1-2, SC-007 |
 | 12 | Loot during combat | Icon, count and colour update; sections re-lay out when combat ends | FR-014a |
@@ -80,5 +83,8 @@ checks above are only available as `/run` lines.
 | 19 | Character with 0 money / large gold | Shows `0` copper / full value readable | US3-3, edge case |
 | 20 | Fresh login with an uncached item | Shown as Miscellaneous, recoloured when info arrives | FR-011 |
 | 21 | Disable all other addons, repeat 1–4 | Works standalone | Principle V |
+| 22 | With the window closed, open a vendor, then leave; repeat at a mailbox, the bank, the auction house and a trade | Bagger window opens each time with no default bag frame, and closes on leaving. If it stays open here, or closes in row 23, the game may be calling `OpenAllBags()` with no argument (contracts/ui-window.md § Hook behaviour): stop and report | US1-6, FR-002a |
+| 23 | Open the window with the bag key, then open a vendor and leave | Window stays open after leaving, as the default bags do | FR-002a |
+| 24 | Equip a specialty bag (quiver, ammo pouch, soul shard or profession bag) with some empty slots; then fill every general-purpose slot | Its empty slots are dimmed and come last in the Empty area; the footer count leaves them out and reads 0/N once the general-purpose slots are full; an item put into a dimmed slot looks normal | FR-005, FR-014 |
 
 Sorting is not part of this feature, so the constitution's "interrupted sort" check is N/A here.

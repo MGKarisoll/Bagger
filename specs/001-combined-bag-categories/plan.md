@@ -9,7 +9,8 @@
 Replace the default bag frames with one movable `BaggerFrame` that shows every slot of the backpack
 and the equipped bags. Items are grouped into six colour-coded category sections (Quest items,
 Equipment, Consumables, Crafting materials, Miscellaneous, Junk), followed by an Empty area, a
-free-slot counter and a money display.
+free-slot counter and a money display. Empty slots of specialty bags are dimmed, placed last
+and left out of the free-slot count (R13).
 
 Technical approach:
 - Bag opening is taken over with `hooksecurefunc` post-hooks; no Blizzard globals are overwritten.
@@ -60,7 +61,7 @@ files
 
 | Principle | Status | How the design complies |
 |---|---|---|
-| I. Client API Fidelity | ✅ Pass, with verification items | Every uncertain API goes through `Compat` with a feature check and fallback (R2–R4, R6, R7, R9). Uncertain calls are listed as **VERIFY IN-GAME** with `/run` checks in quickstart §3. The interface value TODO stays open until the user records it (R1). |
+| I. Client API Fidelity | ✅ Pass, with verification items | Every uncertain container, item-info, quest-info and bag-family API goes through `Compat` with a feature check and fallback (R2–R4, R13); the bag functions to hook, the button template, the events and the money frame are feature-checked where they are used (R5–R7, R9). Uncertain calls are listed as **VERIFY IN-GAME** with `/run` checks in quickstart §3. The interface value TODO stays open until the user records it (R1). |
 | II. Combat-Safe & Taint-Free | ✅ Pass | Only `hooksecurefunc` post-hooks, no global overwrites (R5). Buttons use the secure Blizzard item template and are pre-created at login (R6). `SetPoint`/`Show`/`Hide` on buttons only outside `InCombatLockdown()`, otherwise deferred to `PLAYER_REGEN_ENABLED` (R7, FR-014a). |
 | III. Non-Destructive Item Handling | ✅ Pass | No code path moves, sells or uses items. All actions come from the template's click handlers. No sorting in this feature. Locked items are not reclassified. |
 | IV. Lightweight Performance | ✅ Pass | Dirty-bag batching through `BAG_UPDATE_DELAYED`. Cosmetic events touch only affected buttons. Button and header pools are reused. No `OnUpdate` except a self-removing one-frame fallback (R7). |
@@ -78,7 +79,7 @@ only open items are the in-game verifications, which Principle I expects to be r
 ```text
 specs/001-combined-bag-categories/
 ├── plan.md              # This file
-├── research.md          # Phase 0: decisions R1–R12
+├── research.md          # Phase 0: decisions R1–R13
 ├── data-model.md        # Phase 1: entities, classification rules, state
 ├── quickstart.md        # Phase 1: lint/test commands, API checks, in-game checklist
 ├── contracts/
@@ -102,11 +103,11 @@ Bagger/                     # The shipped addon folder (copy/link into Interface
 │   ├── Classifier.lua      # Classify(facts) -> key, pending
 │   ├── Layout.lua          # Group + Compute positions
 │   └── DB.lua              # Migrate, CharKey
-├── Compat.lua              # C_Container / legacy shim, quest info, item instant info
+├── Compat.lua              # C_Container / legacy shim, quest info, item instant info, bag family
 ├── Inventory.lua           # Slot table, events, dirty batching, combat deferral
 ├── UI/
 │   ├── Frame.lua           # BaggerFrame, drag/save position, footer, hooks (R5)
-│   ├── ItemButtons.lua     # Button pool, bag holders, stripe, refresh
+│   ├── ItemButtons.lua     # Button pool, bag holders, stripe, specialty dimming, refresh
 │   ├── Sections.lua        # Header pool, section show/hide
 │   ├── Legend.lua
 │   └── Money.lua
@@ -147,6 +148,10 @@ No constitution violations. This section is intentionally empty.
    `QUEST_ACCEPTED`, `QUEST_REMOVED`, `C_Timer` and `debugprofilestop` exist (R4, R7).
 7. Confirm the item-button template is not protected, so the window can open and close in
    combat (R6 § Window in combat), and which item-button helper functions exist (R6).
+8. Confirm a bag-family API exists (`GetContainerNumFreeSlots`, R13), and that the game closes
+   only the bags it opened itself when a vendor, bank, mail, auction or trade window closes (R5,
+   FR-002a).
 
 Each item has a `/run` check in quickstart §3 or a row in §4 (the template's parent-ID convention
-and in-combat use are covered by rows 2 and 11).
+and in-combat use are covered by rows 2 and 11; the bag family by §3 and row 24; the game's own
+opening and closing by rows 22 and 23).

@@ -8,6 +8,16 @@
 
 **Input**: User description: "Add-on should display all bags in a big one and classify items by types: quest food, quest items, equipment, food and usable items such as flasks and potions, miscellaneous items, junk, crafting materials. Each item should be marked by color based on type. Add-on should show gold"
 
+## Clarifications
+
+### Session 2026-12-17
+
+- Q: Which category should arrows and bullets go into? → A: Equipment (the earlier default is confirmed).
+- Q: Which category should profession recipes (patterns, plans, formulas, skill books) go into? → A: Crafting materials (the earlier default is confirmed).
+- Q: How should the empty slots of specialty bags (quiver, ammo pouch, soul shard, herb or enchanting bag) be shown? → A: In the same "Empty" area, placed after the general-purpose empty slots and visibly marked; the free-slot count covers general-purpose slots only.
+- Q: When the game opens bags by itself (at a vendor, bank, mailbox, auction house or trade), should the combined window open by itself too, and close again when you leave? → A: Yes — it opens wherever the default bags would open by themselves and closes when the game would close them.
+- Q: Are the remaining default placements right: spell reagents (class 5 Reagent) under Consumables, and spare bags, quivers and keys under Miscellaneous? → A: Spell reagents move to Miscellaneous; spare bags, quivers and keys stay in Miscellaneous.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - One combined bag window (Priority: P1)
@@ -36,6 +46,10 @@ item appears once in a single window, and that using/moving items works in and o
    **Then** the window closes.
 5. **Given** the player swaps an equipped bag for one of a different size, **When** the window is
    next shown, **Then** the number of slots matches the new total capacity.
+6. **Given** the combined window is closed, **When** the player opens a vendor (or any other
+   window at which the default bags open by themselves), **Then** the combined window opens and no
+   default bag frame opens; **When** the player then leaves the vendor, **Then** the combined
+   window closes if the default bags would have closed.
 
 ---
 
@@ -52,9 +66,9 @@ Categories:
 | Quest items | Class 12 Quest; plus any item the game flags as a quest item or quest starter, whatever its class |
 | Junk | Any item of Poor (grey) quality, whatever its class |
 | Equipment | Class 2 Weapon (all subclasses, incl. Warglaives, Exotic, Spears, Fishing Pole); Class 4 Armor (all subclasses, incl. Miscellaneous jewellery/trinkets, Cosmetic, Shields, Librams, Idols, Totems); Class 6 Projectile (Arrows, Bullets) |
-| Consumables | Class 0 Consumable (Explosives, Potions, Elixirs, Flasks, Scrolls, Food & Drink, Permanent and Temporary enhancements, Bandages, Remedies, Devices, Other); Class 5 Reagent (spell reagents) |
+| Consumables | Class 0 Consumable (Explosives, Potions, Elixirs, Flasks, Scrolls, Food & Drink, Permanent and Temporary enhancements, Bandages, Remedies, Devices, Other) |
 | Crafting materials | Class 7 Trade Goods (Parts, Cloth, Leather, Metal & Stone, Cooking, Herb, Elemental, Enchanting, Other); Class 9 Recipe (all professions and Books) |
-| Miscellaneous | Class 1 Container (all bag types); Class 11 Quiver (Quiver, Ammo Pouch); Class 13 Key (Key, Lockpick); Class 15 Miscellaneous (Junk subclass when not grey, Reagent, Pet, Holiday, Other, Mount); obsolete classes (3, 8, 10, 14); any class or subclass not listed here |
+| Miscellaneous | Class 1 Container (all bag types); Class 5 Reagent (spell reagents); Class 11 Quiver (Quiver, Ammo Pouch); Class 13 Key (Key, Lockpick); Class 15 Miscellaneous (Junk subclass when not grey, Reagent, Pet, Holiday, Other, Mount); obsolete classes (3, 8, 10, 14); any class or subclass not listed here |
 
 **Why this priority**: The classification and colouring is the add-on's distinguishing value, but it
 depends on the combined window from Story 1 to be shown.
@@ -113,11 +127,16 @@ and confirm the displayed amount changes to match the default UI.
 
 - Bags opened at login or `/reload` before item information is loaded: items show as Miscellaneous
   until information arrives, then recolour without the player reopening the window.
-- Empty slots: shown together in their own "Empty" area after the category sections (not colour-
-  marked), so the player can still drag items into a free slot.
+- Empty slots: shown together in their own "Empty" area after the category sections (not
+  category-coloured), so the player can still drag items into a free slot. Empty slots of
+  general-purpose bags come first; empty slots of specialty bags follow and carry a visible mark
+  showing they accept only certain items.
 - Inventory completely full: all slots visible with no overflow off-screen; free-slot count shows 0.
+- General-purpose bags full while a specialty bag still has room: free-slot count shows 0 and the
+  remaining empty slots are all marked as specialty slots.
 - Specialty bags (quiver, ammo pouch, soul shard bag, herb/enchanting bags): their slots are
-  included in the combined window; their contents are classified like any other item.
+  included in the combined window; their contents are classified like any other item. Their
+  empty slots are marked and excluded from the free-slot count (FR-005, FR-014).
 - Entering combat while the window is open, or opening it during combat: the window stays usable
   and items remain clickable. If bag contents change during combat and the game forbids
   rearranging item buttons, sections are re-laid out as soon as combat ends; until then every
@@ -144,12 +163,17 @@ and confirm the displayed amount changes to match the default UI.
 - **FR-002**: Opening bags by any standard means (bag key, open-all-bags key, clicking the backpack
   or a bag slot) MUST open the combined window instead of the default bag frames; closing by the
   same key or Escape MUST close it.
+- **FR-002a**: Wherever the game opens the default bags by itself (vendor, bank, mailbox, auction
+  house, trade), the combined window MUST open instead; wherever the game then closes the default
+  bags by itself (e.g. on leaving the vendor), the combined window MUST close.
 - **FR-003**: Every interaction available on an item in the default bags (use, equip, split stack,
   drag/drop, shift-click link, sell to vendor, place in mail/trade/bank) MUST work identically from
   the combined window, including using items while in combat.
 - **FR-004**: The window MUST update automatically when bag contents, bag sizes or item lock state
   change, without the player reopening it.
-- **FR-005**: The window MUST show the number of free slots remaining.
+- **FR-005**: The window MUST show the number of free slots remaining, counting only slots of
+  general-purpose bags (the backpack and bags that accept any item); empty slots of specialty
+  bags MUST NOT be counted.
 - **FR-006**: The add-on MUST NOT move, sell, delete, equip or otherwise act on any item except in
   direct response to the player's own click.
 - **FR-007**: The player MUST be able to move the window; its position MUST be remembered across
@@ -177,7 +201,9 @@ and confirm the displayed amount changes to match the default UI.
 - **FR-014**: Items MUST be shown in separate sections, one per category, each labelled with the
   category name in its colour, in the order Quest items, Equipment, Consumables, Crafting
   materials, Miscellaneous, Junk; sections with no items MUST be hidden; empty bag slots MUST be
-  shown in a final "Empty" area.
+  shown in a final "Empty" area, general-purpose slots first, followed by specialty-bag slots
+  (quiver, ammo pouch, soul shard bag, profession bags), which MUST be visibly marked as
+  accepting only certain items.
 - **FR-014a**: When contents change, items MUST move to their correct section automatically; if the
   game forbids rearranging during combat, the re-layout MUST happen as soon as combat ends, and no
   item may become unusable or hidden in the meantime. The one exception is slots added by a bag
@@ -192,7 +218,8 @@ and confirm the displayed amount changes to match the default UI.
 ### Key Entities
 
 - **Bag slot**: A position in the backpack or an equipped bag; empty or holding one item stack.
-  Attributes: container, slot index, item (if any), locked state.
+  Attributes: container, slot index, item (if any), locked state, whether the container is
+  general-purpose or specialty.
 - **Item category**: One of the six named categories. Attributes: name, colour, precedence rank,
   display order.
 - **Category section**: The labelled area of the window holding all items of one category; hidden
@@ -240,9 +267,11 @@ and confirm the displayed amount changes to match the default UI.
   Devices, Permanent/Temporary enhancements; Container gained Mining, Leatherworking, Tackle Box,
   Cooking, Reagent and Accessory bags; Weapon gained Warglaives, Exotic and Spears; Armor gained
   Cosmetic; Trade Goods uses the modern subclasses (Cloth, Leather, Metal & Stone, …).
-- Placement choices made by default (can be revisited in `/speckit-clarify`): Recipes count as
-  Crafting materials; Arrows/Bullets count as Equipment (they occupy the ammo slot); spell
-  Reagents (class 5) count as Consumables; spare bags, quivers and keys count as Miscellaneous.
+- Arrows/Bullets count as Equipment because they occupy the ammo slot (confirmed with the user).
+- Recipes count as Crafting materials, so everything profession-related is in one section
+  (confirmed with the user).
+- Spell Reagents (class 5) count as Miscellaneous, keeping Consumables for items the player
+  uses directly; spare bags, quivers and keys count as Miscellaneous (confirmed with the user).
 - Classification relies only on information the WoW Forever client exposes about an item (quality,
   class/subclass IDs, quest flags); items the client describes ambiguously fall to
   Miscellaneous.

@@ -57,7 +57,7 @@ before the related task is marked done.
 - **Alternatives considered**: Scanning tooltips for "Quest Item" text was rejected because it is
   locale-dependent and slow.
 
-## R5. Taking over from the default bag frames (FR-002)
+## R5. Taking over from the default bag frames (FR-002, FR-002a)
 
 - **Decision**: Use `hooksecurefunc` (post-hooks) on `ToggleBackpack`, `ToggleBag`, `OpenBag`,
   `OpenBackpack`, `OpenAllBags`, `ToggleAllBags` (if it exists), `CloseBackpack`, `CloseBag` and
@@ -65,10 +65,17 @@ before the related task is marked done.
   `ContainerFrameN` that the original call opened. Escape closes the window through
   `tinsert(UISpecialFrames, "BaggerFrame")`. Only carried-inventory bags (0 to `NUM_BAG_SLOTS`) are
   intercepted; bank bags are left alone (out of scope). **VERIFY IN-GAME** (which functions exist,
-  and the toggle behaviour in quickstart §4 rows 2, 3 and 14)
+  and the toggle behaviour in quickstart §4 rows 2, 3, 14, 22 and 23)
 - **Hook behaviour**: Toggle functions toggle, open functions show and close functions hide. Nested
   calls are coalesced per `GetTime()` tick so the outermost call decides; the exact rules are in
   contracts/ui-window.md § Hook behaviour.
+- **Opening and closing by the game (FR-002a)**: The vendor, bank, mailbox, auction house and
+  trade windows open and close the default bags through the same hooked functions, so no
+  window-specific events (`MERCHANT_SHOW` and the like) are needed. The default bags close on
+  leaving such a window only if the game opened them; bags the player had already opened stay
+  open. Bagger reproduces this with an `openedByGame` flag (contracts/ui-window.md § Hook
+  behaviour). **VERIFY IN-GAME** (quickstart §4 rows 22 and 23; if the default bags on this client
+  behave differently, compare with Bagger disabled and record the result here)
 - **Rationale**: Principle II forbids overwriting Blizzard globals. Post-hooks keep the secure call
   chain intact, and default container frames are not protected, so closing them is allowed in
   combat.
@@ -185,3 +192,26 @@ before the related task is marked done.
 - **Decision**: No third-party libraries (no Ace3, no LibStub).
 - **Rationale**: Everything needed (events, frames, money, saved variables) is native, and
   Principle V requires a justification that does not exist here.
+
+## R13. Specialty bags: empty slots and the free-slot count (FR-005, FR-014)
+
+- **Decision**: A bag is a specialty bag when its bag family is not 0. `Compat.GetBagFamily(bag)`
+  returns the second value of `C_Container.GetContainerNumFreeSlots(bag)` when it exists,
+  otherwise of the legacy global `GetContainerNumFreeSlots(bag)`. The backpack is always 0. If
+  neither function exists, every bag is treated as general-purpose: nothing is dimmed and the
+  count covers every slot, which is the behaviour before this decision. A nil family from an
+  existing function is treated as 0 too. **VERIFY IN-GAME**
+  (quickstart §3)
+- **Marking**: An empty slot of a specialty bag is dimmed with a black overlay at 55% alpha. The
+  overlay is a plain texture on the button, so it can change during combat like the category
+  stripe. The legend has one row explaining it. Dimming uses no hue, so it cannot be confused
+  with a category or quality colour (FR-013).
+- **Ordering and count**: In the Empty area, general-purpose empty slots come first and
+  specialty empty slots follow (pure, in `Layout.Group`). `Inventory:FreeAndTotal()` counts
+  general-purpose slots only.
+- **Rationale**: A specialty slot rejects most items, so showing it as an ordinary free slot
+  makes drags fail and overstates free space (spec Clarifications, 2026-12-17). The bag family
+  is numeric, so it is locale-independent like the class IDs.
+- **Alternatives considered**: A separate labelled area per bag type was rejected by the user in
+  favour of one Empty area. Reading the family from the bag item with `GetItemFamily` was
+  rejected as a second fallback path with no known client that needs it (Principle V).

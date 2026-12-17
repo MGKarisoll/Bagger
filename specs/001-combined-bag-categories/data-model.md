@@ -20,14 +20,14 @@ The class table maps classID to a category key, for classes that map as a whole:
 
 | classID | Category |
 |---|---|
-| 0 Consumable, 5 Reagent | CONSUMABLE |
+| 0 Consumable | CONSUMABLE |
 | 2 Weapon, 4 Armor, 6 Projectile | EQUIPMENT |
 | 7 Trade Goods, 9 Recipe | CRAFTING |
 | 12 Quest | QUEST |
-| 1, 3, 8, 10, 11, 13, 14, 15, and any unlisted class | MISC |
+| 1, 3, 5 Reagent, 8, 10, 11, 13, 14, 15, and any unlisted class | MISC |
 
 No subclass overrides are needed for this feature: every listed subclass follows its class. The
-table still accepts `[classID] = { default = KEY, [subclassID] = KEY }`, so the defaults in the
+table still accepts `[classID] = { default = KEY, [subclassID] = KEY }`, so the placements in the
 spec's Assumptions can change without code edits.
 
 **Validation**: the six keys are unique; precedence and order are each a permutation of 1–6;
@@ -72,6 +72,7 @@ The function is deterministic and never raises, whatever the input (nil fields i
 |---|---|---|
 | `bag` | integer 0..NUM_BAG_SLOTS | carried bags only |
 | `slot` | integer ≥ 1 | |
+| `specialty` | boolean | true when the slot's bag accepts only certain items (`ns.Compat.GetBagFamily(bag) ~= 0`); always false for the backpack; re-read on every `ScanBag` (research R13) |
 | `facts` | ItemFacts or nil | nil = empty slot |
 | `category` | key or nil | nil when empty |
 | `pending` | boolean | waiting for `GET_ITEM_INFO_RECEIVED` |
@@ -98,8 +99,8 @@ the slot is re-classified, and a re-layout is requested if the category changed.
 |---|---|---|
 | `key` | category key or `"EMPTY"` | `EMPTY` is always last |
 | `header` | FontString | text = localized name, coloured with the category colour; EMPTY header is uncoloured |
-| `slots` | array of BagSlot | bag order kept (bag asc, slot asc) |
-| `visible` | boolean | false when `#slots == 0` (FR-014); this applies to `EMPTY` too, so with no free slots the Empty area and its header are hidden |
+| `slots` | array of BagSlot | bag order kept (bag asc, slot asc). In `EMPTY`, slots with `specialty == false` come first and `specialty == true` slots follow, each group in bag order (FR-014) |
+| `visible` | boolean | false when `#slots == 0` (FR-014); this applies to `EMPTY` too, so with no empty slots of either kind (general-purpose or specialty) the Empty area and its header are hidden |
 
 ## Layout (pure, `Logic/Layout.lua`)
 
@@ -129,6 +130,11 @@ defaults to `ColumnsFor(total slots)`, the rest to `ns.Layout.DEFAULTS` (contrac
   applies it with `BaggerFrame:SetScale()` out of combat. The saved window position is read
   with `GetPoint()` and restored with `SetPoint()` after the scale is set, so both use the
   frame's own scaled units.
+
+## Free-slot count (runtime, `Inventory:FreeAndTotal`)
+
+`free` is the number of empty BagSlots with `specialty == false`; `total` is the number of all
+BagSlots with `specialty == false`. Specialty-bag slots are in neither number (FR-005).
 
 ## WindowSettings (persisted)
 
