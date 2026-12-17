@@ -342,7 +342,7 @@ evidence: 1.60.1, build 71427, interface 16001, ruRU.
 |---|---|---|---|
 | R1 | Build and `## Interface:` | VERIFIED | `print(GetBuildInfo())` -> `1.60.1 71427 Dec 10 2026 16001` (2026-12-17); `Bagger.toc` carries 16001. |
 | R2 | `C_Container` path active | VERIFIED | `C_Container ~= nil` true (T015a); `/bagger debug`: `HasContainerAPI=true` (T026). |
-| R2-cooldown | `C_Container.GetContainerItemCooldown` exists (feeds `Compat.GetCooldown`) | OPEN | Not printed by the T015a gate; the legacy-global fallback exists in `Compat.lua`. Close: quickstart §3 line `GetContainerItemCooldown`, or row 8 (cooldown shown on a hovered item). |
+| R2-cooldown | `C_Container.GetContainerItemCooldown` exists (feeds `Compat.GetCooldown`) | VERIFIED | `print("cooldown API", type(C_Container.GetContainerItemCooldown), type(GetContainerItemCooldown))` -> `cooldown API function nil` (2026-12-17 20:57:48): the `C_Container` function exists, the legacy global is nil, so the `C_Container` path is the active one. A cooldown shown on a hovered item (row 8) is a separate check and stays NOT TESTED. |
 | R3 | `GetItemInfoInstant`, class/subclass source | VERIFIED | `GetItemInfoInstant` missing; `GetItemInfo(6948)` -> class 15, subclass 0 (T015a). `/bagger debug`: `HasInstantInfo=false`. The fallback is the active path; US2 is not blocked. |
 | R3-classes | Items of every category land in the right group | OPEN | Grouping and bracket colours seen in screenshots (T036) but no per-item class check. Close: quickstart row 5 (full) and rows 6, 7. |
 | R4 | Quest-info API | VERIFIED | `GetContainerItemQuestInfo` resolves, true (T015a); `/bagger debug`: `HasQuestInfo=true`. |
@@ -360,8 +360,8 @@ evidence: 1.60.1, build 71427, interface 16001, ruRU.
 | R7-timing | Last full refresh under 50 ms | OPEN | `/bagger debug` last refresh was `n/a`, and later runs were not reported. Close: quickstart rows 4 and 29 (full inventory, then `/bagger debug`). |
 | R8 | Brackets (a decision, not a VERIFY item) | VERIFIED | Brackets visible in screenshots (T036, T060). |
 | R9-template | `SmallMoneyFrameTemplate` frame can be created; `MoneyFrame_Update` exists | VERIFIED | Both true (T015a). |
-| R9-setType | `MoneyFrame_SetType` exists | OPEN | Never checked; the call is guarded in `UI/Money.lua` (`type(...) == "function"` and `pcall`). Close: the `MoneyFrame_SetType` line in quickstart §3. |
-| R9-render | The frame renders at the footer, coin icons, `0c`, six-figure width (320) | OPEN | No evidence (T039). Close: quickstart rows 14 and 19, plus the `BaggerMoneyFrame` line in §3. |
+| R9-setType | `MoneyFrame_SetType` exists | VERIFIED | `print(type(MoneyFrame_SetType), type(MoneyFrame_Update), BaggerMoneyFrame ~= nil, BaggerMoneyFrame and BaggerMoneyFrame:IsShown())` -> `function function true true` (2026-12-17 20:58:18). The call in `UI/Money.lua` stays guarded. |
+| R9-render | The frame renders at the footer, coin icons, `0c`, six-figure width (320) | PARTIAL | One screenshot (2026-12-17): `BaggerMoneyFrame` exists and is shown (R9-setType line); at the right end of the footer it shows `32` gold, `21` silver, `59` copper with coin icons, readable, not overlapping the `26/76` text at width 320. Still OPEN: update on `PLAYER_MONEY` after a vendor transaction (row 14), `0c` for zero money, six-figure gold width (row 19). |
 | R13-api | Bag-family API exists | VERIFIED | `C_Container.GetContainerNumFreeSlots or ...` resolves (T015a); `/bagger debug`: `HasBagFamily=true`; on the keyring it returns family 0 (R14). |
 | R13-specialty | A real specialty bag is dimmed and left out of the footer count | OPEN | Only the keyring case was seen (3 dimmed empty slots, footer 25/76, T060). A quiver, ammo pouch, soul-shard or profession bag has not been run. Close: quickstart row 24. |
 | R14-facts | Keyring bag `-1`, `KEYRING_CONTAINER`, `GetKeyRingSize` | VERIFIED | `keyring 32 0 -1 nil`, `fn nil table function function function`, `free 27 family 0`, `size 8 32` (2026-12-17). `ContainerFrame2` is the keyring window (earlier diagnostic, 18:30). `NUM_BAG_SLOTS` 4, `NUM_REAGENTBAG_SLOTS` 1, bag 5 holds 8 slots. |
@@ -369,17 +369,18 @@ evidence: 1.60.1, build 71427, interface 16001, ruRU.
 | R14-event | `BAG_UPDATE` fires with bag `-1` on a key change and on growth | OPEN | No evidence. Close: the `BAG_UPDATE` listener line in quickstart §3, then add and remove a key. |
 | R14-setid | `SetID(-1)` works on an item-button holder | OPEN | Keys display, but use was not tried. Close: quickstart row 36. |
 
-**Summary**: 14 VERIFIED (R1, R2, R3, R4, R5-existence, R6-template, R6-protection, R6-children,
-R7-events, R7-helpers, R8, R9-template, R13-api, R14-facts), 0 FAILED, 14 OPEN (R2-cooldown,
-R3-classes, R4-behaviour, R5-takeover, R5-game-open, R6-click, R6-combat, R7-timing, R9-setType,
-R9-render, R13-specialty, R14-window, R14-event, R14-setid). T041 stays unticked in `tasks.md` until
-the OPEN rows are closed.
+**Summary** (updated 2026-12-17 after the first anywhere-row results, see that section): 16 VERIFIED
+(R1, R2, R2-cooldown, R3, R4, R5-existence, R6-template, R6-protection, R6-children, R7-events,
+R7-helpers, R8, R9-template, R9-setType, R13-api, R14-facts), 0 FAILED, 1 PARTIAL (R9-render), 11 OPEN
+(R3-classes, R4-behaviour, R5-takeover, R5-game-open, R6-click, R6-combat, R7-timing, R13-specialty,
+R14-window, R14-event, R14-setid); 28 rows in all (the first audit counted 14 VERIFIED, 0 FAILED,
+14 OPEN). T041 stays unticked in `tasks.md` until the PARTIAL and OPEN rows are closed.
 
 **In-game rows that close the OPEN items**: 2, 3 (R5-takeover); 22, 23 (R5-game-open); 11, 15, 16, 36
 (R6-click, R14-setid); 11, 12, 13 (R6-combat); 4, 29 (R7-timing); 5, 6, 7 (R3-classes,
-R4-behaviour); 8 (R2-cooldown); 14, 19 (R9-render); 24 (R13-specialty); 35 (R14-window); plus the §3
-lines for `GetContainerItemCooldown`, `MoneyFrame_SetType`/`BaggerMoneyFrame`, and the `BAG_UPDATE`
-listener (R14-event).
+R4-behaviour); 14, 19 (R9-render, rest); 24 (R13-specialty); 35 (R14-window); plus the §3
+line for the `BAG_UPDATE` listener (R14-event). The `GetContainerItemCooldown` and
+`MoneyFrame_SetType`/`BaggerMoneyFrame` lines were run on 2026-12-17.
 
 **Text corrected by this audit**: R2's verified note claimed the cooldown function resolved (it was
 not checked); R3's decision text now says the fallback is the active path; R7's note now says the
@@ -567,16 +568,17 @@ open ("In progress") until the user has run rows 14 and 19.
 
 | Row | Scenario | Status | Evidence / what is missing |
 |---|---|---|---|
-| 14 | Vendor: right-click to sell; buy something | NOT TESTED | No in-game evidence yet. Money update after a sale/purchase and the match with the default UI are unconfirmed. |
-| 19 | Character with 0 money / large gold | NOT TESTED | No in-game evidence yet. `0c` for zero money and readability of six-figure gold (width 320) are unconfirmed. |
+| 14 | Vendor: right-click to sell; buy something | PARTIAL | 2026-12-17 (see "Anywhere rows, first results"): the money display renders at the footer's right end (`32` gold, `21` silver, `59` copper, coin icons). Not tested: the update after a sale or purchase and the match with the default UI. |
+| 19 | Character with 0 money / large gold | PARTIAL | 2026-12-17: the display is readable at width 320 and does not overlap `26/76`, but 32 gold is not a large-gold case. Not tested: `0c` for zero money and six-figure gold. |
+
+**Seen 2026-12-17** (first anywhere results): `BaggerMoneyFrame` renders at the bottom right of the
+footer with coin icons (32g 21s 59c, readable, no overlap with `26/76`); `MoneyFrame_SetType` and
+`MoneyFrame_Update` are functions.
 
 **Still VERIFY IN-GAME (R9)**, open:
-- The `SmallMoneyFrameTemplate` frame `BaggerMoneyFrame` renders at the bottom right of the footer.
-- `MoneyFrame_SetType(frame, "PLAYER")` works (never checked; the call is guarded).
 - Money updates at a vendor (sell and buy) and matches the default UI.
 - Zero money shows `0c`.
-- Six-figure gold stays readable next to the free-slot text and does not overlap (width 320 is an estimate).
-- Coin icons are visible.
+- Six-figure gold stays readable next to the free-slot text and does not overlap (width 320 is an estimate; only 32 gold was seen).
 
 **Optional one-line diagnostics** (one command per line, each under 255 characters), for quickstart
 §3 if useful:
@@ -586,7 +588,7 @@ open ("In progress") until the user has run rows 14 and 19.
 /run print(GetMoney())
 ```
 
-**Still to run in game**: rows 14 and 19, plus the open VERIFY IN-GAME items above.
+**Still to run in game**: the vendor update (row 14), zero money and a six-figure-gold character (row 19).
 
 ## In-game result 2026-12-17: carried-bag range includes the reagent bag slot
 
@@ -689,13 +691,14 @@ open ("In progress") until the user has run the rows listed at the end.
 
 ### Quickstart §4 rows (rows 1-37; no later rows exist)
 
-Status values are copied from the earlier sections. PASS: 0. PARTIAL: 7 (rows 1, 2, 4, 5, 30, 33,
-34). NOT TESTED: 30 (the rest). No row has a recorded in-game PASS.
+Status values are copied from the earlier sections. PASS: 0. PARTIAL: 10 (rows 1, 2, 4, 5, 14, 19, 25,
+30, 33, 34). NOT TESTED: 27 (the rest). No row has a recorded in-game PASS. Rows 2, 14, 19 and 25
+were updated on 2026-12-17 from the first anywhere results (the rest carry over unchanged).
 
 | Row | Scenario | Status | Evidence |
 |---|---|---|---|
 | 1 | Login, `/reload`: no Lua errors, window closed | PARTIAL | T026: loads after the fixes, no further Lua errors reported |
-| 2 | Bag key, open-all key, bag slots: one Bagger window | PARTIAL | T026: opened via `/bagger` only; bag key, open-all key, bag-slot clicks not reported |
+| 2 | Bag key, open-all key, bag slots: one Bagger window | PARTIAL | T026: opened via `/bagger` only; 2026-12-17 screenshot: no default bag frame next to the window; the key presses and slot clicks were not reported |
 | 3 | Escape / bag key closes the window | NOT TESTED | T026 |
 | 4 | Fill every slot, `/bagger debug`: fits, free 0/N, refresh < 50 ms | PARTIAL | T026: 42 items + 26 empty shown, footer 26/68, fits on screen; not full; no refresh time (T042: NOT MEASURED) |
 | 5 | 3+ items of each category, right group and bracket colour, 95% | PARTIAL | T036: grouping and bracket colours visible in screenshots; items not counted, class/subclass unchecked (T060 re-run: NOT TESTED) |
@@ -707,18 +710,18 @@ Status values are copied from the earlier sections. PASS: 0. PARTIAL: 7 (rows 1,
 | 11 | Right-click potion/food in combat | NOT TESTED | T026 |
 | 12 | Loot during combat | NOT TESTED | T036 |
 | 13 | Open bags in combat | NOT TESTED | T026 (combat `/reload` pool gap noted there) |
-| 14 | Vendor: sell, buy; money matches default UI | NOT TESTED | T039: no in-game evidence |
+| 14 | Vendor: sell, buy; money matches default UI | PARTIAL | 2026-12-17: money display renders (32g 21s 59c); vendor update not tested |
 | 15 | Mail attach, trade, bank drag | NOT TESTED | T026 |
 | 16 | Shift-click link; split stack | NOT TESTED | T026 |
 | 17 | Swap a bag (out of combat) | NOT TESTED | T026 |
 | 18 | Move window, `/reload`, other character | NOT TESTED | T026 |
-| 19 | 0 money / large gold | NOT TESTED | T039: no in-game evidence; width 320 is an estimate |
+| 19 | 0 money / large gold | PARTIAL | 2026-12-17: readable at width 320, no overlap, but not a large-gold case; `0c` not tested |
 | 20 | Fresh login with an uncached item | NOT TESTED | T036 |
 | 21 | All other addons disabled, repeat 1-4 (SC-005) | NOT TESTED | T026; no run with other addons off |
 | 22 | Game opens/closes bags at vendor, mail, bank, AH, trade | NOT TESTED | T026, T041 audit (R5-game-open OPEN) |
 | 23 | Bag key, then vendor and leave: window stays open | NOT TESTED | T026 |
 | 24 | Specialty bag: dimmed empties, footer excludes them | NOT TESTED | T026, T060 re-run: only the keyring case seen (row 34) |
-| 25 | Fresh character: no names, continuous grid, `G` button | NOT TESTED | T060 re-run |
+| 25 | Fresh character: no names, continuous grid, `G` button | PARTIAL | 2026-12-17 screenshot: no category names, no "Пусто" text, one continuous 9-column grid, a `Г` button left of `?`; the not-highlighted state is not provable from the screenshot |
 | 26 | `G` button: groups on rows, highlight, tooltip | NOT TESTED | T060 re-run (a group-toggle-on screenshot exists in T036, but the button click and tooltip were not reported) |
 | 27 | Separate groups kept after `/reload`, per character | NOT TESTED | no evidence in any section |
 | 28 | `G` button in combat | NOT TESTED | no evidence in any section |
@@ -738,17 +741,17 @@ Run the rows in this order (grouped to limit travel); each expected result is th
 quickstart §4. Report anything that differs, with the exact message. Rows 1, 2, 4, 5, 30, 33 and 34
 are PARTIAL and need the full version.
 
-1. **Anywhere, no setup** (also run the §3 lines for `GetContainerItemCooldown`, `MoneyFrame_SetType`/`BaggerMoneyFrame` and the `BAG_UPDATE` listener from the T041 audit):
+1. **Anywhere, no setup** (also run the §3 `BAG_UPDATE` listener line from the T041 audit; the `GetContainerItemCooldown` and `MoneyFrame_SetType`/`BaggerMoneyFrame` lines were run 2026-12-17):
    - Row 1: `/reload`: no Lua errors, window closed.
-   - Row 2: bag key, open-all key, click each bag slot: one Bagger window, no default bag frame.
+   - Row 2: bag key, open-all key, click each bag slot: one Bagger window, no default bag frame (the screenshot already shows no default frame; the key presses and clicks remain).
    - Row 3: Escape or bag key again: the window closes.
    - Rows 5-6-7: carry 3+ items per category (and a grey weapon, a quest-starter item): right group and bracket colour, at least 95% correct; the grey weapon is in Junk; the quest-starter is in Quest items.
    - Row 8: hover items: normal tooltip; icon, count and cooldown readable.
    - Row 9: click `?`: six categories with colours, then the dimmed specialty-slot row.
    - Row 10: empty one category, then loot one: the group takes no room, then reappears in order.
-   - Rows 17, 18, 19, 20: swap a bag (slot count matches); move the window, `/reload`, log on another character (position kept per character); 0 money and large gold (`0` copper, full value readable); fresh login with an uncached item (Miscellaneous, recoloured when info arrives).
-   - Rows 25-26-27: fresh character or `BaggerDB = nil` + `/reload`: no names, one continuous grid, `G`/`Г` button not highlighted; click `G`: groups start new rows, highlighted, tooltip "on", click again "off"; `/reload` and another character: choice kept per character.
-2. **At a vendor**: row 14: right-click sells, a purchase works, money updates to match the default UI.
+   - Rows 17, 18, 20: swap a bag (slot count matches); move the window, `/reload`, log on another character (position kept per character); fresh login with an uncached item (Miscellaneous, recoloured when info arrives). Row 19: 0 money (`0` copper) and a six-figure-gold character (the 32-gold display was readable).
+   - Rows 25-26-27: row 25 is PARTIAL (names absent, grid continuous, button present); still to see: `G`/`Г` button not highlighted on a fresh state (`BaggerDB = nil` + `/reload`); rows 26-27: click `G`: groups start new rows, highlighted, tooltip "on", click again "off"; `/reload` and another character: choice kept per character.
+2. **At a vendor**: row 14: right-click sells, a purchase works, money updates to match the default UI (the display itself renders).
 3. **At a mailbox, bank, auction house and trade**: row 15: attach, trade and bank drag work like the default bags. Row 16 (any place): shift-click inserts a link; split dialog works. Rows 22 and 23: with the window closed, open each of vendor, mail, bank, AH and trade, then leave: Bagger opens with no default bag frame and closes on leaving; opened with the bag key first, it stays open after leaving. If row 22 fails, stop and report (bare `OpenAllBags()` question).
 4. **In combat**: rows 11, 12, 13, 28: right-click a potion/food (used, no "action blocked"); loot (icon, count, colour update; re-layout after combat); open the bags (window opens, items usable); click `G` (highlight changes at once, no "action blocked", layout changes after combat). Also a `/reload` in combat if possible (pool gap noted in T026).
 5. **With a specialty bag**: row 24: empty slots dimmed and last in the Empty area, footer excludes them and reads 0/N once the general slots are full, an item put into a dimmed slot looks normal.
@@ -756,3 +759,24 @@ are PARTIAL and need the full version.
 7. **With the Hearthstone**: rows 30, 31, 32: first slot in the flat layout, then Quest follows without a break, not repeated in Miscellaneous, Miscellaneous bracket colour; with separate groups on it sits alone at the start of the first row; moved to another bag or the last slot and `/reload`, it is still first and nothing else reorders.
 8. **Full inventory plus `/bagger debug`**: rows 4 and 29 (and T042): fill every general-purpose slot, open the window with the button off and on: every item shown once, free 0/N, the window fits at the default scale; `/bagger debug` last refresh under 50 ms (read it after several refreshes, report the worst of three).
 9. **Other addons disabled**: row 21 (SC-005): disable every other addon, then repeat rows 1-4: Bagger works standalone, no Lua errors.
+
+## Anywhere rows, first results, 2026-12-17
+
+First "anywhere" checks, run by the user after updating the addon from main. Client 1.60.1, build
+71427, ruRU. The user reported evidence only, with no pass/fail in words, so nothing here is a PASS
+and no task changes state (T026, T036, T039, T041, T042, T045, T060 stay open).
+
+**Evidence (verbatim)**
+1. `/run print("cooldown API", type(C_Container.GetContainerItemCooldown), type(GetContainerItemCooldown))` at 20:57:48 -> `cooldown API function nil`. The table-returning `C_Container.GetContainerItemCooldown` exists; the legacy global is nil, so the `C_Container` path is the active one for `ns.Compat.GetCooldown`.
+2. `/run print(type(MoneyFrame_SetType), type(MoneyFrame_Update), BaggerMoneyFrame ~= nil, BaggerMoneyFrame and BaggerMoneyFrame:IsShown())` at 20:58:18 -> `function function true true`. Both MoneyFrame functions exist; the Bagger money frame exists and is shown.
+3. One screenshot of the Bagger window: footer `26/76`; a 9-column grid; the title bar shows the `Г` button, the `?` button and the close button; items grouped in category order with colour corner brackets; keys near the end; empty slots last with the default empty-slot art, the template's blue frame art visible on every slot including empty ones; no category names and no "Пусто" text; no default bag frame visible next to the window; the footer shows a money display (`32` gold, `21` silver, `59` copper, coin icons) at the right end, readable, not overlapping the `26/76` text.
+
+**What this closes**
+- T041 audit: R2-cooldown -> VERIFIED (1); R9-setType -> VERIFIED (2); R9-render -> PARTIAL (3 shows the display renders). Totals now 16 VERIFIED, 0 FAILED, 1 PARTIAL, 11 OPEN.
+- T039 rows 14 and 19 -> PARTIAL; T045 rows 2, 14, 19, 25 -> PARTIAL (counts: PARTIAL 10, NOT TESTED 27, PASS 0).
+
+**Interpretation limits**
+- The screenshot does not prove the `Г` button is not highlighted, so row 25 stays PARTIAL.
+- No default bag frame is visible, but the bag key, open-all key and bag-slot clicks were not reported: row 2 stays PARTIAL.
+- 32 gold is not a "large gold" case; the update on `PLAYER_MONEY` after a vendor transaction and `0c` for zero money are untested (rows 14, 19 stay PARTIAL, R9-render keeps OPEN parts).
+- Row 5 stays PARTIAL (grouping seen, items not counted). The legend was not opened (row 9 NOT TESTED). Rows 6, 7, 8, 10, 17, 18, 20, 26 and 27 are NOT TESTED; the cooldown API existing says nothing about a cooldown shown on a hovered item.
