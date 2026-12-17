@@ -5,7 +5,7 @@ local _, ns = ...
 local DB = {}
 ns.DB = DB
 
-local VERSION = 1
+local VERSION = 2
 
 local POINTS = {
     TOPLEFT = true,
@@ -29,6 +29,12 @@ function DB.Migrate(db)
     db.version = VERSION
     if type(db.chars) ~= "table" then
         db.chars = {}
+    end
+    -- v1 -> v2: characters gain `separateGroups` (absent = off). Only a malformed value is dropped.
+    for _, entry in pairs(db.chars) do
+        if type(entry) == "table" and type(entry.separateGroups) ~= "boolean" then
+            entry.separateGroups = nil
+        end
     end
     return db
 end
@@ -57,4 +63,9 @@ end
 function DB.ResolvePosition(saved)
     local src = DB.ValidPosition(saved) and saved or DB.DEFAULT_POSITION
     return { point = src.point, relativePoint = src.relativePoint, x = src.x, y = src.y }
+end
+
+-- True only when the character entry stores separateGroups == true (FR-017, default off).
+function DB.ResolveSeparateGroups(entry)
+    return type(entry) == "table" and entry.separateGroups == true
 end
