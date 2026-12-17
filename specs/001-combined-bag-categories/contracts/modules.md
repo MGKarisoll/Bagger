@@ -23,6 +23,7 @@ ns.Classifier.Classify(facts) -> key, isPending
 ### `ns.Layout`
 ```lua
 ns.Layout.Group(slots) -> sections   -- array ordered by display order; EMPTY last; hidden ones omitted
+-- Inside EMPTY: slots with specialty == false first, then specialty == true; bag order within each.
 ns.Layout.Compute(sections, opts) -> { positions = {[i]={x,y}}, headers = {[key]={x,y}}, width, height, scale }
 -- opts: { columns, cell, gap, headerHeight, padding, maxHeight }; each is optional.
 -- columns defaults to ColumnsFor(total slots in sections); the rest default to DEFAULTS.
@@ -47,7 +48,9 @@ ns.DB.DEFAULT_POSITION               -- { point = "BOTTOMRIGHT", relativePoint =
 ns.Compat.GetNumSlots(bag) -> integer
 ns.Compat.GetSlotFacts(bag, slot) -> ItemFacts | nil
 ns.Compat.GetCooldown(bag, slot) -> start, duration, enable
-ns.Compat.HasContainerAPI, ns.Compat.HasInstantInfo, ns.Compat.HasQuestInfo
+ns.Compat.GetBagFamily(bag) -> integer   -- 0 = general-purpose; 0 for the backpack and when the
+                              -- client has no bag-family API (R13)
+ns.Compat.HasContainerAPI, ns.Compat.HasInstantInfo, ns.Compat.HasQuestInfo, ns.Compat.HasBagFamily
                               -- booleans for diagnostics (/bagger debug)
 ```
 
@@ -56,7 +59,7 @@ ns.Compat.HasContainerAPI, ns.Compat.HasInstantInfo, ns.Compat.HasQuestInfo
 ns.Inventory.slots            -- BagSlot records keyed by (bag, slot)
 ns.Inventory.ScanBag(bag)     -- re-read one bag through ns.Compat
 ns.Inventory.ScanAll()
-ns.Inventory:FreeAndTotal() -> free, total
+ns.Inventory:FreeAndTotal() -> free, total   -- general-purpose bag slots only (FR-005)
 ```
 Owns the BagSlot table and the dirty-bag set. Handles `BAG_UPDATE`, `BAG_UPDATE_DELAYED`,
 `ITEM_LOCK_CHANGED`, `BAG_UPDATE_COOLDOWN`, `GET_ITEM_INFO_RECEIVED`, `QUEST_ACCEPTED` /
@@ -67,7 +70,7 @@ Owns the BagSlot table and the dirty-bag set. Handles `BAG_UPDATE`, `BAG_UPDATE_
 ```lua
 ns.UI:Toggle() / :Show() / :Hide()
 ns.UI:Refresh(dirty)          -- re-layout if not InCombatLockdown(), else set layoutPending
-ns.UI:RefreshButtons(slots)   -- icon/count/lock/cooldown/stripe only; combat-safe
+ns.UI:RefreshButtons(slots)   -- icon/count/lock/cooldown/stripe/specialty dimming only; combat-safe
 ns.UI:UpdateMoney()
 ns.UI.lastRefreshMs           -- duration of the last full refresh, or nil (SC-002)
 ```
@@ -75,7 +78,7 @@ ns.UI.lastRefreshMs           -- duration of the last full refresh, or nil (SC-0
 ### `ns.ItemButtons`
 ```lua
 ns.ItemButtons.Acquire(bag, slot) -> button   -- pooled; out of combat only
-ns.ItemButtons.Update(button, slotRecord)     -- icon/count/quality/lock/cooldown/stripe; combat-safe
+ns.ItemButtons.Update(button, slotRecord)     -- icon/count/quality/lock/cooldown/stripe/specialty dimming; combat-safe
 ```
 
 ### `ns.Sections`
