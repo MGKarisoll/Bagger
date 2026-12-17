@@ -32,7 +32,7 @@ exist for API-bound modules; those are covered by the in-game checklist.
 - [x] T003 [P] Create `.luacheckrc` with `std = "lua51"`, `globals = { "BaggerFrame", "BaggerDB", "SLASH_BAGGER1", "SlashCmdList", "UISpecialFrames" }` and a `read_globals` list of every WoW API the plan uses (`C_Container`, `C_Timer`, `CreateFrame`, `GetBuildInfo`, `GetLocale`, `GetMoney`, `GetItemInfo`, `GetItemInfoInstant`, `GetContainerNumSlots`, `GetContainerItemInfo`, `GetContainerItemLink`, `GetContainerItemQuestInfo`, `GetContainerItemCooldown`, `GetContainerNumFreeSlots`, `GetRealmName`, `UnitName`, `InCombatLockdown`, `hooksecurefunc`, `MoneyFrame_Update`, `MoneyFrame_SetType`, `NUM_BAG_SLOTS`, `NUM_CONTAINER_FRAMES`, `UIParent`, `GameTooltip`, `SetItemButtonTexture`, `SetItemButtonCount`, `SetItemButtonDesaturated`, `SetItemButtonQuality`, `CooldownFrame_Set`, `ContainerFrame_UpdateCooldown`, `debugprofilestop`, `GetTime`, `tinsert`, `wipe`); add any other Blizzard global the code reads directly (lookups through `_G[name]`, such as the T023 hook-target checks, need no entry); exclude `tests/` from WoW globals and allow `busted` std there
 - [x] T004 [P] Create `.busted` with `return { default = { ROOT = { "tests/unit" }, pattern = "_spec" } }` (research R11)
 - [x] T005 [P] Create `tests/helpers/load.lua` exposing `load(relPath, ns)` that reads `Bagger/<relPath>` with `loadfile` and calls the chunk with `("Bagger", ns)` as varargs, returning `ns` (plan.md § tests/helpers)
-- [ ] T006 [P] Create `CHANGELOG.md` with an `## [Unreleased]` section for 0.1.0
+- [x] T006 [P] Create `CHANGELOG.md` with an `## [Unreleased]` section for 0.1.0
 
 ---
 
