@@ -51,3 +51,10 @@ function DB.ValidPosition(pos)
         and finite(pos.x)
         and finite(pos.y)
 end
+
+-- Returns a fresh {point, relativePoint, x, y} from the saved position, or from DEFAULT_POSITION
+-- when it is missing or invalid. Never returns the saved table itself.
+function DB.ResolvePosition(saved)
+    local src = DB.ValidPosition(saved) and saved or DB.DEFAULT_POSITION
+    return { point = src.point, relativePoint = src.relativePoint, x = src.x, y = src.y }
+end

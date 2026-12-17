@@ -36,7 +36,10 @@ function UI.BuildFrame()
     frame:EnableMouse(true)
     frame:RegisterForDrag("LeftButton")
     frame:SetScript("OnDragStart", frame.StartMoving)
-    frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+    frame:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        UI.SavePosition()
+    end)
     frame:Hide()
 
     -- Plain backdrop texture: avoids relying on the backdrop API of a given client build.
@@ -192,6 +195,62 @@ function UI.InstallHooks()
     end
 end
 
+-- Position (FR-007, research R10) -----------------------------------------------------------
+-- Stored as returned by GetPoint() in the frame's own scaled units, per character. Re-applied
+-- after every scale change so the anchor does not drift.
+
+local pendingPosition = false -- SetPoint was refused in combat; redone at PLAYER_REGEN_ENABLED
+
+local function charEntry(create)
+    if type(BaggerDB) ~= "table" then
+        return nil
+    end
+    if type(BaggerDB.chars) ~= "table" then
+        if not create then
+            return nil
+        end
+        BaggerDB.chars = {}
+    end
+    local key = ns.DB.CharKey(GetRealmName(), UnitName("player"))
+    local entry = BaggerDB.chars[key]
+    if type(entry) ~= "table" and create then
+        entry = {}
+        BaggerDB.chars[key] = entry
+    end
+    return entry
+end
+
+-- Stores the current anchor (OnDragStop). relativeTo is always UIParent, so it is not kept.
+function UI.SavePosition()
+    if not frame then
+        return
+    end
+    local point, _, relativePoint, x, y = frame:GetPoint()
+    local pos = { point = point, relativePoint = relativePoint, x = x, y = y }
+    if not ns.DB.ValidPosition(pos) then
+        return
+    end
+    local entry = charEntry(true)
+    if entry then
+        entry.position = pos
+    end
+end
+
+-- Applies the saved position, or the default when none is saved or it is invalid. Call after the
+-- layout scale is set (Core's PLAYER_LOGIN step list, T025).
+function UI.RestorePosition()
+    local f = UI.BuildFrame()
+    if f:IsProtected() and inCombat() then
+        pendingPosition = true
+        return
+    end
+    pendingPosition = false
+    local entry = charEntry(false)
+    local pos = ns.DB.ResolvePosition(entry and entry.position)
+    f:ClearAllPoints()
+    f:SetPoint(pos.point, UIParent, pos.relativePoint, pos.x, pos.y)
+end
+
 -- Refresh ---------------------------------------------------------------------------------------
 
 local placed = {}      -- placed[bag][slot] = generation in which the slot last got a button
@@ -269,7 +328,11 @@ local function layoutAll()
     end
 
     f:SetSize(math.max(layout.width, UI.MIN_WIDTH), layout.height + UI.TITLE_HEIGHT + UI.FOOTER_HEIGHT)
-    f:SetScale(layout.scale)
+    local scale = layout.scale
+    if f:GetScale() ~= scale then
+        f:SetScale(scale)
+        UI.RestorePosition()
+    end
 end
 
 function UI:Refresh(_dirty)
@@ -295,6 +358,9 @@ end
 function UI.OnRegenEnabled()
     if pendingVisible ~= nil then
         setVisible(pendingVisible)
+    end
+    if pendingPosition then
+        UI.RestorePosition()
     end
     if UI.layoutPending then
         UI:Refresh({})

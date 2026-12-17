@@ -178,4 +178,24 @@ describe("ns.DB", function()
             end
         end)
     end)
+
+    describe("ResolvePosition", function()
+        it("returns a copy of a valid saved position", function()
+            local saved = pos({ point = "TOPLEFT", relativePoint = "TOPLEFT", x = 10, y = -20 })
+            local r = DB.ResolvePosition(saved)
+            assert.same(saved, r)
+            assert.is_not.equals(saved, r)
+        end)
+
+        it("falls back to the default for nil or invalid input", function()
+            for _, bad in ipairs({ "x", {}, pos({ point = "NOPE" }), pos({ x = 0 / 0 }) }) do
+                assert.same(DB.DEFAULT_POSITION, DB.ResolvePosition(bad))
+            end
+            assert.same(DB.DEFAULT_POSITION, DB.ResolvePosition(nil))
+        end)
+
+        it("does not hand out the default table itself", function()
+            assert.is_not.equals(DB.DEFAULT_POSITION, DB.ResolvePosition(nil))
+        end)
+    end)
 end)
