@@ -2,8 +2,15 @@
 -- luacheck: globals SlashCmdList
 local load = require("tests.helpers.load").load
 
+local function hasValue(list, value)
+    for _, v in ipairs(list) do
+        if v == value then return true end
+    end
+    return false
+end
+
 describe("Core login wiring", function()
-    local calls, printed, onEvent, ns
+    local calls, printed, onEvent, ns, registered
     local saved = {}
 
     local function fake(name)
@@ -11,13 +18,13 @@ describe("Core login wiring", function()
     end
 
     before_each(function()
-        calls, printed = {}, {}
+        calls, printed, registered = {}, {}, {}
         for _, g in ipairs({ "CreateFrame", "print", "SlashCmdList", "SLASH_BAGGER1", "BaggerDB" }) do
             saved[g] = _G[g]
         end
         _G.CreateFrame = function()
             local f = {}
-            function f.RegisterEvent() end
+            function f.RegisterEvent(_, e) registered[#registered + 1] = e end
             function f.SetScript(_, _, fn) onEvent = fn end
             return f
         end
@@ -25,9 +32,14 @@ describe("Core login wiring", function()
         _G.SlashCmdList = {}
         ns = {
             ItemButtons = { Init = fake("Init") },
+            Money = { Init = fake("MoneyInit") },
             Inventory = { ScanAll = fake("ScanAll"), RegisterEvents = fake("RegisterEvents") },
             UI = {
                 BuildFrame = fake("BuildFrame"),
+                UpdateMoney = function(self)
+                    assert.equal(ns.UI, self)
+                    calls[#calls + 1] = "UpdateMoney"
+                end,
                 RestorePosition = fake("RestorePosition"),
                 InstallHooks = fake("InstallHooks"),
                 Refresh = function(self)
@@ -51,8 +63,8 @@ describe("Core login wiring", function()
 
     it("runs the steps in order", function()
         onEvent(nil, "PLAYER_LOGIN")
-        assert.same({ "Init", "BuildFrame", "ScanAll", "Refresh", "RestorePosition",
-            "InstallHooks", "RegisterEvents" }, calls)
+        assert.same({ "Init", "BuildFrame", "MoneyInit", "ScanAll", "Refresh",
+            "RestorePosition", "InstallHooks", "RegisterEvents", "UpdateMoney" }, calls)
         assert.same({}, printed)
     end)
 
@@ -62,7 +74,21 @@ describe("Core login wiring", function()
         assert.equal(1, #printed)
         assert.truthy(printed[1]:find("UI.BuildFrame", 1, true))
         assert.truthy(printed[1]:find("boom", 1, true))
-        assert.equal("RegisterEvents", calls[#calls])
+        assert.equal("UpdateMoney", calls[#calls])
+        assert.truthy(hasValue(calls, "RegisterEvents"))
+    end)
+
+    it("PLAYER_MONEY updates only the money display", function()
+        assert.truthy(hasValue(registered, "PLAYER_MONEY"))
+        onEvent(nil, "PLAYER_MONEY")
+        assert.same({ "UpdateMoney" }, calls)
+    end)
+
+    it("does not error when ns.UI or ns.Money is missing", function()
+        ns.UI, ns.Money = nil, nil
+        assert.has_no.errors(function() onEvent(nil, "PLAYER_MONEY") end)
+        onEvent(nil, "PLAYER_LOGIN")
+        assert.equal(4, #printed) -- UI steps fail soft; the Money steps are skipped silently
     end)
 
     it("/bagger with no argument toggles the window", function()
