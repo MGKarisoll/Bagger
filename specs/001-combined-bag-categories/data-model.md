@@ -70,7 +70,7 @@ The function is deterministic and never raises, whatever the input (nil fields i
 
 | Field | Type | Notes |
 |---|---|---|
-| `bag` | integer 0..NUM_BAG_SLOTS | carried bags only |
+| `bag` | integer 0..`ns.Compat.MaxBag()` | carried bags only (backpack, 4 bag slots, reagent bag slot 5; see research.md) |
 | `slot` | integer ≥ 1 | |
 | `specialty` | boolean | true when the slot's bag accepts only certain items (`ns.Compat.GetBagFamily(bag) ~= 0`); always false for the backpack; re-read on every `ScanBag` (research R13) |
 | `facts` | ItemFacts or nil | nil = empty slot |

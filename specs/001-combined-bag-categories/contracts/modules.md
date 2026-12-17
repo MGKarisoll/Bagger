@@ -45,6 +45,7 @@ ns.DB.DEFAULT_POSITION               -- { point = "BOTTOMRIGHT", relativePoint =
 
 ### `ns.Compat` (single place for build differences; R2–R4, R13)
 ```lua
+ns.Compat.MaxBag() -> integer   -- NUM_BAG_SLOTS + (NUM_REAGENTBAG_SLOTS or 0), default 4; highest carried bag ID (4 1 on this client, so 5)
 ns.Compat.GetNumSlots(bag) -> integer
 ns.Compat.GetSlotFacts(bag, slot) -> ItemFacts | nil
 ns.Compat.GetCooldown(bag, slot) -> start, duration, enable
