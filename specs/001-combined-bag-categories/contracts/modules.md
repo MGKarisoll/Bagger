@@ -1,7 +1,7 @@
 # Contract: Internal Module Interfaces
 
 All modules hang off the private addon table (`local _, ns = ...`). The only globals are
-`BaggerFrame`, `BaggerDB` and the frame names the game requires (Principle V).
+`BaggerFrame`, `BaggerDB`, `SLASH_BAGGER1` and the frame names the game requires (Principle V).
 
 ## Pure modules (no WoW API; unit-tested with busted)
 

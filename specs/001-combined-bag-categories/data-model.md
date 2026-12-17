@@ -31,8 +31,8 @@ table still accepts `[classID] = { default = KEY, [subclassID] = KEY }`, so the 
 spec's Assumptions can change without code edits.
 
 **Validation**: the six keys are unique; precedence and order are each a permutation of 1–6;
-colours are not within ΔE ≈ 20 of a quality colour (checked by a unit test with a simple RGB
-distance).
+each colour has an RGB distance of at least 20 (on a 0–255 scale) from every quality colour
+listed in research R8, qualities 0–7 (checked by a unit test).
 
 ## ItemFacts (per occupied slot, from `Compat`)
 

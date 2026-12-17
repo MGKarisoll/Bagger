@@ -84,7 +84,7 @@ specs/001-combined-bag-categories/
 │   ├── modules.md       # Internal module interfaces
 │   └── saved-variables.md
 ├── checklists/requirements.md
-└── tasks.md             # Phase 2 (/speckit-tasks), not created yet
+└── tasks.md             # Phase 2 (/speckit-tasks)
 ```
 
 ### Source Code (repository root)

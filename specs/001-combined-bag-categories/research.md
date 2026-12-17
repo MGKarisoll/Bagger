@@ -88,6 +88,12 @@ before the related task is marked done.
   must be raised with the user and recorded in plan Complexity Tracking before implementation
   continues. As a safety net, `ns.UI` defers `Show`/`Hide` to `PLAYER_REGEN_ENABLED` when
   `BaggerFrame:IsProtected() and InCombatLockdown()`. **VERIFY IN-GAME**
+- **Pool size and the in-combat bag-swap limit**: The pool holds `(NUM_BAG_SLOTS + 1) × 36`
+  buttons, created at `PLAYER_LOGIN`. If a bag reports more than 36 slots, the pool grows the next
+  time Bagger is out of combat. If a bag is equipped or enlarged during combat, buttons for the
+  added slots cannot be shown until `PLAYER_REGEN_ENABLED`; every slot that existed before stays
+  usable. This is the one exception to FR-014a's "no item hidden" and is listed in the spec's
+  edge cases.
 - **Rationale**: The Blizzard template keeps every default interaction (use, split, drag, link,
   vendor/bank/mail/trade). Not moving frames during combat prevents "action blocked" errors on builds
   where the template is secure.
@@ -126,7 +132,7 @@ before the related task is marked done.
   | Junk | dull red | `#A83C32` |
 
   None of these is close to a quality colour (grey `#9D9D9D`, white, green `#1EFF00`, blue
-  `#0070DD`, purple `#A335EE`, orange `#FF8000`, gold `#E6CC80`). Because the shape is also
+  `#0070DD`, purple `#A335EE`, orange `#FF8000`, artifact gold `#E6CC80`, heirloom light blue `#00CCFF`). Because the shape is also
   different, a category mark is not mistaken for rarity even where hues are near. The quality
   border is left as the template draws it.
 - **Rationale**: Two cues (shape and hue) satisfy FR-013. A stripe leaves the icon, count, cooldown
