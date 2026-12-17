@@ -660,4 +660,122 @@ describe("ns.Layout", function()
             end
         end)
     end)
+
+    -- T054: keyring slots (FR-019). The keyring is bag -1 on this client (research R14); its
+    -- BagSlots are always specialty and are supplied LAST, after the carried bags. Group must keep
+    -- the input order and never sort by bag ID. Free/total counting belongs to Inventory, not here.
+    describe("keyring slots", function()
+        local KEYRING = -1
+
+        local function item(bag, slot, category, itemID, specialty)
+            return {
+                bag = bag, slot = slot, specialty = specialty or false,
+                facts = { itemID = itemID }, category = category, pending = false,
+            }
+        end
+
+        local function empty(bag, slot, specialty)
+            return { bag = bag, slot = slot, specialty = specialty or false }
+        end
+
+        local function find(sections, key)
+            for _, s in ipairs(sections) do
+                if s.key == key then
+                    return s
+                end
+            end
+        end
+
+        local function keys(sections)
+            local out = {}
+            for i, s in ipairs(sections) do
+                out[i] = s.key
+            end
+            return out
+        end
+
+        local function ids(sec)
+            local out = {}
+            for i, s in ipairs(sec.slots) do
+                out[i] = s.bag .. ":" .. s.slot
+            end
+            return out
+        end
+
+        it("keeps keyring keys after other MISC items, in input order (no sort by bag ID)", function()
+            local slots = {
+                item(0, 1, "MISC", 100), item(1, 2, "MISC", 101),
+                item(KEYRING, 1, "MISC", 9001, true), item(KEYRING, 2, "MISC", 9002, true),
+            }
+            local sections = L.Group(slots)
+            assert.are.same({ "MISC" }, keys(sections))
+            assert.are.same({ "0:1", "1:2", "-1:1", "-1:2" }, ids(find(sections, "MISC")))
+        end)
+
+        it("does not move a keyring key ahead of carried items when it is classified earlier", function()
+            local slots = {
+                item(0, 1, "QUEST", 100), item(0, 2, "MISC", 101),
+                item(KEYRING, 1, "MISC", 9001, true),
+            }
+            local sections = L.Group(slots)
+            assert.are.same({ "QUEST", "MISC" }, keys(sections))
+            assert.are.same({ "0:2", "-1:1" }, ids(find(sections, "MISC")))
+        end)
+
+        it("puts empty keyring slots after the empty general-purpose slots in EMPTY", function()
+            local slots = {
+                empty(0, 1), empty(0, 2), empty(1, 1),
+                empty(KEYRING, 1, true), empty(KEYRING, 2, true),
+            }
+            assert.are.same({ "0:1", "0:2", "1:1", "-1:1", "-1:2" }, ids(find(L.Group(slots), "EMPTY")))
+        end)
+
+        it("lists empty keyring slots with the carried specialty slots in input order", function()
+            local slots = {
+                empty(0, 1), empty(1, 1, true), empty(2, 1), empty(2, 2, true),
+                empty(KEYRING, 1, true),
+            }
+            assert.are.same({ "0:1", "2:1", "1:1", "2:2", "-1:1" }, ids(find(L.Group(slots), "EMPTY")))
+        end)
+
+        it("shows an EMPTY section made only of keyring slots", function()
+            local sections = L.Group({ item(0, 1, "MISC", 100), empty(KEYRING, 1, true) })
+            assert.are.same({ "MISC", "EMPTY" }, keys(sections))
+            assert.are.same({ "-1:1" }, ids(find(sections, "EMPTY")))
+        end)
+
+        it("has no EMPTY section when every keyring slot holds a key and nothing else is empty", function()
+            local sections = L.Group({ item(0, 1, "MISC", 100), item(KEYRING, 1, "MISC", 9001, true) })
+            assert.is_nil(find(sections, "EMPTY"))
+        end)
+
+        it("sends an unclassified keyring item to MISC", function()
+            local slot = item(KEYRING, 1, nil, 9001, true)
+            slot.pending = true
+            local sections = L.Group({ item(0, 1, "QUEST", 100), slot })
+            assert.are.same({ "-1:1" }, ids(find(sections, "MISC")))
+        end)
+
+        it("keeps a pinned Hearthstone first when a keyring is present", function()
+            local slots = {
+                item(0, 1, "MISC", 100), item(0, 2, "MISC", 6948), empty(0, 3),
+                item(KEYRING, 1, "MISC", 9001, true), empty(KEYRING, 2, true),
+            }
+            local sections = L.Group(slots)
+            assert.are.same({ "PINNED", "MISC", "EMPTY" }, keys(sections))
+            assert.are.same({ "0:2" }, ids(find(sections, "PINNED")))
+            assert.are.same({ "0:1", "-1:1" }, ids(find(sections, "MISC")))
+            assert.are.same({ "0:3", "-1:2" }, ids(find(sections, "EMPTY")))
+        end)
+
+        it("pins a Hearthstone found on the keyring and keeps the rest in order", function()
+            local slots = {
+                item(0, 1, "MISC", 100),
+                item(KEYRING, 1, "MISC", 6948, true), item(KEYRING, 2, "MISC", 9001, true),
+            }
+            local sections = L.Group(slots)
+            assert.are.same({ "-1:1" }, ids(find(sections, "PINNED")))
+            assert.are.same({ "0:1", "-1:2" }, ids(find(sections, "MISC")))
+        end)
+    end)
 end)
