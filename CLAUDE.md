@@ -9,10 +9,10 @@ the constitution wins. Amend it only through `/speckit-constitution`.
 
 ## Layout
 
-- `Bagger/` — the shipped addon folder (the only thing installed into `Interface/AddOns`).
-  Entry point and file load order: `Bagger/Bagger.toc`. A new `.lua` file does nothing until it
+- The repo root *is* the addon folder (link/copy it to `Interface/AddOns/Bagger`; `specs/`, `tests/`,
+  `.specify/` ride along harmlessly). Entry point and file load order: `Bagger.toc`. A new `.lua` file does nothing until it
   is listed there.
-- `Bagger/Logic/` — pure logic, no WoW API calls, unit-tested with busted.
+- `Logic/` — pure logic, no WoW API calls, unit-tested with busted.
 - `tests/unit/*_spec.lua` — busted specs; `tests/helpers/load.lua` loads a Logic file outside the game.
 - `specs/NNN-feature/` — Spec Kit docs per feature (spec, plan, research, data-model, contracts,
   quickstart, tasks). Contracts in `contracts/` are the source of truth for module APIs and the
@@ -22,7 +22,7 @@ the constitution wins. Amend it only through `/speckit-constitution`.
 ## Commands
 
 ```bash
-luacheck Bagger/   # must report 0 warnings, 0 errors
+luacheck .         # must report 0 warnings, 0 errors
 busted             # runs tests/unit
 ```
 
@@ -105,4 +105,4 @@ the ticket.
   enUS must behave identically.
 - The client build and `## Interface:` value are still a `TODO(INTERFACE_VERSION)`; `/bagger debug`
   prints them once the addon is installed.
-- User-facing strings go through `ns.L` (`Bagger/Locale/enUS.lua`, overridden by `ruRU.lua`).
+- User-facing strings go through `ns.L` (`Locale/enUS.lua`, overridden by `ruRU.lua`).

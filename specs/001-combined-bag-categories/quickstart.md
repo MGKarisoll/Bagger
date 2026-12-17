@@ -11,7 +11,7 @@
 ## 1. Offline checks (every change)
 
 ```bash
-luacheck Bagger/
+luacheck .
 ```
 
 ```bash
@@ -25,7 +25,7 @@ every class ID 0–15, unknown and nil inputs, the layout of a full 180-slot inv
 
 ## 2. Install into the client
 
-Link or copy the repo's `Bagger/` folder to `<WoW Forever>/Interface/AddOns/Bagger`, then `/reload`.
+Link or copy the repo folder to `<WoW Forever>/Interface/AddOns/Bagger`, then `/reload`.
 
 ## 3. Verify client API assumptions (research R1–R7, R9, R13)
 

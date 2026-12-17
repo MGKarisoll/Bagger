@@ -93,25 +93,24 @@ specs/001-combined-bag-categories/
 ### Source Code (repository root)
 
 ```text
-Bagger/                     # The shipped addon folder (copy/link into Interface/AddOns)
-├── Bagger.toc              # ## Interface (TODO R1), ## SavedVariables: BaggerDB, load order
-├── Locale/
-│   ├── enUS.lua            # Default strings (ns.L)
-│   └── ruRU.lua            # Overrides when GetLocale() == "ruRU"
-├── Logic/                  # Pure, unit-tested: no WoW API calls
-│   ├── Categories.lua      # Category defs, colours, class/subclass table
-│   ├── Classifier.lua      # Classify(facts) -> key, pending
-│   ├── Layout.lua          # Group + Compute positions
-│   └── DB.lua              # Migrate, CharKey
-├── Compat.lua              # C_Container / legacy shim, quest info, item instant info, bag family
-├── Inventory.lua           # Slot table, events, dirty batching, combat deferral
-├── UI/
-│   ├── Frame.lua           # BaggerFrame, drag/save position, footer, hooks (R5)
-│   ├── ItemButtons.lua     # Button pool, bag holders, stripe, specialty dimming, refresh
-│   ├── Sections.lua        # Header pool, section show/hide
-│   ├── Legend.lua
-│   └── Money.lua
-└── Core.lua                # ADDON_LOADED / PLAYER_LOGIN wiring, /bagger
+Bagger.toc                  # ## Interface (TODO R1), ## SavedVariables: BaggerDB, load order
+Locale/
+├── enUS.lua                # Default strings (ns.L)
+└── ruRU.lua                # Overrides when GetLocale() == "ruRU"
+Logic/                      # Pure, unit-tested: no WoW API calls
+├── Categories.lua          # Category defs, colours, class/subclass table
+├── Classifier.lua          # Classify(facts) -> key, pending
+├── Layout.lua              # Group + Compute positions
+└── DB.lua                  # Migrate, CharKey
+Compat.lua                  # C_Container / legacy shim, quest info, item instant info, bag family
+Inventory.lua               # Slot table, events, dirty batching, combat deferral
+UI/
+├── Frame.lua               # BaggerFrame, drag/save position, footer, hooks (R5)
+├── ItemButtons.lua         # Button pool, bag holders, stripe, specialty dimming, refresh
+├── Sections.lua            # Header pool, section show/hide
+├── Legend.lua
+└── Money.lua
+Core.lua                    # ADDON_LOADED / PLAYER_LOGIN wiring, /bagger
 
 tests/
 ├── helpers/load.lua        # Loads a Logic/*.lua file with (addonName, ns) varargs
@@ -126,9 +125,9 @@ tests/
 CHANGELOG.md
 ```
 
-**Structure Decision**: The repository root holds the Spec Kit docs, tests and tooling config. The
-addon itself lives in `Bagger/`, so only that folder is installed into the client. Pure logic is
-separated into `Bagger/Logic/` so busted can load it without the game (constitution workflow gate).
+**Structure Decision**: The repository root is the addon folder (link or copy it to
+`Interface/AddOns/Bagger`); the Spec Kit docs, tests and tooling config sit beside the addon files
+and are harmless in the client. Pure logic is separated into `Logic/` so busted can load it without the game (constitution workflow gate).
 
 ## Complexity Tracking
 
