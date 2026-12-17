@@ -217,10 +217,18 @@ end
 
 -- Hides a default container frame that carries a carried-inventory bag (0..Compat.MaxBag()).
 -- MaxBag = NUM_BAG_SLOTS + reagent slots.
--- Never touches the keyring, bank bags, or a protected frame in combat (Hooks.ShouldHideDefault).
+-- Also hides the default keyring window (bag ID Compat.KeyringBag(), FR-020). Never touches bank
+-- bags, or a protected frame in combat (Hooks.ShouldHideDefault).
+local hidingDefault = false
+
 local function hideIfDefaultBag(f)
-    if ns.Hooks.ShouldHideDefault(f, ns.Compat.MaxBag(), inCombat()) then
+    if hidingDefault then
+        return
+    end
+    if ns.Hooks.ShouldHideDefault(f, ns.Compat.MaxBag(), inCombat(), ns.Compat.KeyringBag()) then
+        hidingDefault = true
         f:Hide()
+        hidingDefault = false
     end
 end
 
@@ -240,7 +248,7 @@ local watched = {}
 local function watchDefaultContainers()
     for i = 1, NUM_CONTAINER_FRAMES do
         local f = _G["ContainerFrame" .. i]
-        if f and not watched[f] and f.HookScript then
+        if f and not watched[f] and type(f.HookScript) == "function" then
             watched[f] = true
             f:HookScript("OnShow", function(self)
                 -- Bag ID may be assigned just after Show: re-check on the next frame too.
@@ -256,7 +264,7 @@ local function watchDefaultContainers()
 end
 
 local function onHook(name, arg)
-    local action = ns.Hooks.ActionFor(name, arg, UI.hasToggleAllBags, ns.Compat.MaxBag())
+    local action = ns.Hooks.ActionFor(name, arg, UI.hasToggleAllBags, ns.Compat.MaxBag(), ns.Compat.KeyringBag())
     if action then
         local target = decider:Apply(action, GetTime(), isShown())
         if target ~= isShown() then
