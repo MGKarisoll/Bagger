@@ -96,28 +96,56 @@ function Layout.Compute(sections, opts)
     }
 end
 
--- MINIMAL placeholder (T017): one "MISC" section with every occupied slot, plus EMPTY.
--- US2 (T030) replaces the occupied part with per-category grouping; the EMPTY ordering stays.
--- A slot is empty when it has no `facts` (data-model.md § BagSlot); input is in bag order.
+-- Display order of category sections. Mirrors ns.Categories.list (Category.order); used only
+-- when Categories is not loaded (it loads first per the toc, so this is a fallback).
+local FALLBACK_ORDER = { "QUEST", "EQUIPMENT", "CONSUMABLE", "CRAFTING", "MISC", "JUNK" }
+
+local function categoryOrder()
+    local keys = {}
+    local list = ns.Categories and ns.Categories.list
+    for _, source in ipairs(list or FALLBACK_ORDER) do
+        keys[#keys + 1] = type(source) == "table" and source.key or source
+    end
+    return keys
+end
+
+-- Group slots (input in bag order) into CategorySections: one per category that has slots, in
+-- Category.order, then EMPTY. A slot is empty when it has no `facts` (data-model.md § BagSlot).
+-- EMPTY lists general-purpose slots first, then specialty slots, each in bag order, and is
+-- omitted when there are no empty slots. An occupied slot without a known `category` (not yet
+-- classified) goes to MISC so nothing is lost.
 function Layout.Group(slots)
-    local occupied, general, specialty = {}, {}, {}
+    local byCategory, general, specialty = {}, {}, {}
     for _, slot in ipairs(slots or {}) do
         if slot.facts then
-            occupied[#occupied + 1] = slot
+            local key = slot.category
+            if ns.Categories and ns.Categories.byKey and not ns.Categories.byKey[key] then
+                key = "MISC"
+            end
+            key = key or "MISC"
+            local bucket = byCategory[key]
+            if not bucket then
+                bucket = {}
+                byCategory[key] = bucket
+            end
+            bucket[#bucket + 1] = slot
         elseif slot.specialty then
             specialty[#specialty + 1] = slot
         else
             general[#general + 1] = slot
         end
     end
+
+    local sections = {}
+    for _, key in ipairs(categoryOrder()) do
+        local bucket = byCategory[key]
+        if bucket then
+            sections[#sections + 1] = { key = key, slots = bucket, visible = true }
+        end
+    end
     local empty = general
     for _, slot in ipairs(specialty) do
         empty[#empty + 1] = slot
-    end
-
-    local sections = {}
-    if #occupied > 0 then
-        sections[#sections + 1] = { key = "MISC", slots = occupied, visible = true }
     end
     if #empty > 0 then
         sections[#sections + 1] = { key = "EMPTY", slots = empty, visible = true }
