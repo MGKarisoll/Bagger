@@ -1,0 +1,25 @@
+Logic/DB.lua
+  s_fbb39e5bb46d20::t_93a4b24006de27 54-60
+UI/Frame.lua
+  s_fbb39e5bb46d20::t_bb6fc135910fdc 39-42,198-253,331-335,362-364
+specs/001-combined-bag-categories/tasks.md
+  s_fbb39e5bb46d20::t_e14f3d97a24963 84
+tests/unit/db_spec.lua
+  s_fbb39e5bb46d20::t_7953d48d6f7ded 181-200
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c2de79fddc7e5f5663520bf92076828ac3d420ce",
+  "prompts": {},
+  "sessions": {
+    "s_fbb39e5bb46d20": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "16f3ccff-4f2c-45da-b2eb-02cc6916f631",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
