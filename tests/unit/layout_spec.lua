@@ -450,4 +450,213 @@ describe("ns.Layout", function()
             end
         end)
     end)
+
+    -- T051: pinned items (FR-018). Written before T052 implements `ns.Layout.PINNED_ITEMS` and the
+    -- leading PINNED section, so these specs are expected to fail until then.
+    -- Source: data-model.md § Pinned items, contracts/modules.md § ns.Layout.
+    describe("pinned items", function()
+        local HEARTHSTONE = 6948
+
+        local function item(bag, slot, category, itemID, specialty)
+            return {
+                bag = bag, slot = slot, specialty = specialty or false,
+                facts = { itemID = itemID }, category = category, pending = false,
+            }
+        end
+
+        local function empty(bag, slot, specialty)
+            return { bag = bag, slot = slot, specialty = specialty or false }
+        end
+
+        local function find(sections, key)
+            for _, s in ipairs(sections) do
+                if s.key == key then
+                    return s
+                end
+            end
+        end
+
+        local function keys(sections)
+            local out = {}
+            for i, s in ipairs(sections) do
+                out[i] = s.key
+            end
+            return out
+        end
+
+        local function ids(sec)
+            local out = {}
+            for i, s in ipairs(sec.slots) do
+                out[i] = s.bag .. ":" .. s.slot
+            end
+            return out
+        end
+
+        it("lists the Hearthstone (6948) as the initial pinned item", function()
+            assert.are.same({ HEARTHSTONE }, L.PINNED_ITEMS)
+        end)
+
+        it("puts a carried Hearthstone in a leading PINNED section, not in MISC", function()
+            local slots = {
+                item(0, 1, "QUEST", 100), item(0, 2, "MISC", HEARTHSTONE), item(0, 3, "MISC", 200),
+                empty(0, 4),
+            }
+            local sections = L.Group(slots)
+            assert.are.same({ "PINNED", "QUEST", "MISC", "EMPTY" }, keys(sections))
+            assert.are.same({ "0:2" }, ids(find(sections, "PINNED")))
+            assert.are.same({ "0:3" }, ids(find(sections, "MISC")))
+            assert.is_true(find(sections, "PINNED").visible)
+        end)
+
+        it("leaves the pinned slot's category unchanged", function()
+            local slot = item(0, 1, "MISC", HEARTHSTONE)
+            local pinned = find(L.Group({ slot }), "PINNED")
+            assert.are.equal(slot, pinned.slots[1])
+            assert.are.equal("MISC", pinned.slots[1].category)
+        end)
+
+        it("shows each slot once, with no MISC section left over for a lone Hearthstone", function()
+            local sections = L.Group({ item(0, 1, "MISC", HEARTHSTONE) })
+            assert.are.same({ "PINNED" }, keys(sections))
+        end)
+
+        it("keeps several copies of a pinned item in bag order", function()
+            local slots = {
+                item(2, 3, "MISC", HEARTHSTONE), item(0, 5, "MISC", 200),
+                item(0, 2, "MISC", HEARTHSTONE), item(1, 1, "MISC", HEARTHSTONE),
+            }
+            -- The input is in bag order already; Group must not reorder within the section.
+            table.sort(slots, function(a, b)
+                if a.bag ~= b.bag then
+                    return a.bag < b.bag
+                end
+                return a.slot < b.slot
+            end)
+            assert.are.same({ "0:2", "1:1", "2:3" }, ids(find(L.Group(slots), "PINNED")))
+        end)
+
+        it("orders two pinned IDs by list position, then bag order", function()
+            L.PINNED_ITEMS = { 5000, HEARTHSTONE }
+            local slots = {
+                item(0, 1, "MISC", HEARTHSTONE), item(0, 2, "MISC", 5000),
+                item(0, 3, "MISC", HEARTHSTONE), item(1, 1, "EQUIPMENT", 5000),
+            }
+            assert.are.same({ "0:2", "1:1", "0:1", "0:3" }, ids(find(L.Group(slots), "PINNED")))
+        end)
+
+        it("has no PINNED section when no pinned item is carried", function()
+            local sections = L.Group({ item(0, 1, "MISC", 200), empty(0, 2) })
+            assert.is_nil(find(sections, "PINNED"))
+            assert.are.same({ "MISC", "EMPTY" }, keys(sections))
+        end)
+
+        it("never pins an empty slot", function()
+            local slot = empty(0, 1)
+            slot.itemID = HEARTHSTONE
+            local sections = L.Group({ slot })
+            assert.is_nil(find(sections, "PINNED"))
+            assert.are.same({ "EMPTY" }, keys(sections))
+        end)
+
+        it("pins a pending slot (class unknown) by its itemID", function()
+            local slot = {
+                bag = 0, slot = 1, specialty = false,
+                facts = { itemID = HEARTHSTONE }, pending = true, -- no classID, no category yet
+            }
+            local sections = L.Group({ slot, item(0, 2, "MISC", 200) })
+            assert.are.same({ "PINNED", "MISC" }, keys(sections))
+            assert.are.same({ "0:1" }, ids(find(sections, "PINNED")))
+        end)
+
+        it("matches by number only, never by another ID, a name or a numeric string", function()
+            local slots = {
+                item(0, 1, "MISC", 6949),
+                item(0, 2, "MISC", "6948"),
+                { bag = 0, slot = 3, specialty = false, category = "MISC", pending = false,
+                    facts = { itemID = 1, name = "Hearthstone" } },
+                { bag = 0, slot = 4, specialty = false, category = "MISC", pending = false,
+                    facts = { name = "6948" } },
+                { bag = 0, slot = 5, specialty = false, category = "MISC", pending = false,
+                    facts = { itemID = { 6948 } } },
+            }
+            local sections = L.Group(slots)
+            assert.is_nil(find(sections, "PINNED"))
+            assert.are.equal(5, #find(sections, "MISC").slots)
+        end)
+
+        it("pins a Hearthstone in a specialty bag or the keyring too", function()
+            local slots = {
+                item(0, 1, "MISC", 200), item(1, 1, "MISC", HEARTHSTONE, true),
+                item(-1, 1, "MISC", HEARTHSTONE, true),
+            }
+            assert.are.same({ "1:1", "-1:1" }, ids(find(L.Group(slots), "PINNED")))
+        end)
+
+        describe("with Compute", function()
+            local function pinnedSections(copies)
+                local slots = {}
+                for i = 1, copies do
+                    slots[#slots + 1] = item(0, i, "MISC", HEARTHSTONE)
+                end
+                slots[#slots + 1] = item(0, 10, "QUEST", 100)
+                slots[#slots + 1] = item(0, 11, "MISC", 200)
+                return L.Group(slots)
+            end
+
+            it("flat: puts the Hearthstone at position 1, followed by the first group", function()
+                local sections = pinnedSections(1)
+                assert.are.equal(HEARTHSTONE, sections[1].slots[1].facts.itemID)
+                local r = L.Compute(sections, { columns = 8 })
+                local D = L.DEFAULTS
+                local step = D.cell + D.gap
+                assert.are.same({ x = D.padding, y = D.padding }, r.positions[1])
+                -- The next group follows in the same row with no break or gap.
+                assert.are.same({ x = D.padding + step, y = D.padding }, r.positions[2])
+                assert.are.same({ x = D.padding + 2 * step, y = D.padding }, r.positions[3])
+            end)
+
+            it("separated: the pinned group starts its own first row with no gap above", function()
+                local sections = pinnedSections(1)
+                local r = L.Compute(sections, { columns = 8, separateGroups = true })
+                local D = L.DEFAULTS
+                assert.are.same({ x = D.padding, y = D.padding }, r.positions[1])
+                -- The next group is groupGap below the pinned row, in the first column.
+                assert.are.same({ x = D.padding, y = D.padding + D.cell + D.groupGap }, r.positions[2])
+                assert.are.equal(expectedHeight(D, 3, 3), r.height)
+            end)
+
+            it("separated: a wrapped pinned group still starts at the top", function()
+                local sections = pinnedSections(10)
+                local r = L.Compute(sections, { columns = 8, separateGroups = true })
+                local D = L.DEFAULTS
+                assert.are.equal(D.padding, r.positions[1].y)
+                assert.are.equal(D.padding + D.cell + D.gap, r.positions[9].y)
+                assert.are.equal(r.positions[9].y + D.cell + D.groupGap, r.positions[11].y)
+            end)
+        end)
+
+        it("fits the 180-slot worst case with a PINNED section (8 sections) at scale 1", function()
+            local ORDER = { "QUEST", "EQUIPMENT", "CONSUMABLE", "CRAFTING", "MISC", "JUNK" }
+            -- Hearthstone, one item in each of the six categories, 172 empty slots.
+            local slots, n = { item(0, 1, "MISC", HEARTHSTONE) }, 1
+            for i, key in ipairs(ORDER) do
+                n = n + 1
+                slots[n] = item(0, n, key, 100 + i)
+            end
+            for _ = 1, 172 do
+                n = n + 1
+                slots[n] = empty(0, n)
+            end
+            local sections = L.Group(slots)
+            assert.are.equal(8, #sections)
+            assert.are.equal("PINNED", sections[1].key)
+            assert.are.equal("EMPTY", sections[8].key)
+            for _, separate in ipairs({ false, true }) do
+                local r = L.Compute(sections, { separateGroups = separate })
+                assert.is_true(r.width <= 1000, "width " .. r.width)
+                assert.is_true(r.height <= 620, "height " .. r.height)
+                assert.are.equal(1, r.scale)
+            end
+        end)
+    end)
 end)
