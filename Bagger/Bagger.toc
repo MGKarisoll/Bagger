@@ -1,0 +1,21 @@
+## Interface: 0
+## TODO(INTERFACE_VERSION): placeholder; confirm with /run print(GetBuildInfo()) (4th value), replaced in T015a
+## Title: Bagger
+## Notes: One combined bag window with colour-coded item categories.
+## Version: 0.1.0
+## SavedVariables: BaggerDB
+
+Locale/enUS.lua
+Locale/ruRU.lua
+Logic/Categories.lua
+Logic/Classifier.lua
+Logic/Layout.lua
+Logic/DB.lua
+Compat.lua
+Inventory.lua
+UI/Frame.lua
+UI/ItemButtons.lua
+UI/Sections.lua
+UI/Legend.lua
+UI/Money.lua
+Core.lua
