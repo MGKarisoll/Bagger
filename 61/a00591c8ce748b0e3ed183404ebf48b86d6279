@@ -1,0 +1,33 @@
+UI/ItemButtons.lua
+  s_3714b543d90edd::t_c2f69ee3731124 201-236,250,255,258-259,262-268,411,441
+specs/001-combined-bag-categories/contracts/modules.md
+  s_3714b543d90edd::t_093f167557070c 74,82
+specs/001-combined-bag-categories/contracts/ui-window.md
+  s_3714b543d90edd::t_00f084ba512f8a 56,70,85
+specs/001-combined-bag-categories/plan.md
+  s_3714b543d90edd::t_0dcc08818ed26d 109
+specs/001-combined-bag-categories/quickstart.md
+  s_3714b543d90edd::t_d63fb715e77617 83
+specs/001-combined-bag-categories/research.md
+  s_3714b543d90edd::t_d43de9b51ff604 150-152,168,173-177,229,272
+specs/001-combined-bag-categories/tasks.md
+  s_3714b543d90edd::t_0918525f97175a 94,96
+tests/unit/itembuttons_spec.lua
+  s_3714b543d90edd::t_a48187cc604d72 221-227,229,231,233,237,259-261,263,272-274,277,279,281-289,291,294,296,298-301,303-305,310-315,318,321,324,327,331,335
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "61a00591c8ce748b0e3ed183404ebf48b86d6279",
+  "prompts": {},
+  "sessions": {
+    "s_3714b543d90edd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ccf49165-d2f1-4d72-ac11-29a970326b88",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
