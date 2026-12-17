@@ -1,0 +1,25 @@
+.specify/memory/constitution.md
+  s_d70b15ad0b52ef::t_9474c3f3644624 11-12,102
+CLAUDE.md
+  s_d70b15ad0b52ef::t_2229be0736e40d 106-107
+specs/001-combined-bag-categories/plan.md
+  s_d70b15ad0b52ef::t_250e15ac6f2837 67,99,183
+specs/001-combined-bag-categories/tasks.md
+  s_d70b15ad0b52ef::t_6544be03451043 136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "78af037a066518f89b488b0ac2900740a225502b",
+  "prompts": {},
+  "sessions": {
+    "s_d70b15ad0b52ef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "14f88eb4-2a9e-4fd7-ab6c-28d560de9589",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
