@@ -1,0 +1,21 @@
+UI/ItemButtons.lua
+  s_e3cbe1390ee9d2::t_aa1384457bc6b2 113-154,160,209,380
+tests/unit/itembuttons_spec.lua
+  s_e3cbe1390ee9d2::t_0e853016697355 12,16,41-43,143-198,233-246
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "07dea060378272d24757aee20ef76da8b8c6dbdb",
+  "prompts": {},
+  "sessions": {
+    "s_e3cbe1390ee9d2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cdfb64fc-b8f1-4812-af53-73100f8232d4",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
