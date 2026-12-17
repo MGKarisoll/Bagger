@@ -1,0 +1,21 @@
+Bagger/Bagger.toc
+  s_db2ab1e0bbe13d::t_81f9c39d04edce 1-21
+specs/001-combined-bag-categories/tasks.md
+  s_db2ab1e0bbe13d::t_cf6b50b2e78235 31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "101f02b5862dd805cb21b1e6ea96e096ba063777",
+  "prompts": {},
+  "sessions": {
+    "s_db2ab1e0bbe13d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ff805fd6-68f8-4a3b-bc38-0733467e3478",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
