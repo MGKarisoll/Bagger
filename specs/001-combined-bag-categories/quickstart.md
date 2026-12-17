@@ -54,6 +54,9 @@ Run each line in game. Record the results in research.md and set `## Interface:`
 /run print("free", C_Container.GetContainerNumFreeSlots(-1), "family", select(2, C_Container.GetContainerNumFreeSlots(-1)))
 /run print("size", GetKeyRingSize and GetKeyRingSize(), C_Container.GetContainerNumSlots(-1))
 /run local f=ContainerFrame2; print("f2", f:GetID(), f:IsShown(), f.GetBagID and f:GetBagID(), f.bagID, f.name, f:GetName())
+/run print("cooldown API", type(C_Container.GetContainerItemCooldown), type(GetContainerItemCooldown))
+/run print(type(MoneyFrame_SetType), type(MoneyFrame_Update), BaggerMoneyFrame ~= nil, BaggerMoneyFrame and BaggerMoneyFrame:IsShown())
+/run local f=CreateFrame("Frame"); f:RegisterEvent("BAG_UPDATE"); f:SetScript("OnEvent", function(_,e,b) print(e, b) end)
 ```
 
 The first four keyring lines (research R14) were run on 2026-12-17 (client 1.60.1, ruRU) and are
@@ -61,7 +64,8 @@ verified: `keyring 32 0 -1 nil`, `fn nil table function function function` (`Tog
 exist), `free 27 family 0`, `size 8 32` (the keyring shows 8 slots, `GetKeyRingSize()`; 32 is the API
 maximum). The `ContainerFrame2` line and the "window open" variants were not run; T060 still needs:
 how the game opens the default keyring window, whether `BAG_UPDATE` fires with bag `-1` on key
-changes and growth.
+changes and growth (the `BAG_UPDATE` listener line above prints each event with its bag ID; `/reload`
+removes it).
 
 The last two lines list the real child names of a Bagger item button (run after `/reload` with Bagger
 installed); report them if item icons, counts or borders still look wrong. One more line gives the

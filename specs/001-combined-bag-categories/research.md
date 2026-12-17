@@ -37,14 +37,14 @@ before the related task is marked done.
 - **Alternatives considered**: Calling the APIs directly in each module was rejected because the
   build checks would be scattered across the code.
 
-- **Verified in game (2026-12-17)**: `C_Container` exists. The container, quest-info and cooldown functions resolve through it, so `Compat` uses the `C_Container` paths on this build.
+- **Verified in game (2026-12-17)**: `C_Container` exists and the quest-info function resolves (R4), so `Compat` uses the `C_Container` paths on this build (`/bagger debug`: `HasContainerAPI=true`). The T015a gate did not print the existence of `C_Container.GetContainerItemCooldown` on its own; the cooldown path stays OPEN (see the audit table, item R2-cooldown).
 
 ## R3. Item class / subclass IDs and quality (FR-012a)
 
 - **Decision**: Get the class and subclass with `GetItemInfoInstant(itemID)` (returns 6 and 7 are
   `classID` and `subclassID`). It reads client-side DB data and never needs a server round trip.
   Get quality from the container slot info (`quality` / 4th legacy return). Fallback when
-  `GetItemInfoInstant` is missing: returns 12 and 13 of `GetItemInfo(link)`. If those are also nil
+  `GetItemInfoInstant` is missing (**the case on this client**, see the verified note: the fallback is the active path): returns 12 and 13 of `GetItemInfo(link)`. If those are also nil
   (info not cached), the item is treated as "pending". **VERIFY IN-GAME**
 - **Rationale**: The IDs are the same in every locale, so ruRU and enUS give identical results. The
   instant path makes "pending" items rare (SC-002, FR-011).
@@ -143,7 +143,7 @@ before the related task is marked done.
 - **Alternatives considered**: A full rescan on every `BAG_UPDATE` was rejected because looting
   fires several of them per second.
 
-- **Verified in game (2026-12-17)**: `BAG_UPDATE_DELAYED`, `GET_ITEM_INFO_RECEIVED`, `QUEST_ACCEPTED` and `QUEST_REMOVED` register without error; `C_Timer.After` and `debugprofilestop` exist. Item-button helpers: `SetItemButtonTexture`, `SetItemButtonCount`, `SetItemButtonDesaturated`, `SetItemButtonQuality` and `CooldownFrame_Set` exist; `ContainerFrame_UpdateCooldown` is **missing**, so T020 must update cooldowns through `ns.Compat.GetCooldown` and `CooldownFrame_Set`.
+- **Verified in game (2026-12-17)**: `BAG_UPDATE_DELAYED`, `GET_ITEM_INFO_RECEIVED`, `QUEST_ACCEPTED` and `QUEST_REMOVED` register without error; `C_Timer.After` and `debugprofilestop` exist. Item-button helpers: `SetItemButtonTexture`, `SetItemButtonCount`, `SetItemButtonDesaturated`, `SetItemButtonQuality` and `CooldownFrame_Set` exist; `ContainerFrame_UpdateCooldown` is **missing**, so cooldowns are updated through `ns.Compat.GetCooldown` and `CooldownFrame_Set` (the code never calls `ContainerFrame_UpdateCooldown`).
 
 ## R8. Category colours and marking style (FR-009, FR-013)
 
@@ -328,6 +328,63 @@ before the related task is marked done.
   a classification rule for one item); matching by item name was rejected (ruRU, FR-012a);
   sorting by a priority number inside `Compute` was rejected (layout must stay a pure geometry
   function).
+
+## VERIFY IN-GAME audit, 2026-12-17 (T041)
+
+Audit of every **VERIFY IN-GAME** item in R1-R14 against the recorded results (T015a gate, `/bagger
+debug` output, the later diagnostics and the user's screenshots). This is a documentation audit: no
+game was run for it and nothing here is guessed. **VERIFIED** means a recorded in-game result with
+its date; **OPEN** means no evidence yet, with the exact step that closes it; no item FAILED, so no
+`Compat.lua` change is needed (every current result confirms the existing fallbacks). Client for all
+evidence: 1.60.1, build 71427, interface 16001, ruRU.
+
+| Item | To verify | Outcome | Evidence or closing step |
+|---|---|---|---|
+| R1 | Build and `## Interface:` | VERIFIED | `print(GetBuildInfo())` -> `1.60.1 71427 Dec 10 2026 16001` (2026-12-17); `Bagger.toc` carries 16001. |
+| R2 | `C_Container` path active | VERIFIED | `C_Container ~= nil` true (T015a); `/bagger debug`: `HasContainerAPI=true` (T026). |
+| R2-cooldown | `C_Container.GetContainerItemCooldown` exists (feeds `Compat.GetCooldown`) | OPEN | Not printed by the T015a gate; the legacy-global fallback exists in `Compat.lua`. Close: quickstart §3 line `GetContainerItemCooldown`, or row 8 (cooldown shown on a hovered item). |
+| R3 | `GetItemInfoInstant`, class/subclass source | VERIFIED | `GetItemInfoInstant` missing; `GetItemInfo(6948)` -> class 15, subclass 0 (T015a). `/bagger debug`: `HasInstantInfo=false`. The fallback is the active path; US2 is not blocked. |
+| R3-classes | Items of every category land in the right group | OPEN | Grouping and bracket colours seen in screenshots (T036) but no per-item class check. Close: quickstart row 5 (full) and rows 6, 7. |
+| R4 | Quest-info API | VERIFIED | `GetContainerItemQuestInfo` resolves, true (T015a); `/bagger debug`: `HasQuestInfo=true`. |
+| R4-behaviour | A quest-starter item of a non-quest class is classified Quest | OPEN | No such item has been checked. Close: quickstart row 7. |
+| R5-existence | All hook targets exist | VERIFIED | All nine functions are `function`, including `ToggleAllBags` (T015a); `/bagger debug`: `hooks missing: none` (T026). |
+| R5-takeover | Bag key, open-all key, bag-slot click give one Bagger window and no default frame | OPEN | `/bagger` opens one window; no default bag frame appeared next to Bagger in the user's later screenshots, after the `MaxBag` fix (carried range 0..5, `4 1 8`). The bag key, open-all key and bag-slot clicks were not reported. Close: quickstart rows 2 and 3. |
+| R5-game-open | The game's own opening and closing at vendor, mail, bank, AH, trade (`openedByGame`) | OPEN | No evidence. Close: quickstart rows 22 and 23. If row 22 fails, the bare `OpenAllBags()` question must be raised (ui-window contract). |
+| R6-template | `ContainerFrameItemButtonTemplate` can be created | VERIFIED | `pcall(CreateFrame, ..., "ContainerFrameItemButtonTemplate")` succeeded (T015a); the pool buttons display. |
+| R6-protection | Template button protection | VERIFIED | `IsProtected()` -> `false false` (T015a). The `ns.UI` guard stays as a safety net. |
+| R6-children | Template child objects | VERIFIED | Diagnostics: only Cooldown and IconQuestTexture named, 11 unnamed Textures, no FontString; Bagger draws its own icon and count (PR #85, #89). Display of icons, counts, brackets and empty-slot art confirmed in screenshots (T026, T036, T060). |
+| R6-click | Parent-ID convention: right-click use, drag, split, link, bank/mail/trade | OPEN | No evidence. Close: quickstart rows 11, 15, 16 (and 36 for the keyring bag `-1`). |
+| R6-combat | Window open and item use in combat | OPEN | Not tested; also the combat-`/reload` pool gap noted in T026. Close: quickstart rows 11, 13 (and 12 for a loot while in combat). |
+| R7-events | `BAG_UPDATE_DELAYED`, `GET_ITEM_INFO_RECEIVED`, `QUEST_ACCEPTED`, `QUEST_REMOVED` register; `C_Timer.After`, `debugprofilestop` exist | VERIFIED | All registered without error, both functions exist (T015a). |
+| R7-helpers | Item-button helpers | VERIFIED | `SetItemButtonTexture/Count/Desaturated/Quality` and `CooldownFrame_Set` exist; `ContainerFrame_UpdateCooldown` is missing, and the code never calls it (grep: no use), cooldowns go through `Compat.GetCooldown` and `CooldownFrame_Set` (T015a). |
+| R7-timing | Last full refresh under 50 ms | OPEN | `/bagger debug` last refresh was `n/a`, and later runs were not reported. Close: quickstart rows 4 and 29 (full inventory, then `/bagger debug`). |
+| R8 | Brackets (a decision, not a VERIFY item) | VERIFIED | Brackets visible in screenshots (T036, T060). |
+| R9-template | `SmallMoneyFrameTemplate` frame can be created; `MoneyFrame_Update` exists | VERIFIED | Both true (T015a). |
+| R9-setType | `MoneyFrame_SetType` exists | OPEN | Never checked; the call is guarded in `UI/Money.lua` (`type(...) == "function"` and `pcall`). Close: the `MoneyFrame_SetType` line in quickstart §3. |
+| R9-render | The frame renders at the footer, coin icons, `0c`, six-figure width (320) | OPEN | No evidence (T039). Close: quickstart rows 14 and 19, plus the `BaggerMoneyFrame` line in §3. |
+| R13-api | Bag-family API exists | VERIFIED | `C_Container.GetContainerNumFreeSlots or ...` resolves (T015a); `/bagger debug`: `HasBagFamily=true`; on the keyring it returns family 0 (R14). |
+| R13-specialty | A real specialty bag is dimmed and left out of the footer count | OPEN | Only the keyring case was seen (3 dimmed empty slots, footer 25/76, T060). A quiver, ammo pouch, soul-shard or profession bag has not been run. Close: quickstart row 24. |
+| R14-facts | Keyring bag `-1`, `KEYRING_CONTAINER`, `GetKeyRingSize` | VERIFIED | `keyring 32 0 -1 nil`, `fn nil table function function function`, `free 27 family 0`, `size 8 32` (2026-12-17). `ContainerFrame2` is the keyring window (earlier diagnostic, 18:30). `NUM_BAG_SLOTS` 4, `NUM_REAGENTBAG_SLOTS` 1, bag 5 holds 8 slots. |
+| R14-window | How the game opens the default keyring window; Bagger hides it | OPEN | `ToggleKeyRing` does not exist; the opening function is unknown. Close: quickstart row 35, plus the `ContainerFrame2` line in §3 run with the window open. |
+| R14-event | `BAG_UPDATE` fires with bag `-1` on a key change and on growth | OPEN | No evidence. Close: the `BAG_UPDATE` listener line in quickstart §3, then add and remove a key. |
+| R14-setid | `SetID(-1)` works on an item-button holder | OPEN | Keys display, but use was not tried. Close: quickstart row 36. |
+
+**Summary**: 14 VERIFIED (R1, R2, R3, R4, R5-existence, R6-template, R6-protection, R6-children,
+R7-events, R7-helpers, R8, R9-template, R13-api, R14-facts), 0 FAILED, 14 OPEN (R2-cooldown,
+R3-classes, R4-behaviour, R5-takeover, R5-game-open, R6-click, R6-combat, R7-timing, R9-setType,
+R9-render, R13-specialty, R14-window, R14-event, R14-setid). T041 stays unticked in `tasks.md` until
+the OPEN rows are closed.
+
+**In-game rows that close the OPEN items**: 2, 3 (R5-takeover); 22, 23 (R5-game-open); 11, 15, 16, 36
+(R6-click, R14-setid); 11, 12, 13 (R6-combat); 4, 29 (R7-timing); 5, 6, 7 (R3-classes,
+R4-behaviour); 8 (R2-cooldown); 14, 19 (R9-render); 24 (R13-specialty); 35 (R14-window); plus the §3
+lines for `GetContainerItemCooldown`, `MoneyFrame_SetType`/`BaggerMoneyFrame`, and the `BAG_UPDATE`
+listener (R14-event).
+
+**Text corrected by this audit**: R2's verified note claimed the cooldown function resolved (it was
+not checked); R3's decision text now says the fallback is the active path; R7's note now says the
+code never calls `ContainerFrame_UpdateCooldown`. No `Compat.lua` change: no verified result shows a
+bug.
 
 ## T026 US1 in-game results, 2026-12-17 (PARTIAL)
 
