@@ -660,3 +660,99 @@ To close T042 the user must:
    the next `/bagger debug` after combat ends shows the deferred re-layout's time.
 5. Report the numbers (or any hitch seen) and the build line from `/bagger debug`; they are then
    recorded here and `T042` can be ticked.
+
+## T045 full quickstart validation, 2026-12-17 (PARTIAL)
+
+T045 is **not complete**: it was started on the user's request. The offline checks were run for
+real (main at ed770cf, after PR #148); every in-game row below carries over the status recorded in
+the earlier sections (T026, T036, T060, T039, T042, T041 audit) and **none was upgraded**. There is
+no new in-game evidence in this section. The task stays unticked in `tasks.md` and issue #54 stays
+open ("In progress") until the user has run the rows listed at the end.
+
+### Offline checks (quickstart §1 and the constitution's mechanical gates)
+
+| Check | Command or method | Result | Verdict |
+|---|---|---|---|
+| luacheck | `luacheck .` | 0 warnings / 0 errors in 28 files | PASS |
+| busted | `busted` | 233 successes / 0 failures / 0 errors / 0 pending | PASS |
+| FR-006 / Principle III: no addon-originated item action | the grep from tasks.md, exactly as written (`UseContainerItem\|PickupContainerItem\|SplitContainerItem\|DeleteCursorItem\|EquipItemByName\|UseItemByName\|SendMail\|PickupMerchantItem`, `--include=*.lua`, excluding specs, tests, .claude, .specify) | No output, exit code 1 (no matches) | PASS |
+| Principle V globals | grep for `CreateFrame(` with a name, `_G`, `SLASH_`, `SlashCmdList`, `UISpecialFrames`, `BaggerDB` assignments, compared with `.luacheckrc` `globals` | Defined: `BaggerFrame` (`UI/Frame.lua:90`), `BaggerDB` (SavedVariables, `Core.lua:94`), `SLASH_BAGGER1` (`Core.lua:110`). Game-required names: `BaggerItemButtonN` (`UI/ItemButtons.lua:54`, the template derives its children from the name) and `BaggerMoneyFrame` (`UI/Money.lua:41`, `SmallMoneyFrameTemplate`). Writes into game tables: `SlashCmdList.BAGGER` (`Core.lua:111`), `tinsert(UISpecialFrames, "BaggerFrame")` (`UI/Frame.lua:142`). Item-button holders are anonymous. `.luacheckrc` allows exactly `BaggerFrame`, `BaggerDB`, `SLASH_BAGGER1`, `SlashCmdList`, `UISpecialFrames` (the two frame names above are created by name, not assigned, so luacheck does not see them). Everything else is local or on `ns` | PASS |
+| Combat safety of frame calls | grep `SetPoint\|Show\|Hide\|SetParent\|ClearAllPoints\|SetSize\|SetScale` in `UI/`, then read each guard | Guarded by `InCombatLockdown` (directly or through `inCombat()`): `setVisible` (`UI/Frame.lua:179-186`, defers to `PLAYER_REGEN_ENABLED`), `RestorePosition` (`UI/Frame.lua:353-360`), hiding a default container (`hideIfDefaultBag` via `Hooks.ShouldHideDefault(..., inCombat(), ...)`, `UI/Frame.lua:231-239`), `layoutAll` which holds every button `ClearAllPoints`/`SetPoint`/`Show` and `SetSize`/`SetScale` (`UI/Frame.lua:440-442`, `:471-474`) and is only reached from `UI:Refresh` after its combat early-return (`:490`), `ItemButtons.Init`/`SetHolderParent`/`Acquire`/`Release` (`UI/ItemButtons.lua:63`, `:81`, `:106`, `:123`). Cosmetic only (textures, FontStrings, brackets, GameTooltip): `UI/ItemButtons.lua:203-468`, `Frame.lua:44-69`. Own non-secure frames with no combat restriction: legend panel (`UI/Legend.lua`) and money anchor (`UI/Money.lua:44-51`). Whether the window frame really is unprotected in combat is the game's answer (`IsProtected()` false in T015a) | PASS offline; combat behaviour itself is rows 11-13, 28, 36 (NOT TESTED) |
+| No `OnUpdate` except the self-removing fallback | `grep -rn OnUpdate` (T042 audit) | Only `Inventory.lua:215-216`: one-frame fallback that clears its own script first | PASS |
+| No third-party libraries | file list of `git ls-files` outside specs/tests, `.toc` entries | No `Libs/` folder, no `.xml`, no library names; the `.toc` lists only Bagger's own files | PASS |
+| Build differences only in `ns.Compat` | grep `C_Container\|GetContainerItemInfo\|GetItemInfoInstant\|GetKeyRingSize\|KEYRING_CONTAINER` over all addon Lua files except `Compat.lua` | No matches outside `Compat.lua` | PASS |
+| User-facing strings go through `ns.L` | grep `SetText(`, `SetFormattedText`, `AddLine(` and `print(` in `Core.lua`, `Inventory.lua`, `UI/` | Every `SetText` in UI takes `ns.L.*`, a count or a formatted money amount. The only `print(` is `say()` (`Core.lua:9`); all `/bagger debug` lines, the login-step failure line and the `/bagger [debug]` usage line are plain English, which is allowed by the T014 decision (diagnostics, not UI) | PASS |
+| Locale key sets | compare keys of `Locale/enUS.lua` with `Locale/ruRU.lua` | enUS 14 keys, ruRU 13. The only difference is `TITLE` (`"Bagger"`, the addon's name): ruRU does not override it, so it falls back to the enUS value on purpose. The other 13 keys (six `CAT_*`, `FREE_SLOTS`, `LEGEND`, `SPECIALTY_SLOT`, `GROUPS_BUTTON`, `GROUPS`, `GROUPS_ON`, `GROUPS_OFF`) exist in both | PASS (`TITLE` intentionally untranslated) |
+| SavedVariables schema | `contracts/saved-variables.md` against `Logic/DB.lua` | Both say version 2 (`DB.lua:8` `VERSION = 2`); per-character `separateGroups` boolean, absent = off, malformed value dropped (`DB.lua:33-37`, `:68-70`); v1 to v2 step documented | PASS |
+
+**Violations found: none. No code changed, so no spec or fix commit.**
+
+### Quickstart §4 rows (rows 1-37; no later rows exist)
+
+Status values are copied from the earlier sections. PASS: 0. PARTIAL: 7 (rows 1, 2, 4, 5, 30, 33,
+34). NOT TESTED: 30 (the rest). No row has a recorded in-game PASS.
+
+| Row | Scenario | Status | Evidence |
+|---|---|---|---|
+| 1 | Login, `/reload`: no Lua errors, window closed | PARTIAL | T026: loads after the fixes, no further Lua errors reported |
+| 2 | Bag key, open-all key, bag slots: one Bagger window | PARTIAL | T026: opened via `/bagger` only; bag key, open-all key, bag-slot clicks not reported |
+| 3 | Escape / bag key closes the window | NOT TESTED | T026 |
+| 4 | Fill every slot, `/bagger debug`: fits, free 0/N, refresh < 50 ms | PARTIAL | T026: 42 items + 26 empty shown, footer 26/68, fits on screen; not full; no refresh time (T042: NOT MEASURED) |
+| 5 | 3+ items of each category, right group and bracket colour, 95% | PARTIAL | T036: grouping and bracket colours visible in screenshots; items not counted, class/subclass unchecked (T060 re-run: NOT TESTED) |
+| 6 | Grey weapon lands in Junk | NOT TESTED | T036: no grey items in the bags |
+| 7 | Quest-starter item of a non-quest class | NOT TESTED | T036, T041 audit (R4-behaviour OPEN) |
+| 8 | Hover: tooltip, icon, count, cooldown | NOT TESTED | T036: icons and counts visible, tooltips and cooldowns not reported |
+| 9 | `?` legend: six categories, specialty row | NOT TESTED | T036: button seen, panel not opened |
+| 10 | Empty one category, loot one | NOT TESTED | T036 |
+| 11 | Right-click potion/food in combat | NOT TESTED | T026 |
+| 12 | Loot during combat | NOT TESTED | T036 |
+| 13 | Open bags in combat | NOT TESTED | T026 (combat `/reload` pool gap noted there) |
+| 14 | Vendor: sell, buy; money matches default UI | NOT TESTED | T039: no in-game evidence |
+| 15 | Mail attach, trade, bank drag | NOT TESTED | T026 |
+| 16 | Shift-click link; split stack | NOT TESTED | T026 |
+| 17 | Swap a bag (out of combat) | NOT TESTED | T026 |
+| 18 | Move window, `/reload`, other character | NOT TESTED | T026 |
+| 19 | 0 money / large gold | NOT TESTED | T039: no in-game evidence; width 320 is an estimate |
+| 20 | Fresh login with an uncached item | NOT TESTED | T036 |
+| 21 | All other addons disabled, repeat 1-4 (SC-005) | NOT TESTED | T026; no run with other addons off |
+| 22 | Game opens/closes bags at vendor, mail, bank, AH, trade | NOT TESTED | T026, T041 audit (R5-game-open OPEN) |
+| 23 | Bag key, then vendor and leave: window stays open | NOT TESTED | T026 |
+| 24 | Specialty bag: dimmed empties, footer excludes them | NOT TESTED | T026, T060 re-run: only the keyring case seen (row 34) |
+| 25 | Fresh character: no names, continuous grid, `G` button | NOT TESTED | T060 re-run |
+| 26 | `G` button: groups on rows, highlight, tooltip | NOT TESTED | T060 re-run (a group-toggle-on screenshot exists in T036, but the button click and tooltip were not reported) |
+| 27 | Separate groups kept after `/reload`, per character | NOT TESTED | no evidence in any section |
+| 28 | `G` button in combat | NOT TESTED | no evidence in any section |
+| 29 | Full inventory, button off and on: fits, refresh < 50 ms | NOT TESTED | T042: NOT MEASURED |
+| 30 | Hearthstone first slot, flat layout | PARTIAL | T060: an icon that looks like the Hearthstone is first; not confirmed, absence from Miscellaneous and bracket colour unchecked |
+| 31 | Hearthstone, separate groups on | NOT TESTED | T060 |
+| 32 | Move the Hearthstone, `/reload`: still first | NOT TESTED | T060 |
+| 33 | Keys after carried items, Miscellaneous bracket | PARTIAL | T060: five keys after all carried items in bag order, brackets visible; Miscellaneous colour not confirmed |
+| 34 | Empty keyring slots dimmed and last; footer excludes them; 0/N | PARTIAL | T060: 3 empty keyring slots dimmed and last, footer 25/76; the 0/N case with full general slots not tested |
+| 35 | Keyring key/button opens `BaggerFrame`, no default keyring window | NOT TESTED | T060 (R14-window OPEN) |
+| 36 | Right-click a key, in and out of combat | NOT TESTED | T060 (R14-setid OPEN) |
+| 37 | `/bagger debug` prints keyring bag ID and slot count | NOT TESTED | T060 |
+
+### Still to run in game to complete T045
+
+Run the rows in this order (grouped to limit travel); each expected result is the one in
+quickstart §4. Report anything that differs, with the exact message. Rows 1, 2, 4, 5, 30, 33 and 34
+are PARTIAL and need the full version.
+
+1. **Anywhere, no setup** (also run the §3 lines for `GetContainerItemCooldown`, `MoneyFrame_SetType`/`BaggerMoneyFrame` and the `BAG_UPDATE` listener from the T041 audit):
+   - Row 1: `/reload`: no Lua errors, window closed.
+   - Row 2: bag key, open-all key, click each bag slot: one Bagger window, no default bag frame.
+   - Row 3: Escape or bag key again: the window closes.
+   - Rows 5-6-7: carry 3+ items per category (and a grey weapon, a quest-starter item): right group and bracket colour, at least 95% correct; the grey weapon is in Junk; the quest-starter is in Quest items.
+   - Row 8: hover items: normal tooltip; icon, count and cooldown readable.
+   - Row 9: click `?`: six categories with colours, then the dimmed specialty-slot row.
+   - Row 10: empty one category, then loot one: the group takes no room, then reappears in order.
+   - Rows 17, 18, 19, 20: swap a bag (slot count matches); move the window, `/reload`, log on another character (position kept per character); 0 money and large gold (`0` copper, full value readable); fresh login with an uncached item (Miscellaneous, recoloured when info arrives).
+   - Rows 25-26-27: fresh character or `BaggerDB = nil` + `/reload`: no names, one continuous grid, `G`/`Г` button not highlighted; click `G`: groups start new rows, highlighted, tooltip "on", click again "off"; `/reload` and another character: choice kept per character.
+2. **At a vendor**: row 14: right-click sells, a purchase works, money updates to match the default UI.
+3. **At a mailbox, bank, auction house and trade**: row 15: attach, trade and bank drag work like the default bags. Row 16 (any place): shift-click inserts a link; split dialog works. Rows 22 and 23: with the window closed, open each of vendor, mail, bank, AH and trade, then leave: Bagger opens with no default bag frame and closes on leaving; opened with the bag key first, it stays open after leaving. If row 22 fails, stop and report (bare `OpenAllBags()` question).
+4. **In combat**: rows 11, 12, 13, 28: right-click a potion/food (used, no "action blocked"); loot (icon, count, colour update; re-layout after combat); open the bags (window opens, items usable); click `G` (highlight changes at once, no "action blocked", layout changes after combat). Also a `/reload` in combat if possible (pool gap noted in T026).
+5. **With a specialty bag**: row 24: empty slots dimmed and last in the Empty area, footer excludes them and reads 0/N once the general slots are full, an item put into a dimmed slot looks normal.
+6. **With a keyring**: rows 33, 34, 35, 36, 37: keys after the carried items with the Miscellaneous bracket; empty keyring slots dimmed and last, footer 0/N with the general slots full; the keyring key/button opens `BaggerFrame` and no default keyring window (note which function/button opens it); right-click a key in and out of combat uses it; `/bagger debug` prints keyring bag `-1` and `GetKeyRingSize()` slots (8 at the last check).
+7. **With the Hearthstone**: rows 30, 31, 32: first slot in the flat layout, then Quest follows without a break, not repeated in Miscellaneous, Miscellaneous bracket colour; with separate groups on it sits alone at the start of the first row; moved to another bag or the last slot and `/reload`, it is still first and nothing else reorders.
+8. **Full inventory plus `/bagger debug`**: rows 4 and 29 (and T042): fill every general-purpose slot, open the window with the button off and on: every item shown once, free 0/N, the window fits at the default scale; `/bagger debug` last refresh under 50 ms (read it after several refreshes, report the worst of three).
+9. **Other addons disabled**: row 21 (SC-005): disable every other addon, then repeat rows 1-4: Bagger works standalone, no Lua errors.
