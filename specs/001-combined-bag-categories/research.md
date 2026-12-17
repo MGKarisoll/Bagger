@@ -432,6 +432,63 @@ brackets (PR #105, issue #104); empty slots were invisible when the template art
 items in the right group with the right bracket colour, at least 95% correct, and note any
 misplaced item with its class/subclass).
 
+## T060 pinned Hearthstone and keyring in-game results, 2026-12-17 (PARTIAL)
+
+T060 is **not complete**: it was started on the user's request with one screenshot as the only new
+evidence. Nothing below is marked PASS; rows with no evidence are NOT TESTED. The task stays open in
+`tasks.md` and issue #129 stays open ("In progress") until the user has run the remaining rows.
+
+**Offline** (main at 03ea8ff, after PRs #131-#139): `luacheck .` reports 0 warnings / 0 errors in
+26 files; `busted` reports 225 successes / 0 failures / 0 errors. The CHANGELOG entries added by
+T059 (Hearthstone first, keyring as specialty slots, default keyring window no longer shown) match
+the shipped behaviour as far as it is verified; they were not changed.
+
+**Evidence**: one screenshot of the Bagger window, client 1.60.1 build 71427, ruRU, after PRs
+#131-#139 were merged, default flat layout (group toggle off).
+- (a) What appears to be the Hearthstone icon is the first slot at the top-left of the grid. The
+  user did not state that it is the Hearthstone; it only looks like it.
+- (b) Five keys (red, purple and others) appear after all items of the carried bags, at the end of
+  the item block, in bag order, before the Empty area.
+- (c) The Empty area holds 28 empty slots (25 general-purpose + the 3 empty keyring slots;
+  `GetKeyRingSize()` = 8 with 5 keys). The last three look darker (dimmed) than the others.
+- (d) The footer reads 25/76, unchanged from before the keyring was added: the keyring slots are
+  not counted.
+- (e) A bright blue glow (probably the template's "new item" art) shows on a block of item slots.
+  Cosmetic; no Bagger bug known.
+- (f) The category corner brackets are visible.
+
+**Already verified earlier** (T053, R14, same client): keyring bag `-1`, `KEYRING_CONTAINER` = `-1`,
+API slot count 32 but `GetKeyRingSize()` = 8, bag family 0, `ToggleKeyRing` does not exist,
+`ContainerFrame2` has bag ID -1. See R14 "Verified in game".
+
+**Rows (quickstart §4)**
+
+| Row | Scenario | Status | Evidence / what is missing |
+|---|---|---|---|
+| 30 | Hearthstone first, flat layout | PARTIAL | An icon that looks like the Hearthstone is the first slot (a). Not confirmed that it is the Hearthstone, nor that it is absent from Miscellaneous, nor its bracket colour; the Quest group following without a break was not reported. |
+| 31 | Hearthstone, separate groups on | NOT TESTED | Screenshot is the flat layout only. |
+| 32 | Move the Hearthstone, `/reload` | NOT TESTED | |
+| 33 | Keys after the carried items, Miscellaneous bracket | PARTIAL | Five keys sit after all carried items, in bag order, with brackets visible (b, f). The bracket colour was not confirmed to be the Miscellaneous colour. |
+| 34 | Empty keyring slots dimmed and last; footer excludes them; 0/N when general slots are full | PARTIAL | 3 empty keyring slots look dimmed and are last in the Empty area (c); footer 25/76 does not count the keyring (d). The case with every general-purpose slot full (0/N) was not tested. |
+| 35 | Keyring key/button opens `BaggerFrame`, no default keyring window | NOT TESTED | |
+| 36 | Right-click a key, in and out of combat | NOT TESTED | |
+| 37 | `/bagger debug` prints keyring bag ID and size | NOT TESTED | |
+| 5 (re-run) | 3+ items of each category, brackets | NOT TESTED | Brackets visible (f), but no per-category count. |
+| 9 (re-run) | `?` legend | NOT TESTED | |
+| 24 (re-run) | Specialty bag empties dimmed, footer 0/N when full | NOT TESTED | The keyring case is covered by row 34 only. |
+| 25 (re-run) | Fresh character: no names, continuous grid, `G` button | NOT TESTED | |
+| 26 (re-run) | `G` button toggles groups, tooltip | NOT TESTED | |
+
+**Still VERIFY IN-GAME (R14), open**:
+- How the game opens the default keyring window (bag bar button, key binding, which function;
+  `ToggleKeyRing` does not exist), and that Bagger hides it (row 35).
+- Whether `BAG_UPDATE` fires with bag `-1` when a key is added or removed, and when the keyring
+  grows past its current size.
+- Whether `SetID(-1)` works on an item button holder: right-click on a key (row 36).
+
+**Still to run in game**: rows 30 (confirm), 31, 32, 33 (bracket colour), 34 (full general slots),
+35, 36, 37, and the re-runs of 5, 9, 24, 25, 26.
+
 ## In-game result 2026-12-17: carried-bag range includes the reagent bag slot
 
 `/run print(NUM_BAG_SLOTS, NUM_REAGENTBAG_SLOTS, C_Container.GetContainerNumSlots(5))` printed
