@@ -1,0 +1,31 @@
+specs/001-combined-bag-categories/contracts/modules.md
+  s_12bead6b7171a7::t_be68224a1f3de6 1-63
+specs/001-combined-bag-categories/contracts/saved-variables.md
+  s_12bead6b7171a7::t_364e08575e7805 1-32
+specs/001-combined-bag-categories/contracts/ui-window.md
+  s_12bead6b7171a7::t_ae4a2067f2e0cf 1-47
+specs/001-combined-bag-categories/data-model.md
+  s_12bead6b7171a7::t_cddf35db05086f 1-124
+specs/001-combined-bag-categories/plan.md
+  s_12bead6b7171a7::t_74b96e98faa955 1-141
+specs/001-combined-bag-categories/quickstart.md
+  s_12bead6b7171a7::t_95af93a6aa84f3 1-71
+specs/001-combined-bag-categories/research.md
+  s_12bead6b7171a7::t_300d8b3a384e87 1-165
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9bc0804606c9a002b44f96586defdde5ed469c76",
+  "prompts": {},
+  "sessions": {
+    "s_12bead6b7171a7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "847f4db0-ba57-48ad-92b3-f3a7718bc17a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
