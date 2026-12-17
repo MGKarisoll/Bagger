@@ -7,9 +7,11 @@
 ## Summary
 
 Replace the default bag frames with one movable `BaggerFrame` that shows every slot of the backpack
-and the equipped bags. Items are grouped into six colour-coded category sections (Quest items,
-Equipment, Consumables, Crafting materials, Miscellaneous, Junk), followed by an Empty area, a
-free-slot counter and a money display. Empty slots of specialty bags are dimmed, placed last
+and the equipped bags. Items are grouped by category (Quest items, Equipment, Consumables,
+Crafting materials, Miscellaneous, Junk), each item marked with corner brackets in its category
+colour, followed by the empty slots, a free-slot counter and a money display. The groups are
+concatenated into one continuous grid with no names; a title-bar button (persisted per
+character) switches "separate groups" on, so each group starts a new row (FR-017). Empty slots of specialty bags are dimmed, placed last
 and left out of the free-slot count (R13).
 
 Technical approach:
@@ -64,7 +66,7 @@ files
 | I. Client API Fidelity | ✅ Pass, with verification items | Every uncertain container, item-info, quest-info and bag-family API goes through `Compat` with a feature check and fallback (R2–R4, R13); the bag functions to hook, the button template, the events and the money frame are feature-checked where they are used (R5–R7, R9). Uncertain calls are listed as **VERIFY IN-GAME** with `/run` checks in quickstart §3. The interface value TODO stays open until the user records it (R1). |
 | II. Combat-Safe & Taint-Free | ✅ Pass | Only `hooksecurefunc` post-hooks, no global overwrites (R5). Buttons use the secure Blizzard item template and are pre-created at login (R6). `SetPoint`/`Show`/`Hide` on buttons only outside `InCombatLockdown()`, otherwise deferred to `PLAYER_REGEN_ENABLED` (R7, FR-014a). |
 | III. Non-Destructive Item Handling | ✅ Pass | No code path moves, sells or uses items. All actions come from the template's click handlers. No sorting in this feature. Locked items are not reclassified. |
-| IV. Lightweight Performance | ✅ Pass | Dirty-bag batching through `BAG_UPDATE_DELAYED`. Cosmetic events touch only affected buttons. Button and header pools are reused. No `OnUpdate` except a self-removing one-frame fallback (R7). |
+| IV. Lightweight Performance | ✅ Pass | Dirty-bag batching through `BAG_UPDATE_DELAYED`. Cosmetic events touch only affected buttons. The button pool is reused. No `OnUpdate` except a self-removing one-frame fallback (R7). |
 | V. Simplicity & Self-Containment | ✅ Pass | No libraries. The only globals are `BaggerFrame` and `BaggerDB`, plus `SLASH_BAGGER1` for `/bagger`. Legend and debug slash command are the only extras, and both trace to FR-012 and Principle I verification. |
 | Workflow gates | ✅ Planned | luacheck plus busted for pure logic (Categories, Classifier, Layout, DB). The in-game checklist covers login/reload, combat, full inventory and vendor/bank/mail; the interrupted-sort check is N/A because this feature has no sorting. `.toc` `## Version:` and a CHANGELOG entry are part of release. |
 
@@ -100,14 +102,13 @@ Locale/
 Logic/                      # Pure, unit-tested: no WoW API calls
 ├── Categories.lua          # Category defs, colours, class/subclass table
 ├── Classifier.lua          # Classify(facts) -> key, pending
-├── Layout.lua              # Group + Compute positions
-└── DB.lua                  # Migrate, CharKey
+├── Layout.lua              # Group + Compute positions (flat or separated groups)
+└── DB.lua                  # Migrate (schema v2), CharKey, separateGroups
 Compat.lua                  # C_Container / legacy shim, quest info, item instant info, bag family
 Inventory.lua               # Slot table, events, dirty batching, combat deferral
 UI/
 ├── Frame.lua               # BaggerFrame, drag/save position, footer, hooks (R5)
 ├── ItemButtons.lua         # Button pool, bag holders, corner brackets, specialty dimming, refresh
-├── Sections.lua            # Header pool, section show/hide
 ├── Legend.lua
 └── Money.lua
 Core.lua                    # ADDON_LOADED / PLAYER_LOGIN wiring, /bagger
@@ -128,6 +129,23 @@ CHANGELOG.md
 **Structure Decision**: The repository root is the addon folder (link or copy it to
 `Interface/AddOns/Bagger`); the Spec Kit docs, tests and tooling config sit beside the addon files
 and are harmless in the client. Pure logic is separated into `Logic/` so busted can load it without the game (constitution workflow gate).
+
+## Amendment 2026-12-17: flat layout and group toggle (FR-014, FR-017)
+
+- **Why**: in-game testing of the section headers showed the names are unnecessary (the brackets
+  and legend identify categories) and waste space; the player wants one continuous grid.
+- **Layout**: `Layout.Compute` gains `opts.separateGroups` (default false = flat) and drops header
+  positions; `ColumnsFor` takes the flag. `UI/Sections.lua` (header pool) is deleted together with
+  `ns.Sections`, its spec and its `.toc` line; the `EMPTY` locale key goes with it.
+- **Persistence**: the choice is per character in `BaggerDB.chars[key].separateGroups`, like the
+  window position (FR-007 precedent), so schema v2 with a v1 → v2 migration step; a missing value
+  means off. No new global.
+- **Constitution**: Principle I: only frame API already in use (`CreateFrame` Button,
+  `LockHighlight`, `GameTooltip`), no new client API to verify beyond `LockHighlight`
+  (quickstart §4 row 25). Principle II: the click changes a SavedVariables flag and calls
+  `ns.UI:Refresh`, which already defers positioning to `PLAYER_REGEN_ENABLED`. Principle III: no
+  item action. Principle IV: no new events, no `OnUpdate`; one button, no new pool. Principle V:
+  strings through `ns.L`; no new global.
 
 ## Complexity Tracking
 

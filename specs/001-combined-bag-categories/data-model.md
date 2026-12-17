@@ -14,7 +14,7 @@ dependency and are unit-tested.
 | `precedence` | integer 1–6 | Classification order (FR-010): QUEST 1, JUNK 2, EQUIPMENT 3, CONSUMABLE 4, CRAFTING 5, MISC 6 |
 | `order` | integer 1–6 | Display order (FR-014): QUEST 1, EQUIPMENT 2, CONSUMABLE 3, CRAFTING 4, MISC 5, JUNK 6 |
 | `color` | `{r,g,b}` 0–1 | See research R8 |
-| `labelKey` | string | Locale key for the section header and legend |
+| `labelKey` | string | Locale key for the legend (the window shows no category headers, FR-014) |
 
 The class table maps classID to a category key, for classes that map as a whole:
 
@@ -93,39 +93,53 @@ so it is classified normally; every occupied slot always has a category (FR-008)
 applies when the `itemID` in a locked slot differs from the one that was classified. On unlock
 the slot is re-classified, and a re-layout is requested if the category changed.
 
-## CategorySection (built by `Logic/Layout.lua` `Group`; headers drawn by `UI/Sections.lua`)
+## CategorySection (built by `Logic/Layout.lua` `Group`; no header is drawn)
+
+A *category group* in the player's terms. It has no label: the window shows no category names
+(FR-014); the corner-bracket colour and the legend identify the category.
 
 | Field | Type | Notes |
 |---|---|---|
 | `key` | category key or `"EMPTY"` | `EMPTY` is always last |
-| `header` | FontString | text = localized name, coloured with the category colour; EMPTY header is uncoloured |
 | `slots` | array of BagSlot | bag order kept (bag asc, slot asc). In `EMPTY`, slots with `specialty == false` come first and `specialty == true` slots follow, each group in bag order (FR-014) |
-| `visible` | boolean | false when `#slots == 0` (FR-014); this applies to `EMPTY` too, so with no empty slots of either kind (general-purpose or specialty) the Empty area and its header are hidden |
+| `visible` | boolean | false when `#slots == 0` (FR-014); this applies to `EMPTY` too, so with no empty slots of either kind it takes no room |
 
 ## Layout (pure, `Logic/Layout.lua`)
 
-`Compute(sections, opts) → { positions = { [i] = {x,y} }, headers = { [key] = {x,y} }, width, height, scale }`
-with `opts = { columns, cell, gap, headerHeight, padding, maxHeight }`, each optional: `columns`
-defaults to `ColumnsFor(total slots)`, the rest to `ns.Layout.DEFAULTS` (contracts/modules.md §
-`ns.Layout`).
+`Compute(sections, opts) → { positions = { [i] = {x,y} }, width, height, scale }`
+with `opts = { columns, separateGroups, cell, gap, groupGap, padding, maxHeight }`, each optional:
+`columns` defaults to `ColumnsFor(total slots, separateGroups)`, `separateGroups` to `false`, the
+rest to `ns.Layout.DEFAULTS` (contracts/modules.md § `ns.Layout`).
 `i` is the slot's index in the concatenation of `sections[k].slots` in section order.
 
-- Sections are placed in `order`; hidden sections are skipped.
-- Each section starts a new row under its header and wraps at `columns`.
+- Sections are placed in `order`; hidden sections are skipped. There are no headers (FR-014).
+- **Flat (`separateGroups` false, the default, FR-017)**: the slots of all visible sections are
+  laid out as one list, left to right, wrapping at `columns`. A group never starts a new row and
+  there is no gap between groups.
+- **Separated (`separateGroups` true)**: each visible section starts a new row and wraps at
+  `columns`; the next section's first row is `groupGap` below the previous section's last row
+  (instead of `gap`).
 - Defaults (`ns.Layout.DEFAULTS`, UI units at UI scale 1, where the screen is 768 tall):
-  `cell = 37` (the item button size), `gap = 2`, `headerHeight = 14`, `padding = 8`,
+  `cell = 37` (the item button size), `gap = 2`, `groupGap = 6`, `padding = 8`,
   `maxWidth = 1000` (fits a 4:3 screen, 1024 wide), `maxHeight = 620` (leaves 148 of the 768
   for the title bar, footer and screen margin).
-- `ColumnsFor(totalSlots)` returns the smallest column count from 8 up to
+- `ColumnsFor(totalSlots, separateGroups)` returns the smallest column count from 8 up to
   `maxColumns = floor((maxWidth - 2·padding + gap) / (cell + gap))` (= 25) whose **worst-case**
-  height fits `maxHeight`, or `maxColumns` if none does. Worst case: 7 sections (6 categories +
-  EMPTY), six holding 1 slot each and one holding the rest, so
-  `rows = min(totalSlots, 6) + ceil(max(0, totalSlots - 6) / columns)`.
-- `height = 2·padding + headers·headerHeight + rows·cell + (rows − 1)·gap`, where `headers` is
-  the number of visible sections and `rows` is the total row count over all of them; there is no
-  other spacing.
-- For 180 slots at 25 columns the worst case is 13 rows, height = 619, so a full inventory of
-  36-slot bags fits at the default scale without scrolling (spec edge case).
+  height fits `maxHeight`, or `maxColumns` if none does.
+  - Flat: `rows = ceil(totalSlots / columns)`.
+  - Separated: worst case is 7 sections (6 categories + EMPTY), six holding 1 slot each and one
+    holding the rest, so `rows = min(totalSlots, 6) + ceil(max(0, totalSlots - 6) / columns)`
+    over `g = min(totalSlots, 7)` sections.
+- `height = 2·padding + rows·cell + (rows − g)·gap + (g − 1)·groupGap`, where `rows` is the
+  total row count over all visible sections and `g` the number of visible sections that start a
+  new row: `g = 1` when flat (so the formula reads `2·padding + rows·cell + (rows − 1)·gap`),
+  the number of visible sections when separated. There is no other spacing. `rows = 0` gives
+  `height = 2·padding`.
+- `width = 2·padding + usedColumns·cell + (usedColumns − 1)·gap`, `usedColumns` being the widest
+  row (at most `columns`).
+- Example: 180 slots flat → 12 columns, 15 rows, height 16 + 555 + 28 = 599; separated → 22
+  columns, worst case 14 rows over 7 groups, height 16 + 518 + 14 + 36 = 584; both fit
+  `maxHeight` without scrolling (spec edge case).
 - `scale = min(1, maxHeight / height)` is a fallback for bags larger than 36 slots only. The UI
   applies it with `BaggerFrame:SetScale()` out of combat. The saved window position is read
   with `GetPoint()` and restored with `SetPoint()` after the scale is set, so both use the
@@ -140,10 +154,11 @@ BagSlots with `specialty == false`. Specialty-bag slots are in neither number (F
 
 ```lua
 BaggerDB = {
-  version = 1,
+  version = 2,
   chars = {
     ["<Realm>-<Character>"] = {
       position = { point = "BOTTOMRIGHT", relativePoint = "BOTTOMRIGHT", x = -60, y = 120 },
+      separateGroups = false,           -- nil until the player first clicks the toggle (FR-017)
     },
   },
 }
@@ -151,9 +166,10 @@ BaggerDB = {
 
 | Field | Type | Rules |
 |---|---|---|
-| `version` | integer | `1` for this schema; `Migrate` sets it |
+| `version` | integer | `2` for this schema; `Migrate` sets it |
 | `chars` | table keyed by `DB.CharKey(realm, name)` = `"Realm-Name"` | created empty by `Migrate` |
 | `chars[key].position` | table or nil | nil until the player first moves the window |
+| `chars[key].separateGroups` | boolean or nil | nil until the player first clicks the group button; nil and any non-boolean mean `false` (continuous grid) |
 | `position.point`, `position.relativePoint` | string | one of `TOPLEFT`, `TOP`, `TOPRIGHT`, `LEFT`, `CENTER`, `RIGHT`, `BOTTOMLEFT`, `BOTTOM`, `BOTTOMRIGHT` |
 | `position.x`, `position.y` | number | any finite number |
 
@@ -161,8 +177,12 @@ BaggerDB = {
 `DB.DEFAULT_POSITION` (`BOTTOMRIGHT`, `BOTTOMRIGHT`, -60, 120). Invalid values are never an
 error (contracts/saved-variables.md § Rules).
 
-`DB.Migrate(db)` takes any older shape (including nil) and returns a v1 table without dropping
-existing keys.
+`DB.ResolveSeparateGroups(entry)` is `true` only when `entry` is a table and
+`entry.separateGroups == true`; every other value is `false` (never an error).
+
+`DB.Migrate(db)` takes any older shape (including nil) and returns a v2 table without dropping
+existing keys. The v1 → v2 step removes a `separateGroups` that is not a boolean from each
+character entry; a v1 table has none, so a v1 character starts on the continuous grid.
 
 ## Money (runtime)
 

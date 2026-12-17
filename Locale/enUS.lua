@@ -10,10 +10,13 @@ ns.L = setmetatable({
     CAT_CRAFTING = "Crafting",
     CAT_MISC = "Miscellaneous",
     CAT_JUNK = "Junk",
-    EMPTY = "Empty",
     FREE_SLOTS = "%d/%d",
     LEGEND = "Categories",
     SPECIALTY_SLOT = "Specialty bag",
+    GROUPS_BUTTON = "G",
+    GROUPS = "Separate groups",
+    GROUPS_ON = "on",
+    GROUPS_OFF = "off",
 }, {
     __index = function(_, key)
         return key
