@@ -596,3 +596,67 @@ open ("In progress") until the user has run rows 14 and 19.
 original range 0..`NUM_BAG_SLOTS` skipped it. The upper bound is now `ns.Compat.MaxBag()` =
 `NUM_BAG_SLOTS + (NUM_REAGENTBAG_SLOTS or 0)`, shared by Inventory, the item-button pool and the
 bag hooks. The keyring is bag -1 on this client (shown since the 2026-12-17 amendment, R14, through `ns.Compat.KeyringBag()`, not through this range) and bank bags stay above the range: untouched.
+
+## T042 performance pass, 2026-12-17 (PARTIAL)
+
+Status: the **static audit is done** (below). The **50 ms measurement (SC-002) is NOT MEASURED (no
+in-game value yet)**: the only `/bagger debug` output so far was taken before the first successful
+refresh and read `last full refresh: n/a`. No number is recorded here on purpose. T042 stays
+unticked in `tasks.md` until the measurement exists.
+
+### Static audit
+
+| Item | File:line | Verdict |
+|---|---|---|
+| `OnUpdate` use: one-frame fallback frame, script removes itself before calling `Flush` | `Inventory.lua:215-216` | OK. Only when `C_Timer.After` is missing (`:211`) *and* `BAG_UPDATE_DELAYED` is rejected (`:331-333`); the only `OnUpdate` in the addon |
+| Any other `OnUpdate` in `Core.lua`, `Inventory.lua`, `UI/*.lua`, `Logic/*` | grep `OnUpdate` | None |
+| `C_Timer.After(0, Inventory.Flush)`: coalesced by `flushScheduled` | `Inventory.lua:211-212` | OK; fallback path only |
+| `C_Timer.After(0, ...)` re-check after a default container's `OnShow` (bag ID may be set just after Show) | `UI/Frame.lua:264-266` | OK: one closure per default-frame show, not per slot, no layout |
+| `BAG_UPDATE` bursts | `Inventory.lua:274-278`, `:279-280` | OK: `BAG_UPDATE` only sets `dirty[bag]`; one `Flush` per `BAG_UPDATE_DELAYED` rescans the dirty bags and requests **one** `UI:Refresh`. So one full refresh per loot burst, not per item |
+| `ITEM_LOCK_CHANGED` handler | `Inventory.lua:281-298` | OK: re-reads the one slot, `RefreshButtons` (icon/lock only). Full re-layout only if `classify` changed the category (unlock after a drag that changed the item), and a locked slot keeps its category |
+| `BAG_UPDATE_COOLDOWN` handler | `Inventory.lua:281-283`, `:298` | OK: no layout, `RefreshButtons` only. Note: the event has no slot, so it re-reads every slot (see Observations) |
+| `PLAYER_MONEY` handler | `Core.lua:88`, `:95-98` | OK: `UpdateMoney` only, never a layout |
+| `GET_ITEM_INFO_RECEIVED` | `Inventory.lua:253-271` | OK: layout only when a pending slot's category actually changed |
+| `QUEST_ACCEPTED` / `QUEST_REMOVED` | `Inventory.lua:301-306` | OK (rare, not cosmetic): marks all bags dirty, one flush, one re-layout |
+| Combat | `Inventory.lua:169-180`, `UI/Frame.lua:483-488` | OK: scan still runs, layout is deferred to `PLAYER_REGEN_ENABLED`, buttons get cosmetic updates only |
+| Per-refresh allocations in `Group`/`Compute` | `Logic/Layout.lua:96`, `:148-202` | Acceptable: one small table per slot position, per section; none cached between refreshes, so nothing grows |
+| Per-scan allocations in `ScanBag` | `Inventory.lua:91`, `Compat.lua:175-186` | Acceptable: one facts table per **occupied** slot per dirty-bag scan (needed data); `BagSlot` records are reused (`:86-89`) |
+| `orderedBags()` builds a 7-element table per call | `Inventory.lua:36-46` | Negligible: a few calls per refresh, not per slot |
+| Caches | `Frame.lua:397` (`placed`), `Frame.lua:254` (`watched`), `ItemButtons.lua:14-16` | Bounded by slot count / default frame count; buttons are pooled (`Acquire`/`Release`, `ItemButtons.lua:96-133`), textures are created once per button (`backgroundOf`, `overlayOf`, `bracketsOf`, `ownIconOf` create on first use) |
+| Repeated item calls per slot | `Compat.GetSlotFacts` (`Compat.lua:160`) | One facts read per slot per scan; `ItemButtons.Update` uses the stored facts and adds one `GetContainerItemCooldown` per slot. No `GetItemInfo` call in any per-refresh path beyond `readClass` inside `GetSlotFacts` |
+| `ns.UI.lastRefreshMs` | `UI/Frame.lua:489-495`, printed at `Core.lua:66-67` | Set around the whole `layoutAll` + footer update with `debugprofilestop()`; printed as `%.2f ms` |
+
+**Fixes made: none.** No real problem found; no code changed, so no spec added.
+
+### Observations (no change made)
+
+- `lastRefreshMs` stays `n/a` after a refresh in these cases: the refresh ran in combat (the
+  combat branch returns before the timer), `debugprofilestop` is missing, `UI:Refresh` ran before
+  the frame was built, or `layoutAll` raised an error (the value is written only after it
+  returns). It is the **last out-of-combat** full refresh.
+- The first refresh after login also creates the pooled buttons (`createButton`), so it is
+  slower than a steady-state refresh. The first value after a reload is not the number to judge:
+  trigger further refreshes (move an item, loot) and read again.
+- `BAG_UPDATE_COOLDOWN` with no bag argument re-reads facts for all slots (up to 76 `GetSlotFacts`
+  calls) and updates every button. It never re-lays out, so it does not affect SC-002; if it shows
+  up as a hitch during heavy cooldown activity, restrict it to `GetCooldown` + `ItemButtons.Update`.
+- At the end of combat both `Inventory.lua:307-313` and `UI.OnRegenEnabled` (`UI/Frame.lua:499-509`)
+  may call `UI:Refresh`; at most one extra re-layout per combat, and only when both flags are set.
+
+### Measurement: NOT MEASURED (no in-game value yet)
+
+To close T042 the user must:
+
+1. Fill every general-purpose slot on the character. The client has **76 slots** in total: the
+   backpack and four bags, the reagent bag (bag 5) and the 8-slot keyring (bag -1); the free-slot
+   footer counts general-purpose slots only.
+2. Open the window (`B`), then run `/bagger debug` and read `last full refresh: N ms`. Do this 3
+   times, moving an item between slots (or looting) before each read so a fresh refresh happens
+   (the first value after `/reload` includes button creation). Report the **worst** of the three;
+   it must be **under 50 ms** (SC-002, quickstart §4 row 4).
+3. Repeat while looting in a burst (several `BAG_UPDATE` events, e.g. a multi-item corpse or
+   `Loot all`) and read `/bagger debug` again.
+4. Repeat during combat: items picked up mid-combat must update icons/counts without errors, and
+   the next `/bagger debug` after combat ends shows the deferred re-layout's time.
+5. Report the numbers (or any hitch seen) and the build line from `/bagger debug`; they are then
+   recorded here and `T042` can be ticked.
