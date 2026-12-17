@@ -1,0 +1,27 @@
+.luacheckrc
+  s_8f979d245cd01c::t_de4c72b2759b0e 34-35
+Compat.lua
+  s_8f979d245cd01c::t_dbea31caf133c2 66-68,81-82,90-111
+Core.lua
+  s_8f979d245cd01c::t_3d61384b975601 44-46
+specs/001-combined-bag-categories/tasks.md
+  s_8f979d245cd01c::t_680f81bcc709e6 170
+tests/unit/compat_keyring_spec.lua
+  s_8f979d245cd01c::t_34b9a002251910 1-88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "70d5797adc56291634bc85708e0865922ea25052",
+  "prompts": {},
+  "sessions": {
+    "s_8f979d245cd01c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cbc24c2b-c1ba-4485-9682-ab091fb42d4d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
