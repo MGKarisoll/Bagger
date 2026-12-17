@@ -203,8 +203,10 @@ end
 -- above Bagger's icon (ARTWORK 7), the empty-slot art and the template's frame art, below the count
 -- FontString (OVERLAY 7). Plain textures, so they may change in combat.
 local BRACKET_THICKNESS = 2 -- px
-local BRACKET_LENGTH = 11 -- px, each arm
+local BRACKET_LENGTH = BRACKET_THICKNESS * 3 -- px, each arm (length = 3x thickness)
 local BRACKET_SUBLEVEL = 5
+ItemButtons.BRACKET_THICKNESS = BRACKET_THICKNESS
+ItemButtons.BRACKET_LENGTH = BRACKET_LENGTH
 
 -- { anchor corner, horizontal-arm?, x/y sign unused } per arm: anchored on the slot's outer corner.
 local BRACKET_ARMS = {

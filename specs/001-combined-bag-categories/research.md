@@ -148,7 +148,7 @@ before the related task is marked done.
 ## R8. Category colours and marking style (FR-009, FR-013)
 
 - **Decision**: Each item gets two coloured right-angle corner brackets, on the top-right and
-  bottom-left corners of its slot (two 2 px x 11 px arms each, 4 plain textures per button), plus a
+  bottom-left corners of its slot (two arms each, length = 3x thickness: 6 px at 2 px thickness, 4 plain textures per button), plus a
   coloured section header (headers were removed later, see plan.md § Amendment 2026-12-17). This replaces a full border, which is the shape the game uses for item quality.
   Default palette (in `Categories.lua`):
 
@@ -173,7 +173,7 @@ before the related task is marked done.
 - **Update 2026-12-17**: after in-game review of the T033 stripe the user chose top-right and
   bottom-left corner brackets instead. A 3 px left-edge stripe was not visible enough and clashed
   with the template's frame art; brackets sit on the slot's outer corners, above the frame art
-  (OVERLAY sub-level 5), and stay clear of the icon centre, count and cooldown. Arm length and
+  (OVERLAY sub-level 5), and stay clear of the icon centre, count and cooldown. Arm length is 3x the thickness (6 px at 2 px thickness; changed from 11 px on 2026-12-17). Length and
   thickness are the constants `BRACKET_LENGTH` / `BRACKET_THICKNESS` in `UI/ItemButtons.lua`.
 
 ## R9. Money display (FR-015, FR-016)
