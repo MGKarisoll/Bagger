@@ -110,16 +110,54 @@ function ItemButtons.Release(bag, slot)
     free[#free + 1] = button
 end
 
+-- Fills a texture with a solid colour: SetColorTexture where it exists, else the older
+-- SetTexture(r, g, b, a) form. A texture with neither draws nothing, so SetVertexColor alone is not
+-- enough.
+local function solid(tex, r, g, b, a)
+    if tex.SetColorTexture then
+        tex:SetColorTexture(r, g, b, a)
+    else
+        tex:SetTexture(r, g, b, a)
+    end
+end
+
+-- Slot background owned by Bagger: a dark square (BACKGROUND) plus a thin 1 px border (BORDER),
+-- created lazily once per button and always shown, so empty slots stay visible even when the
+-- template's own frame art is absent. Below the icon (ARTWORK 7), stripe and dimming overlay.
+local function backgroundOf(button)
+    local bg = button.baggerBg
+    if not bg and button.CreateTexture then
+        bg = button:CreateTexture(nil, "BACKGROUND")
+        bg:SetAllPoints(button)
+        solid(bg, 0.05, 0.05, 0.07, 0.9)
+        bg:Show()
+        local edges = {}
+        local function edge(p1, p2, w, h)
+            local t = button:CreateTexture(nil, "BORDER")
+            t:SetPoint(p1, button, p1, 0, 0)
+            t:SetPoint(p2, button, p2, 0, 0)
+            if w then t:SetWidth(w) end
+            if h then t:SetHeight(h) end
+            solid(t, 0.35, 0.40, 0.50, 1)
+            t:Show()
+            edges[#edges + 1] = t
+        end
+        edge("TOPLEFT", "TOPRIGHT", nil, 1)
+        edge("BOTTOMLEFT", "BOTTOMRIGHT", nil, 1)
+        edge("TOPLEFT", "BOTTOMLEFT", 1, nil)
+        edge("TOPRIGHT", "BOTTOMRIGHT", 1, nil)
+        bg.edges = edges
+        button.baggerBg = bg
+    end
+    return bg
+end
+
 local function overlayOf(button)
     local overlay = button.baggerOverlay
     if not overlay then
         overlay = button:CreateTexture(nil, "OVERLAY")
         overlay:SetAllPoints(button)
-        if overlay.SetColorTexture then
-            overlay:SetColorTexture(0, 0, 0, 0.55)
-        else
-            overlay:SetTexture(0, 0, 0, 0.55)
-        end
+        solid(overlay, 0, 0, 0, 0.55)
         overlay:Hide()
         button.baggerOverlay = overlay
     end
@@ -168,7 +206,7 @@ local function setStripe(button, facts, category)
         return
     end
     if r then
-        stripe:SetVertexColor(r, g, b, 1)
+        solid(stripe, r, g, b, 1)
         stripe:Show()
     else
         stripe:Hide()
@@ -339,6 +377,7 @@ end
 -- safe in combat.
 function ItemButtons.Update(button, rec)
     local facts = rec.facts
+    backgroundOf(button)
     setIcon(button, facts and facts.texture or nil, facts and facts.locked)
     setCount(button, facts and facts.count or 0)
     setQuality(button, facts and facts.quality or nil)
