@@ -104,7 +104,9 @@ function ItemButtons.Release(bag, slot)
         return
     end
     list[slot] = nil
+    ItemButtons.Clear(button)
     button:Hide()
+    button:ClearAllPoints()
     free[#free + 1] = button
 end
 
@@ -159,14 +161,43 @@ local function iconOf(button)
     return findChild(button, "Texture", { "icon", "Icon", "IconTexture" }, "IconTexture")
 end
 
--- The count FontString, created when the template has none (OVERLAY, bottom right).
+-- Bagger's own icon texture. The Mainline-style template on WoW Forever exposes no usable
+-- `icon`/`Icon` texture (seen in game: item slots rendered with no icon), so Bagger always draws
+-- its own above the template art: ARTWORK sub-level 7, filling the button, trimmed texcoords.
+local function ownIconOf(button)
+    local tex = button.baggerIcon
+    if not tex and button.CreateTexture then
+        tex = button:CreateTexture(nil, "ARTWORK", nil, 7)
+        tex:SetPoint("TOPLEFT", button, "TOPLEFT", 2, -2)
+        tex:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -2, 2)
+        if tex.SetTexCoord then
+            tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        end
+        tex:Hide()
+        button.baggerIcon = tex
+    end
+    return tex
+end
+
+-- The count FontString: the template's when it has one, else Bagger's own, parented to and
+-- anchored on the button itself (OVERLAY, bottom right).
 local function countOf(button)
     local fs = button.baggerCount
     if not fs then
         fs = findChild(button, "FontString", { "Count", "countString" }, "Count")
         if not fs and button.CreateFontString then
-            fs = button:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
-            fs:SetPoint("BOTTOMRIGHT", -5, 2)
+            local ok, made = pcall(button.CreateFontString, button, nil, "OVERLAY", "NumberFontNormal")
+            if not ok or not made then
+                made = button:CreateFontString(nil, "OVERLAY")
+                if made.SetFontObject and _G.NumberFontNormal then
+                    made:SetFontObject(_G.NumberFontNormal)
+                end
+            end
+            fs = made
+            fs:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -5, 2)
+            if fs.SetDrawLayer then
+                fs:SetDrawLayer("OVERLAY", 7)
+            end
         end
         button.baggerCount = fs
     end
@@ -187,11 +218,7 @@ local function setCount(button, n)
     end
 end
 
-local function setIcon(button, texture, desaturated)
-    local icon = iconOf(button)
-    if not icon then
-        return
-    end
+local function applyIcon(icon, texture, desaturated)
     icon:SetTexture(texture)
     if icon.SetDesaturated then
         icon:SetDesaturated(desaturated and true or false)
@@ -200,6 +227,17 @@ local function setIcon(button, texture, desaturated)
         icon:Show()
     else
         icon:Hide()
+    end
+end
+
+local function setIcon(button, texture, desaturated)
+    local own = ownIconOf(button)
+    if own then
+        applyIcon(own, texture, desaturated)
+    end
+    local icon = iconOf(button)
+    if icon and icon ~= own then
+        applyIcon(icon, texture, desaturated)
     end
 end
 
@@ -215,6 +253,17 @@ local function setQuality(button, quality)
         border:Show()
     else
         border:Hide()
+    end
+end
+
+-- Empties the visible state of a button (icon, count, quality border, dimming): used on Release so
+-- a pooled button never shows a stale item.
+function ItemButtons.Clear(button)
+    setIcon(button, nil, false)
+    setCount(button, 0)
+    setQuality(button, nil)
+    if button.baggerOverlay then
+        button.baggerOverlay:Hide()
     end
 end
 

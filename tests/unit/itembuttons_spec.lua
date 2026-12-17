@@ -9,6 +9,8 @@ local function texture(name)
     function t.SetDesaturated(self, v) self.desat = v end
     function t.SetVertexColor() end
     function t.SetAllPoints() end
+    function t.SetPoint(self, ...) self.points = { ... } end
+    function t.SetTexCoord(self, ...) self.coords = { ... } end
     function t.SetColorTexture() end
     function t.Show(self) self.shown = true end
     function t.Hide(self) self.shown = false end
@@ -20,7 +22,8 @@ local function fontString(name)
     function f.GetObjectType() return "FontString" end
     function f.GetName() return name end
     function f.SetText(self, v) self.text = v end
-    function f.SetPoint() end
+    function f.SetPoint(self, ...) self.points = { ... } end
+    function f.SetDrawLayer() end
     function f.Show(self) self.shown = true end
     function f.Hide(self) self.shown = false end
     return f
@@ -31,7 +34,13 @@ local function button(opts)
     local b = { count = 1, regions = {} } -- `count` is a plain number field, as on the real template
     function b.GetName() return "BaggerItemButtonX" end
     function b.GetRegions(self) return unpack(self.regions) end
-    function b.CreateTexture() return texture(nil) end
+    function b.CreateTexture(self, _, layer)
+        local t = texture(nil)
+        if layer == "ARTWORK" then
+            self.createdTex = t
+        end
+        return t
+    end
     function b.CreateFontString(self)
         self.created = fontString(nil)
         return self.created
@@ -87,5 +96,38 @@ describe("ItemButtons", function()
         assert.is_false(b.Count.shown)
         ItemButtons.Update(b, { bag = 0, slot = 1 })
         assert.is_false(b.icon.shown)
+    end)
+
+    it("draws its own trimmed icon even when the template has none", function()
+        local b = button()
+        ItemButtons.Update(b, rec)
+        assert.equals("tex", b.createdTex.tex)
+        assert.is_true(b.createdTex.shown)
+        assert.is_true(b.createdTex.desat)
+        assert.same({ 0.07, 0.93, 0.07, 0.93 }, b.createdTex.coords)
+    end)
+
+    it("anchors its own count string to the button itself", function()
+        local b = button()
+        ItemButtons.Update(b, rec)
+        assert.equals(b, b.created.points[2])
+        assert.equals("BOTTOMRIGHT", b.created.points[1])
+    end)
+
+    it("hides the icon and count for an empty slot", function()
+        local b = button()
+        ItemButtons.Update(b, rec)
+        ItemButtons.Update(b, { bag = 0, slot = 1, facts = nil })
+        assert.is_false(b.createdTex.shown)
+        assert.is_false(b.created.shown)
+    end)
+
+    it("Clear wipes icon and count (used on Release)", function()
+        local b = button()
+        ItemButtons.Update(b, rec)
+        ItemButtons.Clear(b)
+        assert.is_false(b.createdTex.shown)
+        assert.equals("", b.created.text)
+        assert.is_false(b.created.shown)
     end)
 end)
