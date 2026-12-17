@@ -1,0 +1,23 @@
+UI/Legend.lua
+  s_9ee9742a9e1cc2::t_28ae677155c47f 1-132
+specs/001-combined-bag-categories/tasks.md
+  s_9ee9742a9e1cc2::t_92047687e2f613 111
+tests/unit/legend_spec.lua
+  s_9ee9742a9e1cc2::t_f6ad7ec80a3fce 1-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "10bbeaa2dd5392c1fd64c46b2effdd5d6b5ef5eb",
+  "prompts": {},
+  "sessions": {
+    "s_9ee9742a9e1cc2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1228b24-65a4-4b4e-9ca1-b29a96b791c4",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
