@@ -1,0 +1,21 @@
+.busted
+  s_1586ef684ecd2a::t_8fb440d8fdced1 1
+specs/001-combined-bag-categories/tasks.md
+  s_1586ef684ecd2a::t_4e7095603506ea 33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6875336c987699eb86e7c9fda925cebdbf430469",
+  "prompts": {},
+  "sessions": {
+    "s_1586ef684ecd2a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "843de2e1-3dba-4fc3-abb6-7a8361d6dcd7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
