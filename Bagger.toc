@@ -10,6 +10,7 @@ Logic/Categories.lua
 Logic/Classifier.lua
 Logic/Layout.lua
 Logic/DB.lua
+Logic/Hooks.lua
 Compat.lua
 Inventory.lua
 UI/Frame.lua

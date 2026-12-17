@@ -4,7 +4,7 @@ local _, ns = ...
 -- luacheck: ignore 212/self
 
 -- The Bagger window shell: movable, clamped title-bar frame, content area and footer.
--- Show/Hide/Refresh: T022 (below). Hooks: T023, position persistence: T024. UNVERIFIED IN GAME.
+-- Show/Hide/Refresh: T022, hooks: T023 (below), position persistence: T024. UNVERIFIED IN GAME.
 local UI = ns.UI or {}
 ns.UI = UI
 
@@ -112,20 +112,84 @@ local function setVisible(visible)
     end
 end
 
+local decider = ns.Hooks.NewDecider()
+
+local function isShown()
+    return frame ~= nil and frame:IsShown()
+end
+
+-- Player-driven paths (/bagger, Toggle): the window is never "opened by the game" (FR-002a).
 function UI:Show()
+    decider:Manual(true, isShown())
     setVisible(true)
 end
 
 function UI:Hide()
+    decider:Manual(false, isShown())
     setVisible(false)
 end
 
 function UI:Toggle()
     local visible = pendingVisible
     if visible == nil then
-        visible = frame ~= nil and frame:IsShown()
+        visible = isShown()
     end
+    decider:Manual(not visible, isShown())
     setVisible(not visible)
+end
+
+-- Bag-opening hooks (research R5, contracts/ui-window.md § Hook behaviour) ---------------------
+-- UNVERIFIED IN GAME (quickstart rows 2, 3, 22, 23).
+
+UI.missingHooks = {}
+
+-- Escape and the close button hide the frame directly: that clears the flag too.
+local function onFrameHide()
+    decider.openedByGame = false
+end
+
+-- Default container frames are not protected, so this is safe in combat.
+local function closeDefaultContainers()
+    for i = 1, NUM_CONTAINER_FRAMES do
+        local f = _G["ContainerFrame" .. i]
+        if f and f:IsShown() then
+            local id = f:GetID()
+            if id >= 0 and id <= NUM_BAG_SLOTS then
+                f:Hide()
+            end
+        end
+    end
+end
+
+local function onHook(name, arg)
+    local action = ns.Hooks.ActionFor(name, arg, UI.hasToggleAllBags, NUM_BAG_SLOTS)
+    if action then
+        local target = decider:Apply(action, GetTime(), isShown())
+        if target ~= isShown() then
+            setVisible(target)
+        end
+        closeDefaultContainers()
+    end
+end
+
+-- Installs the post-hooks once; called from Core.lua's login step list (T025).
+function UI.InstallHooks()
+    if UI.hooksInstalled then
+        return
+    end
+    UI.hooksInstalled = true
+    UI.missingHooks = {}
+    UI.hasToggleAllBags = type(_G.ToggleAllBags) == "function"
+    UI.BuildFrame():HookScript("OnHide", onFrameHide)
+    for _, name in ipairs(ns.Hooks.HOOK_NAMES) do
+        if type(_G[name]) == "function" then
+            hooksecurefunc(name, function(arg)
+                onHook(name, arg)
+            end)
+        else
+            UI.missingHooks[#UI.missingHooks + 1] = name
+        end
+    end
 end
 
 -- Refresh ---------------------------------------------------------------------------------------
