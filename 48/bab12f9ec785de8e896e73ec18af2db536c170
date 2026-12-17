@@ -1,0 +1,21 @@
+Inventory.lua
+  s_8f8e15a1768105::t_5015f43bc3cfdb 90,220
+tests/unit/inventory_spec.lua
+  s_8f8e15a1768105::t_fcf7a3501923d9 170
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "48bab12f9ec785de8e896e73ec18af2db536c170",
+  "prompts": {},
+  "sessions": {
+    "s_8f8e15a1768105": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "94049def-8fe7-4178-9b89-8f05b0c2aba0",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
