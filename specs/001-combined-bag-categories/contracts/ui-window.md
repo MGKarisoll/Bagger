@@ -7,12 +7,16 @@
 | Bag key (`ToggleBackpack`) | Toggles `BaggerFrame` |
 | Open-all-bags key (`ToggleAllBags`; on builds without it, `OpenAllBags()` with no argument) | Toggles `BaggerFrame` |
 | Click backpack or bag slot (`ToggleBag(0..ns.Compat.MaxBag())`) | Toggles `BaggerFrame` |
+| Keyring key or button (`ToggleKeyRing`, VERIFY IN-GAME; or `ToggleBag`/`OpenBag` with `ns.Compat.KeyringBag()`) | Toggles (or shows) `BaggerFrame`: the keys are always in the combined window (FR-020) |
 | Game opens bags (vendor, mail, bank, auction house, trade → `OpenAllBags`/`OpenBackpack`/`OpenBag`) | Shows `BaggerFrame` (FR-002a) |
 | Game closes bags (`CloseAllBags`, `CloseBackpack`, `CloseBag`, e.g. on leaving the vendor) | Hides `BaggerFrame` if the game opened it; leaves it open if the player had opened it before (FR-002a) |
 | Escape | Hides `BaggerFrame` (`UISpecialFrames`) |
 | Bank bag slots (bag IDs above `ns.Compat.MaxBag()`) | Not intercepted; default behaviour |
 
 No default `ContainerFrameN` for bags 0..`ns.Compat.MaxBag()` stays visible while Bagger is loaded.
+The same holds for the default keyring window (the `ContainerFrameN` whose bag is
+`ns.Compat.KeyringBag()`; `ContainerFrame2`, "Связка ключей", on this client): it is hidden after
+every hook (FR-020). When `KeyringBag()` is nil, nothing about the keyring is hooked or hidden.
 
 ### Hook behaviour
 
@@ -52,15 +56,16 @@ Each hooked function maps to exactly one action:
    toggle button (`?`), and a close button, right to left: close, `?`, group button. Drag to move
    (FR-007). The group button's tooltip is `GROUPS` plus the state (`GROUPS_ON` / `GROUPS_OFF`);
    it shows a locked highlight while the state is on (§ Group button).
-2. **Item grid**: the groups in fixed order: Quest items, Equipment, Consumables, Crafting
-   materials, Miscellaneous, Junk. **No category names or other headers are drawn** (FR-014). By
+2. **Item grid**: first the pinned items (the Hearthstone, FR-018), then the groups in fixed order:
+   Quest items, Equipment, Consumables, Crafting materials, Miscellaneous, Junk. **No category names or other headers are drawn** (FR-014). By
    default (separate groups off) the buttons flow as one continuous grid: no row break or gap
    between groups, groups told apart by their bracket colour (FR-017). With separate groups on,
-   each group (and the empty slots) starts a new row with a small gap above it. Groups without
-   items take no room.
+   each group (and the empty slots) starts a new row with a small gap above it; the pinned items
+   form the first group, alone on the first row. Groups without items take no room. Items are
+   shown one after another in bag order by default; the group button is opt-in.
 3. **Empty slots** come last, after the last category group, with no category brackets and no
    label. Empty slots of general-purpose bags come first; empty slots of specialty bags (quiver,
-   ammo pouch, soul shard bag, profession bags) follow and are dimmed (§ Item button). Nothing is
+   ammo pouch, soul shard bag, profession bags, the keyring) follow and are dimmed (§ Item button). Nothing is
    drawn when no slot of either kind is empty (FR-014).
 4. **Footer**: free slots `N/Total` on the left, both numbers counting general-purpose bag slots
    only (FR-005), and money on the right (FR-015).
@@ -72,8 +77,9 @@ scrolling (data-model.md § Layout).
 ## Item button
 
 - Shows the standard icon, stack count, cooldown, quality border, lock desaturation and tooltip.
+- A pinned item (FR-018) has the brackets of its own category (the Hearthstone: Miscellaneous).
 - Has colour corner brackets (right-angle, 2 px thick, arm length = 3x thickness = 6 px) on the top-right and bottom-left corners in the category colour; hidden for empty slots (FR-009, R8).
-- An empty slot of a specialty bag is dimmed with a black overlay at 55% alpha over the slot
+- An empty slot of a specialty bag or of the keyring is dimmed with a black overlay at 55% alpha over the slot
   background (FR-014, R13). The overlay is hidden as soon as the slot holds an item; items in
   specialty bags look like any other item.
 - Interactions follow `ContainerFrameItemButtonTemplate` behaviour exactly (FR-003).

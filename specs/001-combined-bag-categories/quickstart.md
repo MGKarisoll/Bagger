@@ -27,7 +27,7 @@ every class ID 0–15, unknown and nil inputs, the layout of a full 180-slot inv
 
 Link or copy the repo folder to `<WoW Forever>/Interface/AddOns/Bagger`, then `/reload`.
 
-## 3. Verify client API assumptions (research R1–R7, R9, R13)
+## 3. Verify client API assumptions (research R1–R7, R9, R13, R14)
 
 Run each line in game. Record the results in research.md and set `## Interface:` in the `.toc`.
 
@@ -49,7 +49,16 @@ Run each line in game. Record the results in research.md and set `## Interface:`
 /run local b=BaggerItemButton1; for i,r in ipairs({b:GetRegions()}) do print(i, r:GetObjectType(), r:GetName()) end
 /run for i=1,NUM_CONTAINER_FRAMES do local f=_G["ContainerFrame"..i]; if f then print(i, f:IsShown(), f.GetBagID and f:GetBagID(), f:GetID(), f.bagID) end end
 /run print(NUM_BAG_SLOTS, NUM_REAGENTBAG_SLOTS, C_Container.GetContainerNumSlots(5))
+/run print("keyring", C_Container.GetContainerNumSlots(-1), C_Container.GetContainerNumSlots(-2), KEYRING_CONTAINER, BANK_CONTAINER)
+/run print("fn", type(ToggleKeyRing), type(_G["ContainerFrame2"]), type(HasKey), type(GetKeyRingSize), type(C_Container.GetContainerNumFreeSlots))
+/run print("free", C_Container.GetContainerNumFreeSlots(-1), "family", select(2, C_Container.GetContainerNumFreeSlots(-1)))
+/run local f=ContainerFrame2; print("f2", f:GetID(), f:IsShown(), f.GetBagID and f:GetBagID(), f.bagID, f.name, f:GetName())
 ```
+
+The four keyring lines (research R14) are run with the default keyring window both closed and
+open (press the keyring key or button); report all prints. `GetContainerNumSlots(-1)` also returns
+a number on a client where -1 is the bank container, so read it together with `BANK_CONTAINER`
+and `KEYRING_CONTAINER`.
 
 The last two lines list the real child names of a Bagger item button (run after `/reload` with Bagger
 installed); report them if item icons, counts or borders still look wrong. One more line gives the
@@ -105,5 +114,13 @@ texture chosen for empty slots (open the bags first); report it if empty slots l
 | 27 | With separate groups on, `/reload`, then log on another character | Still on after `/reload`; the other character starts off and keeps its own choice | FR-017, US2-9 |
 | 28 | In combat, click the `G` button (button highlight changes at once) | No "action blocked"; the layout changes when combat ends; items stay usable meanwhile | FR-017, FR-014a |
 | 29 | Fill the bags (full inventory) with the button off, then on | Window fits on screen at the default scale in both states; `/bagger debug` last refresh < 50 ms | SC-001, SC-002 |
+| 30 | Carry a Hearthstone (Miscellaneous), flat layout (button off) | The Hearthstone is the very first slot of the grid, before the first category group and the quest items; its bracket colour is Miscellaneous | FR-018, US2-10 |
+| 31 | Same, with separate groups on | The Hearthstone sits alone at the start of the first row; the first category group starts on the next row; bracket colour unchanged | FR-018, FR-017, US2-10 |
+| 32 | Move the Hearthstone to another bag / the last slot, `/reload` | It is still first; moving it does not reorder anything else | FR-018 |
+| 33 | Carry keys in the keyring; open the window | The keys appear after the items of the carried bags (flat: within Miscellaneous, in bag order, i.e. after other Miscellaneous items), with the Miscellaneous bracket colour | FR-019, US1-7 |
+| 34 | Keyring with empty slots; fill every general-purpose slot | The empty keyring slots are dimmed and come last in the Empty area (after general-purpose empties); the footer count leaves them out and reads 0/N | FR-019, FR-005 |
+| 35 | Press the keyring key or button; open bags at a vendor | `BaggerFrame` opens/toggles; no default keyring window ("Связка ключей") appears next to Bagger | FR-020 |
+| 36 | Right-click a key (e.g. at a locked door or lockbox), in and out of combat | The key is used like from the default keyring; no "action blocked" | FR-019, FR-003 |
+| 37 | `/bagger debug` | Prints the keyring bag ID (`-1` expected) and its slot count; matches the §3 keyring lines | FR-021, R14 |
 
 Sorting is not part of this feature, so the constitution's "interrupted sort" check is N/A here.

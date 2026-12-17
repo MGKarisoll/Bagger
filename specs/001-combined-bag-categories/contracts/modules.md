@@ -22,11 +22,17 @@ ns.Classifier.Classify(facts) -> key, isPending
 
 ### `ns.Layout`
 ```lua
-ns.Layout.Group(slots) -> sections   -- array ordered by display order; EMPTY last; hidden ones omitted
+ns.Layout.Group(slots) -> sections   -- array ordered by display order; PINNED first, EMPTY last; hidden ones omitted
+-- slots: BagSlot array already in bag order (carried bags asc, then the keyring); Group keeps that
+-- order and never sorts by bag ID, whose keyring value is negative (data-model.md § BagSlot).
+-- PINNED (FR-018): occupied slots whose facts.itemID is in ns.Layout.PINNED_ITEMS, ordered by the
+-- item's index in that list, then bag order; removed from their category section; slot.category is
+-- not changed (the Hearthstone keeps its MISC bracket colour). Numeric IDs only, never names.
 -- Inside EMPTY: slots with specialty == false first, then specialty == true; bag order within each.
+ns.Layout.PINNED_ITEMS        -- ordered array of pinned numeric item IDs; initially { 6948 } (Hearthstone)
 ns.Layout.Compute(sections, opts) -> { positions = {[i]={x,y}}, width, height, scale }
 -- opts: { columns, separateGroups, cell, gap, groupGap, padding, maxHeight }; each is optional.
--- separateGroups defaults to false: slots flow as one grid (no row break or gap between groups);
+-- separateGroups defaults to false (the default view): slots flow as one grid (no row break or gap between groups);
 -- true: each visible section starts a new row, groupGap below the previous one (FR-017).
 -- columns defaults to ColumnsFor(total slots in sections, separateGroups); the rest default to DEFAULTS.
 -- positions[i]: i is the slot's index in the concatenation of sections[k].slots in section order
@@ -50,23 +56,32 @@ ns.DB.DEFAULT_POSITION               -- { point = "BOTTOMRIGHT", relativePoint =
 ### `ns.Compat` (single place for build differences; R2–R4, R13)
 ```lua
 ns.Compat.MaxBag() -> integer   -- NUM_BAG_SLOTS + (NUM_REAGENTBAG_SLOTS or 0), default 4; highest carried bag ID (4 1 on this client, so 5)
+ns.Compat.KeyringBag() -> integer | nil   -- the keyring's bag ID on this client, or nil when there is no keyring
+                              -- (FR-021, R14). Feature-checked: the numeric global KEYRING_CONTAINER when it
+                              -- exists and GetNumSlots of it is > 0; the fallback rule is decided by the R14
+                              -- diagnostics (-1 on this client per the default window, -2 on older Classic).
+                              -- Never hard-code the ID elsewhere; every other module asks this function.
 ns.Compat.GetNumSlots(bag) -> integer
 ns.Compat.GetSlotFacts(bag, slot) -> ItemFacts | nil
 ns.Compat.GetCooldown(bag, slot) -> start, duration, enable
 ns.Compat.GetBagFamily(bag) -> integer   -- 0 = general-purpose; 0 for the backpack, when the
-                              -- client has no bag-family API, and when the API returns nil (R13)
+                              -- client has no bag-family API, and when the API returns nil (R13).
+                              -- Callers treat the keyring bag as specialty whatever this returns (R14).
 ns.Compat.HasContainerAPI, ns.Compat.HasInstantInfo, ns.Compat.HasQuestInfo, ns.Compat.HasBagFamily
                               -- booleans for diagnostics (/bagger debug)
 ```
 
 ### `ns.Inventory`
 ```lua
-ns.Inventory.slots            -- BagSlot records keyed by (bag, slot)
+ns.Inventory.slots            -- BagSlot records keyed by (bag, slot); bags are 0..MaxBag() plus KeyringBag() when not nil
+ns.Inventory.OrderedSlots() -> array of BagSlot   -- every slot in bag order: carried bags asc, then the keyring (data-model.md § BagSlot); input of Layout.Group
 ns.Inventory.ScanBag(bag)     -- re-read one bag through ns.Compat
 ns.Inventory.ScanAll()
 ns.Inventory:FreeAndTotal() -> free, total   -- general-purpose bag slots only (FR-005)
 ```
-Owns the BagSlot table and the dirty-bag set. Handles `BAG_UPDATE`, `BAG_UPDATE_DELAYED`,
+Owns the BagSlot table and the dirty-bag set. The keyring bag is scanned like any bag (its BagSlots
+always have `specialty = true`, R14), `BAG_UPDATE(bag)` for `KeyringBag()` marks it dirty, and a
+change of the keyring's slot count is picked up on the next scan. Handles `BAG_UPDATE`, `BAG_UPDATE_DELAYED`,
 `ITEM_LOCK_CHANGED`, `BAG_UPDATE_COOLDOWN`, `GET_ITEM_INFO_RECEIVED`, `QUEST_ACCEPTED` /
 `QUEST_REMOVED` (if they exist; these refresh quest flags), `PLAYER_REGEN_ENABLED`. It calls
 `ns.UI:Refresh(dirtySet)`, or `ns.UI:RefreshButtons(slots)` for cosmetic-only changes.
@@ -86,7 +101,9 @@ ns.UI.lastRefreshMs           -- duration of the last full refresh, or nil (SC-0
 
 ### `ns.ItemButtons`
 ```lua
-ns.ItemButtons.Acquire(bag, slot) -> button   -- pooled; out of combat only
+ns.ItemButtons.Acquire(bag, slot) -> button   -- pooled; out of combat only. Holders exist for every carried bag
+                                              -- and for KeyringBag() (SetID(bag), also when negative: VERIFY IN-GAME, R14);
+                                              -- the pool also holds keyring-sized spare buttons and grows out of combat
 ns.ItemButtons.Update(button, slotRecord)     -- icon/count/quality/lock/cooldown/brackets/specialty dimming; combat-safe
 ```
 
@@ -95,8 +112,17 @@ ns.ItemButtons.Update(button, slotRecord)     -- icon/count/quality/lock/cooldow
 ns.Legend:Toggle()            -- show/hide the legend panel
 ```
 
+### Bag hooks (in `UI/Frame.lua`, see contracts/ui-window.md)
+
+Besides the nine bag functions of R5, the post-hook list gains `ToggleKeyRing` (toggle; VERIFY
+IN-GAME that it exists, recorded for `/bagger debug` like the others when missing). After each
+hook, any default `ContainerFrameN` that is shown for bag `ns.Compat.KeyringBag()` is hidden, like
+the frames for bags 0..`MaxBag()`. When `KeyringBag()` is nil nothing about the keyring is hooked
+or hidden.
+
 ## Slash command
 
 `/bagger`: toggles the window. `/bagger debug`: prints the client build, the interface number,
 which Compat paths are active, any bag functions that could not be hooked, and the last full
-refresh time in ms, so the user can verify R1–R5, R13 and SC-002 on their client.
+refresh time in ms, so the user can verify R1–R5, R13, R14 and SC-002 on their client. It also
+prints the keyring bag ID returned by `ns.Compat.KeyringBag()` (or `none`) and its slot count.

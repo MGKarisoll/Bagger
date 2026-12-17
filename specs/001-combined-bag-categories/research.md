@@ -239,6 +239,74 @@ before the related task is marked done.
   rejected as a second fallback path with no known client that needs it (Principle V).
 - **Verified in game (2026-12-17)**: `C_Container.GetContainerNumFreeSlots or GetContainerNumFreeSlots` resolves (true), so the bag-family path is available.
 
+## R14. Keyring in the combined window (FR-019, FR-020, FR-021)
+
+- **Decision**: Show the keyring's slots in the combined window, after the carried bags. The bag
+  ID comes from `ns.Compat.KeyringBag()` (a number or nil), never a literal elsewhere. The
+  keyring is **always a specialty bag** for Bagger: its BagSlots get `specialty = true` whatever
+  `GetBagFamily` returns for it (a key-ring family is non-zero in Classic, but a nil/0 answer
+  must not turn its empty slots into "free slots"). So by the existing rules (FR-005, FR-014,
+  R13) its empty slots are dimmed, placed after the general-purpose empty slots, and excluded
+  from the footer count. Keys are class 13, which `data-model.md` already maps to MISC.
+  `KeyringBag()` returns `KEYRING_CONTAINER` when that global is a number and
+  `C_Container.GetContainerNumSlots` of it is above 0; otherwise nil. If the diagnostics below
+  show that the global is missing or differs from the bag the default keyring window uses
+  (`-1` on this client), the diagnostics decide the fallback (a literal `-1` inside `Compat`
+  only, behind that check), recorded here before the Compat task is closed. **VERIFY IN-GAME**
+- **Evidence so far (user diagnostics, 2026-12-17)**: the default keyring window "Связка ключей"
+  is `ContainerFrame2` with bag ID `-1` on this client (not `-2` as in old Classic);
+  `NUM_CONTAINER_FRAMES` is 7. Not yet known: whether `KEYRING_CONTAINER` exists and its value
+  (old Classic: `-2`; `-1` is `BANK_CONTAINER` there, so a slot count for `-1` alone proves
+  nothing), the keyring slot count, the family value, and the toggle function's name.
+- **Default window and triggers**: after each bag hook, the default `ContainerFrameN` shown for
+  the keyring bag is hidden (default container frames are not protected, same as R5). The game's
+  keyring toggle (expected `ToggleKeyRing`) is post-hooked as a toggle action; `ToggleBag` /
+  `OpenBag` with the keyring bag ID count as bag triggers. `BAG_UPDATE(bag)` for the keyring bag
+  is expected to fire; if it does not (or a `KEYRING_UPDATE`-like event is the only signal),
+  the keys would go stale: found by quickstart row 33/34, record the actual event here.
+  **VERIFY IN-GAME**
+- **Buttons**: a bag holder with `SetID(keyringBag)` and pool buttons as for any bag (R6); the pool
+  gets one more bag's worth of buttons (`SetID` with a negative number must be accepted: VERIFY
+  IN-GAME, quickstart row 36 right-click use).
+- **Rationale**: keys are items the player uses (lockpicking, doors) and the separate default window
+  was the one thing left outside the combined bag (the user asked for it on 2026-12-17). Reusing
+  the specialty rule adds no new display concept.
+- **Alternatives considered**: a separate Bagger keyring window was rejected (a second window defeats
+  the feature); hard-coding `-2` or `-1` in several modules was rejected (Principle I: this client
+  differs from Classic; one `Compat` function owns the answer); a "keyring" category was rejected
+  (YAGNI: keys are Miscellaneous like any other class 13 item).
+- **VERIFY IN-GAME `/run` lines** (one per line, each under 255 characters; run with the default
+  keyring window closed, then open; report every print):
+
+  ```text
+  /run print("keyring", C_Container.GetContainerNumSlots(-1), C_Container.GetContainerNumSlots(-2), KEYRING_CONTAINER, BANK_CONTAINER)
+  /run print("fn", type(ToggleKeyRing), type(_G["ContainerFrame2"]), type(HasKey), type(GetKeyRingSize), type(C_Container.GetContainerNumFreeSlots))
+  /run print("free", C_Container.GetContainerNumFreeSlots(-1), "family", select(2, C_Container.GetContainerNumFreeSlots(-1)))
+  /run local f=ContainerFrame2; print("f2", f:GetID(), f:IsShown(), f.GetBagID and f:GetBagID(), f.bagID, f.name, f:GetName())
+  ```
+
+  The first line settles which of `-1`/`-2` is a real keyring and what `KEYRING_CONTAINER` is; the
+  second whether `ToggleKeyRing` exists; the third the family value (non-zero expected); the fourth
+  re-confirms the frame to hide. Results are recorded here under "Verified in game" by the
+  keyring API-gate task.
+
+## R15. Pinned items (FR-018)
+
+- **Decision**: One ordered table `ns.Layout.PINNED_ITEMS = { 6948 }` in `Logic/Layout.lua`,
+  consumed by `Group`, which puts matching occupied slots into a leading `PINNED` section. Match by
+  numeric item ID (`facts.itemID` from the container info, available even while class info is
+  pending). The slot's category is untouched, so the bracket colour is still Miscellaneous
+  (Hearthstone: class 15). In the flat layout the section just leads the grid; in the separated
+  layout it is a group of its own (no gap above it, being first).
+- **Rationale**: the Hearthstone is used constantly and is Miscellaneous by class, so its place in the
+  order would otherwise depend on bag position. A pure ordering rule needs no WoW API and is
+  unit-tested (Principle IV, workflow gate); a list rather than one constant lets more IDs be pinned
+  without touching the algorithm, at the cost of one table.
+- **Alternatives considered**: a "HEARTHSTONE" category was rejected (it would add a seventh colour and
+  a classification rule for one item); matching by item name was rejected (ruRU, FR-012a);
+  sorting by a priority number inside `Compute` was rejected (layout must stay a pure geometry
+  function).
+
 ## T026 US1 in-game results, 2026-12-17 (PARTIAL)
 
 T026 is **not complete**: only part of the US1 checklist has been run. Nothing below is marked PASS
@@ -266,8 +334,9 @@ refresh has not been reported yet.
   fits on screen. Not a full-inventory test.
 - Observed once: the Empty area was missing (items only, footer still 26/68) while the default
   keyring window (bag -2) was open; a later screenshot showed it again. Not reproduced, cause
-  unknown, possibly transient. The keyring is a separate default window and out of scope (the spec
-  takes over only carried bags 0..`ns.Compat.MaxBag()`); the user confirmed "key bag is separate".
+  unknown, possibly transient. The keyring was a separate default window and out of scope when this was
+  written (carried bags 0..`ns.Compat.MaxBag()` only); the user later asked for it to be shown in
+  the combined window (R14).
 - Template art: every button, including empty slots, shows the template's blue frame; two icons
   show no frame. Cosmetic, not a blocker; the category marking arrives with T033 (since replaced by corner brackets, see R8).
 - Risk (known gap from T025 review): `ItemButtons.Init` returns early in combat, so after a
@@ -348,4 +417,4 @@ misplaced item with its class/subclass).
 8-slot Woolen Bag, and its default `ContainerFrame6` reported `GetBagID() == GetID() == 5`. The
 original range 0..`NUM_BAG_SLOTS` skipped it. The upper bound is now `ns.Compat.MaxBag()` =
 `NUM_BAG_SLOTS + (NUM_REAGENTBAG_SLOTS or 0)`, shared by Inventory, the item-button pool and the
-bag hooks. The keyring is bag -1 on this client and bank bags stay above the range: both untouched.
+bag hooks. The keyring is bag -1 on this client (shown since the 2026-12-17 amendment, R14, through `ns.Compat.KeyringBag()`, not through this range) and bank bags stay above the range: untouched.

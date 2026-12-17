@@ -8,7 +8,8 @@
 
 Replace the default bag frames with one movable `BaggerFrame` that shows every slot of the backpack
 and the equipped bags. Items are grouped by category (Quest items, Equipment, Consumables,
-Crafting materials, Miscellaneous, Junk), each item marked with corner brackets in its category
+Crafting materials, Miscellaneous, Junk, with pinned items such as the Hearthstone first and the
+keyring's slots last), each item marked with corner brackets in its category
 colour, followed by the empty slots, a free-slot counter and a money display. The groups are
 concatenated into one continuous grid with no names; a title-bar button (persisted per
 character) switches "separate groups" on, so each group starts a new row (FR-017). Empty slots of specialty bags are dimmed, placed last
@@ -54,8 +55,8 @@ for bags larger than 36 slots (data-model.md § Layout).
 without a player click (Principle III). Event-driven updates with no `OnUpdate` polling, and pooled
 buttons (Principle IV). Locale-independent classification (FR-012a).
 
-**Scale/Scope**: 1 window, 6 categories, at most 5 carried containers × 36 slots, 14 Lua
-files
+**Scale/Scope**: 1 window, 6 categories (plus the pinned leading group), at most 6 carried
+containers × 36 slots plus the keyring, 14 Lua files
 
 ## Constitution Check
 
@@ -147,9 +148,34 @@ and are harmless in the client. Pure logic is separated into `Logic/` so busted 
   item action. Principle IV: no new events, no `OnUpdate`; one button, no new pool. Principle V:
   strings through `ns.L`; no new global.
 
+## Amendment 2026-12-17: pinned Hearthstone, flat default and keyring (FR-018 to FR-021)
+
+- **Why**: after reviewing the window in game the user asked for the Hearthstone always first (even
+  though it is Miscellaneous), items one after another by default (already the case since
+  FR-017), the keyring shown in the combined window, and the spec updated.
+- **Pinned items**: `ns.Layout.PINNED_ITEMS = { 6948 }` and a leading `PINNED` section built by
+  `Layout.Group` (pure, unit-tested; research R15, data-model.md § Pinned items). No new module.
+- **Flat by default**: no design change; FR-017 and the quickstart rows 25-29 already say it, the
+  wording in spec, contracts and quickstart is aligned (no new task).
+- **Keyring**: `ns.Compat.KeyringBag()` (bag `-1` here, nil when absent), keyring BagSlots always
+  specialty, a holder and pool buttons for the keyring bag, `ToggleKeyRing` post-hook plus hiding
+  the default keyring `ContainerFrameN` (research R14, contracts/modules.md, contracts/ui-window.md).
+  The slot order puts the keyring last through `Inventory.OrderedSlots()`; `Group` keeps input order.
+- **Constitution**: Principle I: the keyring bag ID, slot count and the toggle function are all
+  feature-checked in `Compat`/the hook list and listed as VERIFY IN-GAME with exact `/run` lines
+  (R14); no Retail-only API is added. Principle II: only `hooksecurefunc` post-hooks (one more
+  target) and hiding an unprotected default frame, same as the existing bag frames; item buttons
+  keep the secure container template and combat deferral. Principle III: no item action; the
+  pinned rule only orders slots and never moves an item. Principle IV: no new events or
+  `OnUpdate`; the keyring joins the existing dirty-bag batching, and its buttons come from the
+  pool (grown out of combat). Principle V: no new global beyond `ns` fields (one read of the
+  Blizzard constant `KEYRING_CONTAINER` goes into `.luacheckrc` `read_globals`); user-facing
+  strings through `ns.L` (none new expected).
+
 ## Complexity Tracking
 
-No constitution violations. This section is intentionally empty.
+No constitution violations, including for the 2026-12-17 amendment. This section is intentionally
+empty.
 
 ## Open Verification Items (carry into tasks)
 
@@ -168,7 +194,10 @@ No constitution violations. This section is intentionally empty.
 8. Confirm a bag-family API exists (`GetContainerNumFreeSlots`, R13), and that the game closes
    only the bags it opened itself when a vendor, bank, mail, auction or trade window closes (R5,
    FR-002a).
+9. Keyring (R14): the bag ID and slot count (`KEYRING_CONTAINER` vs the default window's `-1`),
+   that `ToggleKeyRing` exists, the bag-family value of the keyring, that `BAG_UPDATE` fires for it,
+   and that `SetID` takes the keyring's negative bag ID on an item button's holder.
 
 Each item has a `/run` check in quickstart §3 or a row in §4 (the template's parent-ID convention
 and in-combat use are covered by rows 2 and 11; the bag family by §3 and row 24; the game's own
-opening and closing by rows 22 and 23).
+opening and closing by rows 22 and 23; the keyring by §3 and rows 33-37).
