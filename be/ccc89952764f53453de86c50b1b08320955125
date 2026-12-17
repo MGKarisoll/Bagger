@@ -1,0 +1,21 @@
+specs/001-combined-bag-categories/plan.md
+  s_74a8e8a22f93a4::t_a5cbe7cab1f84d 96-113,128-130
+specs/001-combined-bag-categories/tasks.md
+  s_74a8e8a22f93a4::t_eeee3e01018695 13,22,30-31,34,52-59,77-86,105-112,126-128,136-141,177-179,186
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "beccc89952764f53453de86c50b1b08320955125",
+  "prompts": {},
+  "sessions": {
+    "s_74a8e8a22f93a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "073859e7-f39d-4529-8d9d-9619f005bcdf",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
