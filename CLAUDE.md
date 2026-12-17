@@ -45,9 +45,38 @@ There is no way to run the game here: anything that needs the client goes on the
   after the highest in `specs/`), otherwise `type/short-description` (`fix/…`, `docs/…`,
   `chore/…`). For Spec Kit, pass the chosen name to
   `.specify/scripts/bash/create-new-feature.sh` via `--number N --short-name <name>` so the
-  script doesn't generate its own.
+  script doesn't generate its own. **Exception:** per-task branches (see Task tracking, rule 3)
+  are named automatically, without asking.
 - Commits use Conventional Commits (`feat:`, `fix:`, `docs(spec):`, `test:`, `chore:` …).
 - A release bumps `## Version:` in `Bagger.toc` and adds a `CHANGELOG.md` entry.
+
+## Task tracking (GitHub Project "Bagger")
+
+Every Spec Kit task is tracked as a ticket in the GitHub Project **Bagger** (owner `MGKarisoll`,
+repo `MGKarisoll/Bagger`). These rules apply to every feature, before and during
+`/speckit-implement`.
+
+1. **Every task is a ticket.** Each task in a feature's `tasks.md` (`T001`, `T002`, …) has one
+   GitHub issue in `MGKarisoll/Bagger`, added to the Bagger project. Title: `<task ID> <short
+   summary>` (e.g. `T013 Implement Compat.lua`); body: the feature directory, phase, user story
+   and the full task description. Create the tickets when
+   `tasks.md` is generated or changed (`/speckit-tasks`, `/speckit-converge`), and before
+   implementing anything if they are missing. Don't create duplicates: look for an existing
+   ticket with that task ID first.
+2. **Move the ticket as the task moves.** When work on a task starts, move its ticket to the
+   board's in-progress column; when the task is finished, move it on to the column that matches
+   its state (review / done). Read the column names from the board
+   (`gh project field-list`); don't assume them. Tick the task in `tasks.md` as well: the board
+   and `tasks.md` must agree.
+3. **One branch per task, attached to its ticket.** Implement each task on its own branch,
+   created from and linked to the ticket (`gh issue develop <issue> --name <branch> --base
+   <base>`), never several tasks on one branch. Name task branches automatically, without
+   asking: `NNN-TXXX-short-description` (feature number, task ID, a few kebab-case words from the
+   task, e.g. `001-T007-category-rules`). Feature branches are still the user's choice.
+
+Project commands need the `project` scope on the `gh` token (`gh auth refresh -s project`). If
+the scope is missing or a project call fails, stop and say so rather than implementing without
+the ticket.
 
 ## Hard rules (summary of the constitution — see it for detail)
 
