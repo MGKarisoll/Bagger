@@ -297,6 +297,50 @@ refresh has not been reported yet.
 rows 2 and 4 (bag key, open-all key, bag-slot click; a completely full inventory and the
 `/bagger debug` last-refresh time, which must be < 50 ms).
 
+## T036 US2 in-game results, 2026-12-17 (PARTIAL)
+
+T036 is **not complete**: only part of the US2 checklist has been run, from the user's screenshots
+alone. Nothing below is marked PASS without evidence; rows with no evidence are NOT TESTED. The
+rows use the CURRENT quickstart §4 wording (corner brackets, group toggle, no headers).
+
+**Offline** (main at 57ec0a7): `luacheck .` reports 0 warnings / 0 errors in 25 files; `busted`
+reports 173 successes / 0 failures / 0 errors.
+
+**Evidence** (screenshots, client 1.60.1 build 71427, ruRU)
+- Earlier build with section headers (before T048): the window showed coloured Russian headers
+  Предметы заданий (Quest items), Экипировка (Equipment), Расходуемые (Consumables), Ремесло
+  (Crafting), Разное (Miscellaneous), then Пусто (Empty). Items were grouped under their headers;
+  footer 25/76. The headers have since been removed by the user's decision in T048.
+- Current build, flat layout: items in one flow with coloured corner brackets by category (yellow
+  quest, teal equipment, pink consumables, tan crafting, grey-blue miscellaneous); empty slots show
+  the default dark empty-slot art; footer 25/76.
+- Current build, group toggle on: the categories sit on their own rows (no headers), brackets
+  coloured, Empty area at the bottom, footer 25/76.
+- The `?` legend button is present in the title bar; the legend panel itself has NOT been opened or
+  reported yet.
+- No Junk group has been seen (the bags apparently hold no grey items), so row 6 is untested.
+
+**Follow-up bugs found during the review and fixed**: the 3 px stripe was replaced by corner
+brackets (PR #105, issue #104); empty slots were invisible when the template art is absent
+(PR #103, issue #102).
+
+**US2 rows (quickstart §4)**
+
+| Row | Scenario | Status | Evidence / what is missing |
+|---|---|---|---|
+| 5 | 3+ items of each category; correct group and bracket colour | PARTIAL | Grouping and colours visible in the screenshots (headers build, flat, group toggle). The user did not count items, so the 95% criterion and each item's category (class/subclass) are unchecked. |
+| 6 | Grey-quality weapon lands in Junk | NOT TESTED | No grey items in the bags; no Junk group seen. |
+| 7 | Quest-starter item of a non-quest class | NOT TESTED | |
+| 8 | Hover items: tooltip, icon, count, cooldown | NOT TESTED | Icons and counts are visible in screenshots, but tooltips and cooldowns were not reported. |
+| 9 | Click `?`: legend lists six categories and the specialty-slot row | NOT TESTED | Button seen in the title bar; the panel was not opened. |
+| 10 | Empty one category, then loot one | NOT TESTED | |
+| 12 | Loot during combat | NOT TESTED | |
+| 20 | Fresh login with an uncached item | NOT TESTED | |
+
+**Still to run in game**: rows 6, 7, 8, 9, 10, 12, 20, plus the full version of row 5 (count the
+items in the right group with the right bracket colour, at least 95% correct, and note any
+misplaced item with its class/subclass).
+
 ## In-game result 2026-12-17: carried-bag range includes the reagent bag slot
 
 `/run print(NUM_BAG_SLOTS, NUM_REAGENTBAG_SLOTS, C_Container.GetContainerNumSlots(5))` printed
