@@ -1,0 +1,19 @@
+specs/001-combined-bag-categories/spec.md
+  s_ea50669e8c6cb3::t_b9782af762c546 11-20,49-52,69,71,130-133,135-136,138-139,166-168,174-176,204-206,221-222,270-274
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "45c0c152214bf68a7f8270084e52350ff2a2e580",
+  "prompts": {},
+  "sessions": {
+    "s_ea50669e8c6cb3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7675c197-eb3a-4086-a497-2c66786064ce",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
