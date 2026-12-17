@@ -53,7 +53,7 @@ Each hooked function maps to exactly one action:
 2. **Category sections** in fixed order: Quest items, Equipment, Consumables, Crafting materials,
    Miscellaneous, Junk. Each has a header in its category colour and its item buttons. Empty
    sections are hidden (FR-014).
-3. **Empty** area: all empty slots, no colour stripe. Empty slots of general-purpose bags come
+3. **Empty** area: all empty slots, no category brackets. Empty slots of general-purpose bags come
    first; empty slots of specialty bags (quiver, ammo pouch, soul shard bag, profession bags)
    follow and are dimmed (§ Item button). Hidden, with its header, when no slot of either kind is
    empty (FR-014).
@@ -67,7 +67,7 @@ scrolling (data-model.md § Layout).
 ## Item button
 
 - Shows the standard icon, stack count, cooldown, quality border, lock desaturation and tooltip.
-- Has a 3 px stripe on the left edge in the category colour (FR-009, R8).
+- Has colour corner brackets (right-angle, 2 px thick, 11 px arms) on the top-right and bottom-left corners in the category colour; hidden for empty slots (FR-009, R8).
 - An empty slot of a specialty bag is dimmed with a black overlay at 55% alpha over the slot
   background (FR-014, R13). The overlay is hidden as soon as the slot holds an item; items in
   specialty bags look like any other item.
@@ -82,7 +82,7 @@ by the `?` button (tooltip `LEGEND`); hidden by default; the setting is not pers
 ## Combat behaviour (FR-014a, Principle II)
 
 - Open, close, use, drag and link all work in combat.
-- Contents that change during combat update the icon, count, stripe colour and specialty-slot
+- Contents that change during combat update the icon, count, bracket colour and specialty-slot
   dimming in place. Section
   membership and positions update on `PLAYER_REGEN_ENABLED`.
 

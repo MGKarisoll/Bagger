@@ -80,7 +80,7 @@ texture chosen for empty slots (open the bags first); report it if empty slots l
 | 2 | Bag key, open-all key, click each bag slot | One Bagger window; no default bag frames | US1-1, FR-002 |
 | 3 | Escape / bag key again | Window closes | US1-4 |
 | 4 | Fill every slot, open the window, run `/bagger debug` | Every item shown once; free = 0/N; window fits on screen; last refresh < 50 ms | SC-001, SC-002 |
-| 5 | Carry at least 3 different items of each category (18+ in total), e.g. a potion, food and a bandage; a sword, armour and arrows; linen cloth, an ore and a recipe; a spare bag, a key, the Hearthstone and a spell reagent; three grey items; three quest items | Count the items in the right section with the right stripe: at least 95% correct and 100% carry some category colour. Note any misplaced item with its class/subclass | US2-1, SC-003 |
+| 5 | Carry at least 3 different items of each category (18+ in total), e.g. a potion, food and a bandage; a sword, armour and arrows; linen cloth, an ore and a recipe; a spare bag, a key, the Hearthstone and a spell reagent; three grey items; three quest items | Count the items in the right section with the right corner-bracket colour: at least 95% correct and 100% carry some category colour. Note any misplaced item with its class/subclass | US2-1, SC-003 |
 | 6 | Carry a grey-quality weapon | In Junk, not Equipment | US2-2, FR-010 |
 | 7 | Carry a quest-starter item of a non-quest class | In Quest items | R4 |
 | 8 | Hover several items | Tooltip normal; icon, count and cooldown readable | US2-4 |

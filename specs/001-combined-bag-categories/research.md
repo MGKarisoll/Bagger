@@ -147,8 +147,9 @@ before the related task is marked done.
 
 ## R8. Category colours and marking style (FR-009, FR-013)
 
-- **Decision**: Each item gets a 3 px coloured stripe on the left edge of its slot, plus a coloured
-  section header. This replaces a full border, which is the shape the game uses for item quality.
+- **Decision**: Each item gets two coloured right-angle corner brackets, on the top-right and
+  bottom-left corners of its slot (two 2 px x 11 px arms each, 4 plain textures per button), plus a
+  coloured section header. This replaces a full border, which is the shape the game uses for item quality.
   Default palette (in `Categories.lua`):
 
   | Category | Colour | Hex |
@@ -164,11 +165,16 @@ before the related task is marked done.
   `#0070DD`, purple `#A335EE`, orange `#FF8000`, artifact gold `#E6CC80`, heirloom light blue `#00CCFF`). Because the shape is also
   different, a category mark is not mistaken for rarity even where hues are near. The quality
   border is left as the template draws it.
-- **Rationale**: Two cues (shape and hue) satisfy FR-013. A stripe leaves the icon, count, cooldown
+- **Rationale**: Two cues (shape and hue) satisfy FR-013. Corner brackets leave the icon, count, cooldown
   and lock overlay unobstructed (FR-009).
 - **Alternatives considered**: Tinting the whole icon was rejected because it hides the icon and the
   lock desaturation. A full coloured border was rejected because it collides with the quality
   border.
+- **Update 2026-12-17**: after in-game review of the T033 stripe the user chose top-right and
+  bottom-left corner brackets instead. A 3 px left-edge stripe was not visible enough and clashed
+  with the template's frame art; brackets sit on the slot's outer corners, above the frame art
+  (OVERLAY sub-level 5), and stay clear of the icon centre, count and cooldown. Arm length and
+  thickness are the constants `BRACKET_LENGTH` / `BRACKET_THICKNESS` in `UI/ItemButtons.lua`.
 
 ## R9. Money display (FR-015, FR-016)
 
@@ -220,7 +226,7 @@ before the related task is marked done.
   (quickstart §3)
 - **Marking**: An empty slot of a specialty bag is dimmed with a black overlay at 55% alpha. The
   overlay is a plain texture on the button, so it can change during combat like the category
-  stripe. The legend has one row explaining it. Dimming uses no hue, so it cannot be confused
+  brackets. The legend has one row explaining it. Dimming uses no hue, so it cannot be confused
   with a category or quality colour (FR-013).
 - **Ordering and count**: In the Empty area, general-purpose empty slots come first and
   specialty empty slots follow (pure, in `Layout.Group`). `Inventory:FreeAndTotal()` counts
@@ -263,7 +269,7 @@ refresh has not been reported yet.
   unknown, possibly transient. The keyring is a separate default window and out of scope (the spec
   takes over only carried bags 0..`ns.Compat.MaxBag()`); the user confirmed "key bag is separate".
 - Template art: every button, including empty slots, shows the template's blue frame; two icons
-  show no frame. Cosmetic, not a blocker; the category stripe arrives with T033.
+  show no frame. Cosmetic, not a blocker; the category marking arrives with T033 (since replaced by corner brackets, see R8).
 - Risk (known gap from T025 review): `ItemButtons.Init` returns early in combat, so after a
   `/reload` in combat the pool stays empty until a later out-of-combat refresh. Relevant to row 13
   and to a combat `/reload`.
