@@ -71,7 +71,7 @@ Owns the BagSlot table and the dirty-bag set. Handles `BAG_UPDATE`, `BAG_UPDATE_
 ```lua
 ns.UI:Toggle() / :Show() / :Hide()
 ns.UI:Refresh(dirty)          -- re-layout if not InCombatLockdown(), else set layoutPending
-ns.UI:RefreshButtons(slots)   -- icon/count/lock/cooldown/stripe/specialty dimming only; combat-safe
+ns.UI:RefreshButtons(slots)   -- icon/count/lock/cooldown/brackets/specialty dimming only; combat-safe
 ns.UI:UpdateMoney()
 ns.UI.lastRefreshMs           -- duration of the last full refresh, or nil (SC-002)
 ```
@@ -79,7 +79,7 @@ ns.UI.lastRefreshMs           -- duration of the last full refresh, or nil (SC-0
 ### `ns.ItemButtons`
 ```lua
 ns.ItemButtons.Acquire(bag, slot) -> button   -- pooled; out of combat only
-ns.ItemButtons.Update(button, slotRecord)     -- icon/count/quality/lock/cooldown/stripe/specialty dimming; combat-safe
+ns.ItemButtons.Update(button, slotRecord)     -- icon/count/quality/lock/cooldown/brackets/specialty dimming; combat-safe
 ```
 
 ### `ns.Sections`

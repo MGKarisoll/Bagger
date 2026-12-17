@@ -198,22 +198,42 @@ local function overlayOf(button)
     return overlay
 end
 
--- Category stripe: 3 px texture on the button's left edge, created lazily once per button and
--- reused. OVERLAY sub-level 1: above Bagger's icon (ARTWORK 7) and the template's frame art, below
--- the count FontString (OVERLAY 7). A plain texture, so it may change in combat.
-local STRIPE_WIDTH = 3
+-- Category brackets: right-angle L marks at the slot's top-right and bottom-left corners, each made
+-- of two thin textures (arms), 4 per button, created lazily once and reused. OVERLAY sub-level 5:
+-- above Bagger's icon (ARTWORK 7), the empty-slot art and the template's frame art, below the count
+-- FontString (OVERLAY 7). Plain textures, so they may change in combat.
+local BRACKET_THICKNESS = 2 -- px
+local BRACKET_LENGTH = 11 -- px, each arm
+local BRACKET_SUBLEVEL = 5
 
-local function stripeOf(button)
-    local stripe = button.baggerStripe
-    if not stripe and button.CreateTexture then
-        stripe = button:CreateTexture(nil, "OVERLAY", nil, 1)
-        stripe:SetPoint("TOPLEFT", button, "TOPLEFT", 0, 0)
-        stripe:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 0, 0)
-        stripe:SetWidth(STRIPE_WIDTH)
-        stripe:Hide()
-        button.baggerStripe = stripe
+-- { anchor corner, horizontal-arm?, x/y sign unused } per arm: anchored on the slot's outer corner.
+local BRACKET_ARMS = {
+    { "TOPRIGHT", true }, -- top edge, ending at the top-right corner
+    { "TOPRIGHT", false }, -- right edge, running down from the top-right corner
+    { "BOTTOMLEFT", true }, -- bottom edge, starting at the bottom-left corner
+    { "BOTTOMLEFT", false }, -- left edge, running up from the bottom-left corner
+}
+
+local function bracketsOf(button)
+    local arms = button.baggerBrackets
+    if not arms and button.CreateTexture then
+        arms = {}
+        for i, def in ipairs(BRACKET_ARMS) do
+            local arm = button:CreateTexture(nil, "OVERLAY", nil, BRACKET_SUBLEVEL)
+            arm:SetPoint(def[1], button, def[1], 0, 0)
+            if def[2] then
+                arm:SetWidth(BRACKET_LENGTH)
+                arm:SetHeight(BRACKET_THICKNESS)
+            else
+                arm:SetWidth(BRACKET_THICKNESS)
+                arm:SetHeight(BRACKET_LENGTH)
+            end
+            arm:Hide()
+            arms[i] = arm
+        end
+        button.baggerBrackets = arms
     end
-    return stripe
+    return arms
 end
 
 -- r, g, b of the category's colour, or nil when the category/colour is missing or malformed.
@@ -227,23 +247,25 @@ local function categoryColor(category)
     return nil
 end
 
-local function setStripe(button, facts, category)
+local function setBrackets(button, facts, category)
     local r, g, b
     if facts ~= nil then
         r, g, b = categoryColor(category)
     end
-    if not r and not button.baggerStripe then
+    if not r and not button.baggerBrackets then
         return
     end
-    local stripe = stripeOf(button)
-    if not stripe then
+    local arms = bracketsOf(button)
+    if not arms then
         return
     end
-    if r then
-        solid(stripe, r, g, b, 1)
-        stripe:Show()
-    else
-        stripe:Hide()
+    for _, arm in ipairs(arms) do
+        if r then
+            solid(arm, r, g, b, 1)
+            arm:Show()
+        else
+            arm:Hide()
+        end
     end
 end
 
@@ -386,7 +408,7 @@ function ItemButtons.Clear(button)
     if button.baggerOverlay then
         button.baggerOverlay:Hide()
     end
-    setStripe(button, nil, nil)
+    setBrackets(button, nil, nil)
 end
 
 local function setCooldown(button, bag, slot)
@@ -416,7 +438,7 @@ function ItemButtons.Update(button, rec)
     setCount(button, facts and facts.count or 0)
     setQuality(button, facts and facts.quality or nil)
     setCooldown(button, rec.bag, rec.slot)
-    setStripe(button, facts, rec.category)
+    setBrackets(button, facts, rec.category)
     local overlay = overlayOf(button)
     if facts == nil and rec.specialty == true then
         overlay:Show()

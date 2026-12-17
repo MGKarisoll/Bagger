@@ -91,9 +91,9 @@ exist for API-bound modules; those are covered by the in-game checklist.
 
 ## Phase 4: User Story 2 - Item categories with colour marking (Priority: P2)
 
-**Goal**: Each item is classified into exactly one of six categories by numeric IDs, quality and quest flags; items are grouped into coloured, labelled sections in the fixed display order, marked with a category stripe, with a legend; pending items fall to Miscellaneous and are reclassified when info arrives.
+**Goal**: Each item is classified into exactly one of six categories by numeric IDs, quality and quest flags; items are grouped into coloured, labelled sections in the fixed display order, marked with a category corner brackets, with a legend; pending items fall to Miscellaneous and are reclassified when info arrives.
 
-**Independent Test**: Carry at least one item of each category (including a grey weapon and a quest-starter item of a non-quest class), open the window: each item is in the right section with the right stripe colour, empty categories are hidden, the legend lists all six, and items re-sort out of combat after looting during combat (quickstart.md §4 rows 5–10, 12, 20).
+**Independent Test**: Carry at least one item of each category (including a grey weapon and a quest-starter item of a non-quest class), open the window: each item is in the right section with the right bracket colour, empty categories are hidden, the legend lists all six, and items re-sort out of combat after looting during combat (quickstart.md §4 rows 5–10, 12, 20).
 
 ### Tests for User Story 2 (write first, they must fail)
 

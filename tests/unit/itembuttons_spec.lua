@@ -218,19 +218,23 @@ describe("ItemButtons", function()
         end)
     end)
 
-    describe("category stripe", function()
-        local function withStripe(b)
-            for _, t in ipairs(b.stripes) do
-                if t.width == 3 then return t end
+    describe("category brackets", function()
+        -- arms: OVERLAY textures with a 2 px thickness and 11 px length (other overlays excluded)
+        local function bracketArms(b)
+            local out = {}
+            for _, t in ipairs(b.arms) do
+                local w, h = t.width, t.height
+                if (w == 2 and h == 11) or (w == 11 and h == 2) then out[#out + 1] = t end
             end
+            return out
         end
-        local function stripeButton()
+        local function bracketButton()
             local b = button()
-            b.stripes = {}
+            b.arms = {}
             local orig = b.CreateTexture
             function b.CreateTexture(self, ...)
                 local t = orig(self, ...)
-                self.stripes[#self.stripes + 1] = t
+                self.arms[#self.arms + 1] = t
                 return t
             end
             return b
@@ -252,9 +256,11 @@ describe("ItemButtons", function()
             MISC = { color = { r = 0, g = 0, b = 1 } },
         } }
 
-        it("falls back to SetTexture(r,g,b,a) for the stripe without SetColorTexture", function()
+        local RED = { 1, 0.5, 0.25, 1 }
+
+        it("falls back to SetTexture(r,g,b,a) without SetColorTexture", function()
             local IB = setup(cats)
-            local b = stripeButton()
+            local b = bracketButton()
             local orig = b.CreateTexture
             function b.CreateTexture(self, ...)
                 local t = orig(self, ...)
@@ -263,56 +269,70 @@ describe("ItemButtons", function()
                 return t
             end
             IB.Update(b, recFor("QUEST", item))
-            assert.same({ 1, 0.5, 0.25, 1 }, withStripe(b).solid)
+            for _, arm in ipairs(bracketArms(b)) do
+                assert.same(RED, arm.solid)
+            end
         end)
 
-        it("creates one 3 px stripe at OVERLAY sub-level 1 and reuses it", function()
+        it("creates four 2x11 arms at OVERLAY sub-level 5 on the right corners and reuses them", function()
             local IB = setup(cats)
-            local b = stripeButton()
+            local b = bracketButton()
             IB.Update(b, recFor("QUEST", item))
-            local s = withStripe(b)
-            assert.is_not_nil(s)
-            assert.same({ "OVERLAY", nil, 1 }, { s.layer[1], s.layer[2], s.layer[3] })
-            local n = #b.stripes
+            local arms = bracketArms(b)
+            assert.equals(4, #arms)
+            local corners = {}
+            for _, a in ipairs(arms) do
+                assert.same({ "OVERLAY", nil, 5 }, { a.layer[1], a.layer[2], a.layer[3] })
+                corners[a.points[1]] = (corners[a.points[1]] or 0) + 1
+            end
+            assert.same({ TOPRIGHT = 2, BOTTOMLEFT = 2 }, corners)
+            local n = #b.arms
             IB.Update(b, recFor("MISC", item))
-            assert.equals(n, #b.stripes)
+            assert.equals(n, #b.arms)
         end)
 
-        it("colours the stripe per category, opaque, and recolours on change", function()
+        it("colours every arm per category, opaque, and recolours on change", function()
             local IB = setup(cats)
-            local b = stripeButton()
+            local b = bracketButton()
             IB.Update(b, recFor("QUEST", item))
-            local s = withStripe(b)
-            assert.same({ 1, 0.5, 0.25, 1 }, s.color)
-            assert.is_true(s.shown)
+            for _, a in ipairs(bracketArms(b)) do
+                assert.same(RED, a.color)
+                assert.is_true(a.shown)
+            end
             IB.Update(b, recFor("MISC", item))
-            assert.same({ 0, 0, 1, 1 }, s.color)
+            for _, a in ipairs(bracketArms(b)) do
+                assert.same({ 0, 0, 1, 1 }, a.color)
+            end
         end)
 
         it("hides for empty slots, nil or unknown category, and on Clear", function()
             local IB = setup(cats)
-            local b = stripeButton()
+            local b = bracketButton()
+            local function allHidden()
+                for _, a in ipairs(bracketArms(b)) do
+                    assert.is_false(a.shown)
+                end
+            end
             IB.Update(b, recFor("QUEST", item))
-            local s = withStripe(b)
             IB.Update(b, recFor("QUEST", nil))
-            assert.is_false(s.shown)
+            allHidden()
             IB.Update(b, recFor("QUEST", item))
             IB.Update(b, recFor(nil, item))
-            assert.is_false(s.shown)
+            allHidden()
             IB.Update(b, recFor("QUEST", item))
             IB.Update(b, recFor("NOPE", item))
-            assert.is_false(s.shown)
+            allHidden()
             IB.Update(b, recFor("QUEST", item))
             IB.Clear(b)
-            assert.is_false(s.shown)
+            allHidden()
         end)
 
         it("does not raise without ns.Categories or with a malformed colour", function()
-            local b = stripeButton()
+            local b = bracketButton()
             assert.has_no.errors(function() setup(nil).Update(b, recFor("QUEST", item)) end)
             local bad = { byKey = { QUEST = { color = { r = 1 } } } }
             assert.has_no.errors(function() setup(bad).Update(b, recFor("QUEST", item)) end)
-            assert.is_nil(withStripe(b))
+            assert.equals(0, #bracketArms(b))
         end)
     end)
 end)

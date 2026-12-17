@@ -106,7 +106,7 @@ Compat.lua                  # C_Container / legacy shim, quest info, item instan
 Inventory.lua               # Slot table, events, dirty batching, combat deferral
 UI/
 ├── Frame.lua               # BaggerFrame, drag/save position, footer, hooks (R5)
-├── ItemButtons.lua         # Button pool, bag holders, stripe, specialty dimming, refresh
+├── ItemButtons.lua         # Button pool, bag holders, corner brackets, specialty dimming, refresh
 ├── Sections.lua            # Header pool, section show/hide
 ├── Legend.lua
 └── Money.lua
