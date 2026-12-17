@@ -1,0 +1,21 @@
+Bagger/Locale/enUS.lua
+  s_ed51ae761a3575::t_994db954b49daa 1-21
+specs/001-combined-bag-categories/tasks.md
+  s_ed51ae761a3575::t_8743acc5a3608e 52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "72bb7a9291fb51b3c6fcd71afe9ab8643f72ef27",
+  "prompts": {},
+  "sessions": {
+    "s_ed51ae761a3575": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb0dc539-945f-48e1-913e-27649a08986b",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
