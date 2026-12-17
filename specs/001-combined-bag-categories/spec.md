@@ -1,0 +1,244 @@
+# Feature Specification: Combined Bag with Item Categories
+
+**Feature Branch**: `001-combined-bag-categories`
+
+**Created**: 2026-12-17
+
+**Status**: Draft
+
+**Input**: User description: "Add-on should display all bags in a big one and classify items by types: quest food, quest items, equipment, food and usable items such as flasks and potions, miscellaneous items, junk, crafting materials. Each item should be marked by color based on type. Add-on should show gold"
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - One combined bag window (Priority: P1)
+
+The player opens their bags (bag key, "open all bags" key, or clicking any bag slot) and, instead of
+up to five separate bag frames, sees a single window holding every item from the backpack and all
+equipped bags. Items can be used, moved, split, dragged and linked exactly as in the default bags,
+including during combat.
+
+**Why this priority**: This is the core of the add-on. Without it nothing else has anywhere to be
+shown, and on its own it already removes the hunting across separate bag frames.
+
+**Independent Test**: With several bags equipped and items in each, open bags and confirm every
+item appears once in a single window, and that using/moving items works in and out of combat.
+
+**Acceptance Scenarios**:
+
+1. **Given** the player has a backpack and four equipped bags containing items, **When** they press
+   the bag key, **Then** one window opens showing every item from all five containers and no default
+   bag frame opens.
+2. **Given** the combined window is open, **When** the player right-clicks a usable item while in
+   combat, **Then** the item is used just as it would be from the default bag.
+3. **Given** the combined window is open, **When** an item is looted, moved, sold or consumed,
+   **Then** the window reflects the change without the player reopening it.
+4. **Given** the combined window is open, **When** the player presses the bag key again or Escape,
+   **Then** the window closes.
+5. **Given** the player swaps an equipped bag for one of a different size, **When** the window is
+   next shown, **Then** the number of slots matches the new total capacity.
+
+---
+
+### User Story 2 - Item categories with colour marking (Priority: P2)
+
+Each item in the combined window is classified into exactly one category, placed in that category's
+labelled section of the window, and visibly marked with the category's colour, so the player can tell at a glance what is quest-related, what is gear, what
+is consumable, what is crafting material and what is junk.
+
+Categories:
+
+| Category | What belongs here (game item class → subclasses, as reported by the WoW Forever client) |
+|----------|-------------------|
+| Quest items | Class 12 Quest; plus any item the game flags as a quest item or quest starter, whatever its class |
+| Junk | Any item of Poor (grey) quality, whatever its class |
+| Equipment | Class 2 Weapon (all subclasses, incl. Warglaives, Exotic, Spears, Fishing Pole); Class 4 Armor (all subclasses, incl. Miscellaneous jewellery/trinkets, Cosmetic, Shields, Librams, Idols, Totems); Class 6 Projectile (Arrows, Bullets) |
+| Consumables | Class 0 Consumable (Explosives, Potions, Elixirs, Flasks, Scrolls, Food & Drink, Permanent and Temporary enhancements, Bandages, Remedies, Devices, Other); Class 5 Reagent (spell reagents) |
+| Crafting materials | Class 7 Trade Goods (Parts, Cloth, Leather, Metal & Stone, Cooking, Herb, Elemental, Enchanting, Other); Class 9 Recipe (all professions and Books) |
+| Miscellaneous | Class 1 Container (all bag types); Class 11 Quiver (Quiver, Ammo Pouch); Class 13 Key (Key, Lockpick); Class 15 Miscellaneous (Junk subclass when not grey, Reagent, Pet, Holiday, Other, Mount); obsolete classes (3, 8, 10, 14); any class or subclass not listed here |
+
+**Why this priority**: The classification and colouring is the add-on's distinguishing value, but it
+depends on the combined window from Story 1 to be shown.
+
+**Independent Test**: Place at least one item of every category in the bags, open the window, and
+confirm each sits in the expected category section, is marked with that category's colour, and that
+no item is unmarked.
+
+**Acceptance Scenarios**:
+
+1. **Given** the bags contain a health potion, a quest item, a sword, linen cloth and a grey item,
+   **When** the window opens, **Then** they are marked with the Consumables, Quest items, Equipment,
+   Crafting materials and Junk colours respectively.
+2. **Given** an item matches more than one category (e.g. a grey-quality sword), **When** it is
+   classified, **Then** it is placed in a single category following the fixed precedence order
+   (FR-010).
+3. **Given** an item cannot be classified (e.g. its information is not yet available from the game),
+   **When** the window is shown, **Then** the item appears as Miscellaneous and is reclassified once
+   its information becomes available.
+4. **Given** the window is open, **When** the player hovers over an item, **Then** the item tooltip is
+   shown as usual and the colour marking does not obscure the item icon, stack count or cooldown.
+5. **Given** the categories are being learned by a new player, **When** they open the window,
+   **Then** a legend naming each category with its colour is available in the window.
+6. **Given** the bags contain items of several categories, **When** the window opens, **Then** items
+   are shown in separate sections, one per category, each headed by the category name in its colour,
+   in the fixed order: Quest items, Equipment, Consumables, Crafting materials, Miscellaneous, Junk.
+7. **Given** a category has no items, **When** the window is shown, **Then** that section is hidden.
+8. **Given** an item of a new category is looted, **When** the window updates, **Then** the item
+   appears in its category's section (creating the section if it was hidden).
+
+---
+
+### User Story 3 - Gold display (Priority: P3)
+
+The combined window shows the character's current money in gold, silver and copper, updating
+whenever money changes.
+
+**Why this priority**: Useful and expected in a bag window, but small and independent of item
+handling.
+
+**Independent Test**: Open the window, note the displayed money, buy or sell something at a vendor,
+and confirm the displayed amount changes to match the default UI.
+
+**Acceptance Scenarios**:
+
+1. **Given** the character has 12g 34s 56c, **When** the window opens, **Then** it shows 12 gold,
+   34 silver and 56 copper with the usual coin icons.
+2. **Given** the window is open, **When** the player loots or spends money, **Then** the displayed
+   amount updates immediately.
+3. **Given** the character has 0 copper, **When** the window opens, **Then** it shows zero rather
+   than an empty field.
+
+---
+
+### Edge Cases
+
+- Bags opened at login or `/reload` before item information is loaded: items show as Miscellaneous
+  until information arrives, then recolour without the player reopening the window.
+- Empty slots: shown together in their own "Empty" area after the category sections (not colour-
+  marked), so the player can still drag items into a free slot.
+- Inventory completely full: all slots visible with no overflow off-screen; free-slot count shows 0.
+- Specialty bags (quiver, ammo pouch, soul shard bag, herb/enchanting bags): their slots are
+  included in the combined window; their contents are classified like any other item.
+- Entering combat while the window is open, or opening it during combat: the window stays usable
+  and items remain clickable. If bag contents change during combat and the game forbids
+  rearranging item buttons, sections are re-laid out as soon as combat ends; until then every
+  item still shows its correct icon, count and colour.
+- Many categories with few items each: sections stay compact so a full inventory still fits on
+  screen without scrolling at the default scale.
+- Bank, vendor, mail and trade windows open: item interactions (sell on right-click, attach to mail,
+  drag to bank, place in trade) behave as with the default bags.
+- Items being moved or locked (e.g. mid-drag or pending server confirmation) are shown as locked and
+  are not reclassified mid-action.
+- Character holds more money than fits the display width (e.g. six-figure gold): the full value
+  remains readable.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+**Combined window**
+
+- **FR-001**: The add-on MUST show the contents of the backpack and every equipped bag in a single
+  window, each occupied slot appearing exactly once.
+- **FR-002**: Opening bags by any standard means (bag key, open-all-bags key, clicking the backpack
+  or a bag slot) MUST open the combined window instead of the default bag frames; closing by the
+  same key or Escape MUST close it.
+- **FR-003**: Every interaction available on an item in the default bags (use, equip, split stack,
+  drag/drop, shift-click link, sell to vendor, place in mail/trade/bank) MUST work identically from
+  the combined window, including using items while in combat.
+- **FR-004**: The window MUST update automatically when bag contents, bag sizes or item lock state
+  change, without the player reopening it.
+- **FR-005**: The window MUST show the number of free slots remaining.
+- **FR-006**: The add-on MUST NOT move, sell, delete, equip or otherwise act on any item except in
+  direct response to the player's own click.
+- **FR-007**: The player MUST be able to move the window; its position MUST be remembered across
+  sessions per character.
+
+**Classification and colours**
+
+- **FR-008**: Every non-empty slot MUST be assigned to exactly one of: Quest items, Equipment, Consumables, Crafting materials, Junk, Miscellaneous.
+- **FR-009**: Each category MUST have its own distinct colour, and each item MUST be visibly marked
+  with its category colour in a way that leaves the icon, stack count, cooldown and lock state
+  readable.
+- **FR-010**: When an item qualifies for more than one category, the category MUST be chosen by a
+  fixed precedence: Quest items → Junk → Equipment → Consumables → Crafting materials →
+  Miscellaneous.
+- **FR-011**: Items whose information is not yet available MUST be treated as Miscellaneous and
+  reclassified as soon as the information becomes available.
+- **FR-012**: The window MUST offer a legend showing each category name next to its colour.
+- **FR-012a**: Classification MUST depend only on the game's item class/subclass identifiers, item
+  quality and quest flags — never on item-type names — so it gives identical results on every client
+  language (e.g. Russian and English clients).
+- **FR-012b**: An item class or subclass not listed in the category table MUST fall to
+  Miscellaneous rather than produce an error or an unmarked item.
+- **FR-013**: Category colours MUST remain distinguishable from the game's item-quality colours
+  where both are shown, so a category mark is not mistaken for item rarity.
+- **FR-014**: Items MUST be shown in separate sections, one per category, each labelled with the
+  category name in its colour, in the order Quest items, Equipment, Consumables, Crafting
+  materials, Miscellaneous, Junk; sections with no items MUST be hidden; empty bag slots MUST be
+  shown in a final "Empty" area.
+- **FR-014a**: When contents change, items MUST move to their correct section automatically; if the
+  game forbids rearranging during combat, the re-layout MUST happen as soon as combat ends, and no
+  item may become unusable or hidden in the meantime.
+
+**Money**
+
+- **FR-015**: The window MUST display the current character's money in gold, silver and copper.
+- **FR-016**: The displayed money MUST update whenever the character's money changes.
+
+### Key Entities
+
+- **Bag slot**: A position in the backpack or an equipped bag; empty or holding one item stack.
+  Attributes: container, slot index, item (if any), locked state.
+- **Item category**: One of the six named categories. Attributes: name, colour, precedence rank,
+  display order.
+- **Category section**: The labelled area of the window holding all items of one category; hidden
+  when empty.
+- **Item classification**: The category assigned to the item currently in a slot; re-derived when
+  the slot's contents change or item information arrives.
+- **Window settings** (per character): window position; saved between sessions.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: With a full inventory (all bag slots occupied), 100% of items appear in the combined
+  window and each appears exactly once.
+- **SC-002**: The combined window opens with no noticeable delay or frame hitch on a full inventory
+  — perceived as instant (well under a quarter of a second).
+- **SC-003**: In a test set containing at least 3 known items of each category, at least 95% of items
+  are marked with the expected category colour, and 100% are marked with some category.
+- **SC-004**: A player can identify all quest-related items in a full inventory within 5 seconds of
+  opening the window.
+- **SC-005**: Zero "action blocked by an add-on" or script errors occur across the in-game test
+  checklist (login, reload, opening bags in and out of combat, full inventory, vendor/bank/mail use).
+- **SC-006**: The displayed money matches the default UI's money display 100% of the time after any
+  money change.
+- **SC-007**: Using an item from the combined window during combat succeeds in 100% of attempts
+  where the same use would succeed from the default bags.
+
+## Assumptions
+
+- Scope is the character's carried inventory only (backpack + equipped bags). The bank, keyring and
+  other characters' inventories are out of scope for this feature.
+- "Junk" means poor-quality (grey) items as defined by the game.
+- "Food and usable items such as flasks and potions" are grouped as one category named Consumables.
+- "Quest food" in the original request is folded into Quest items (confirmed with the user).
+- Within a section, items keep their relative bag order (no sorting within sections in this feature).
+- Gold display shows the current character only; account-wide totals across characters are out of
+  scope.
+- Default category colours are chosen by the add-on; letting players customise colours or turn
+  categories off is out of scope for this feature.
+- Sorting, stacking and search are out of scope for this feature (candidates for later features).
+- The add-on works with no other add-ons installed (constitution Principle V) and must be safe to use
+  in combat (Principle II).
+- The class/subclass list in User Story 2 was captured from the live WoW Forever client
+  (ruRU locale) on 2026-12-17. It differs from original vanilla: Consumable gained Remedies,
+  Devices, Permanent/Temporary enhancements; Container gained Mining, Leatherworking, Tackle Box,
+  Cooking, Reagent and Accessory bags; Weapon gained Warglaives, Exotic and Spears; Armor gained
+  Cosmetic; Trade Goods uses the modern subclasses (Cloth, Leather, Metal & Stone, …).
+- Placement choices made by default (can be revisited in `/speckit-clarify`): Recipes count as
+  Crafting materials; Arrows/Bullets count as Equipment (they occupy the ammo slot); spell
+  Reagents (class 5) count as Consumables; spare bags, quivers and keys count as Miscellaneous.
+- Classification relies only on information the WoW Forever client exposes about an item (quality,
+  type/subtype, quest flags, usability); items the client describes ambiguously fall to
+  Miscellaneous.
