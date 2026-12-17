@@ -10,6 +10,8 @@ local function texture(name)
     function t.SetVertexColor(self, r, g, b, a) self.color = { r, g, b, a } end
     function t.SetWidth(self, w) self.width = w end
     function t.SetHeight(self, h) self.height = h end
+    function t.GetTexture(self) return self.tex end
+    function t.SetAtlas(self, n) self.atlas = n end
     function t.SetAllPoints() end
     function t.SetPoint(self, ...) self.points = { ... } end
     function t.SetTexCoord(self, ...) self.coords = { ... } end
@@ -148,51 +150,71 @@ describe("ItemButtons", function()
             end
             return n
         end
-        local function find(b, name, i)
-            local k = 0
+        local function find(b, name)
             for _, t in ipairs(b.allTex) do
-                if t.layerName == name then
-                    k = k + 1
-                    if k == (i or 1) then return t end
-                end
+                if t.layerName == name then return t end
             end
         end
 
-        it("is created once per button and stays shown for empty and occupied slots", function()
+        after_each(function() _G.C_Texture = nil end)
+
+        it("is created once per button on BACKGROUND and stays shown for empty and occupied slots", function()
             local b = button()
             ItemButtons.Update(b, { bag = 0, slot = 1 })
             assert.equals(1, layerCount(b, "BACKGROUND"))
-            assert.equals(4, layerCount(b, "BORDER"))
             local bg = find(b, "BACKGROUND")
-            assert.same({ 0.05, 0.05, 0.07, 0.9 }, bg.color)
-            assert.same({ 0.35, 0.40, 0.50, 1 }, find(b, "BORDER").color)
+            assert.equals("Interface\\Buttons\\UI-EmptySlot-Disabled", bg.tex)
             ItemButtons.Update(b, rec)
             ItemButtons.Update(b, { bag = 0, slot = 1, specialty = true })
             ItemButtons.Clear(b)
             assert.equals(1, layerCount(b, "BACKGROUND"))
-            assert.equals(4, layerCount(b, "BORDER"))
             assert.is_true(bg.shown)
-            for _, e in ipairs(bg.edges) do assert.is_true(e.shown) end
+        end)
+
+        it("prefers the atlas when it exists and records the choice", function()
+            _G.C_Texture = { GetAtlasInfo = function(n) return n == "bags-item-slot64" and {} or nil end }
+            local b = button()
+            ItemButtons.Update(b, { bag = 0, slot = 1 })
+            assert.equals("bags-item-slot64", find(b, "BACKGROUND").atlas)
+            assert.equals("bags-item-slot64", ItemButtons.emptySlotArt)
+            local b2 = button()
+            ItemButtons.Update(b2, { bag = 0, slot = 2 })
+            assert.equals("bags-item-slot64", find(b2, "BACKGROUND").atlas)
+        end)
+
+        it("skips candidates whose texture does not resolve", function()
+            local b = button()
+            local orig = b.CreateTexture
+            function b.CreateTexture(self, ...)
+                local t = orig(self, ...)
+                function t.SetTexture(s, v)
+                    if v and v:find("UI%-Slot%-Background") then s.tex = v end
+                end
+                return t
+            end
+            ItemButtons.Update(b, { bag = 0, slot = 1 })
+            assert.equals("Interface\\Buttons\\UI-Slot-Background", ItemButtons.emptySlotArt)
+        end)
+
+        it("falls back to a plain dark square when no candidate works", function()
+            local b = button()
+            local orig = b.CreateTexture
+            function b.CreateTexture(self, ...)
+                local t = orig(self, ...)
+                function t.SetTexture() end
+                function t.GetTexture() return nil end
+                return t
+            end
+            ItemButtons.Update(b, { bag = 0, slot = 1 })
+            assert.equals("solid", ItemButtons.emptySlotArt)
+            assert.same({ 0.05, 0.05, 0.07, 0.9 }, find(b, "BACKGROUND").color)
         end)
 
         it("keeps the specialty dimming overlay on top for empty slots", function()
             local b = button()
             ItemButtons.Update(b, { bag = 0, slot = 1, specialty = true })
             assert.is_true(b.lastOverlay.shown)
-            assert.same({ "OVERLAY" }, { b.lastOverlay.layerName })
-        end)
-
-        it("falls back to SetTexture(r,g,b,a) when SetColorTexture is missing", function()
-            local b = button()
-            local orig = b.CreateTexture
-            function b.CreateTexture(self, ...)
-                local t = orig(self, ...)
-                t.SetColorTexture = nil
-                function t.SetTexture(s, ...) s.solid = { ... } end
-                return t
-            end
-            ItemButtons.Update(b, { bag = 0, slot = 1 })
-            assert.same({ 0.05, 0.05, 0.07, 0.9 }, find(b, "BACKGROUND").solid)
+            assert.equals("OVERLAY", b.lastOverlay.layerName)
         end)
     end)
 

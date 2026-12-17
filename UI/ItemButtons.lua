@@ -121,32 +121,66 @@ local function solid(tex, r, g, b, a)
     end
 end
 
--- Slot background owned by Bagger: a dark square (BACKGROUND) plus a thin 1 px border (BORDER),
--- created lazily once per button and always shown, so empty slots stay visible even when the
--- template's own frame art is absent. Below the icon (ARTWORK 7), stripe and dimming overlay.
+-- Slot background owned by Bagger: the client's own empty-slot art on BACKGROUND, filling the
+-- button, created lazily once per button and always shown (empty and occupied slots; icons draw
+-- above it), so empty slots stay visible even when the template's frame art is absent. The art is
+-- the first working candidate below; ItemButtons.emptySlotArt names the one chosen ("solid" = the
+-- plain dark square fallback), printed by /bagger debug. UNVERIFIED IN GAME.
+local ART_CANDIDATES = {
+    { kind = "atlas", name = "bags-item-slot64" },
+    { kind = "file", name = "Interface\\Buttons\\UI-EmptySlot-Disabled" },
+    { kind = "file", name = "Interface\\Buttons\\UI-Slot-Background" },
+    { kind = "file", name = "Interface\\PaperDoll\\UI-Backpack-EmptySlot" },
+    { kind = "file", name = "Interface\\Buttons\\UI-EmptySlot" },
+}
+ItemButtons.ArtCandidates = ART_CANDIDATES
+
+local function tryCandidate(tex, c)
+    if c.kind == "atlas" then
+        local api = _G.C_Texture
+        if not (tex.SetAtlas and api and api.GetAtlasInfo and api.GetAtlasInfo(c.name)) then
+            return false
+        end
+        return pcall(tex.SetAtlas, tex, c.name) and true or false
+    end
+    if not pcall(tex.SetTexture, tex, c.name) then
+        return false
+    end
+    return tex.GetTexture ~= nil and tex:GetTexture() ~= nil
+end
+
+-- Applies the empty-slot art to `tex`; picks (and remembers) the first candidate that works.
+local function applyArt(tex)
+    local chosen = ItemButtons.emptySlotArt
+    if chosen == nil then
+        for _, c in ipairs(ART_CANDIDATES) do
+            if tryCandidate(tex, c) then
+                ItemButtons.emptySlotArt = c.name
+                return
+            end
+        end
+        ItemButtons.emptySlotArt = "solid"
+        chosen = "solid"
+    end
+    if chosen == "solid" then
+        solid(tex, 0.05, 0.05, 0.07, 0.9)
+        return
+    end
+    for _, c in ipairs(ART_CANDIDATES) do
+        if c.name == chosen then
+            tryCandidate(tex, c)
+            return
+        end
+    end
+end
+
 local function backgroundOf(button)
     local bg = button.baggerBg
     if not bg and button.CreateTexture then
         bg = button:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints(button)
-        solid(bg, 0.05, 0.05, 0.07, 0.9)
+        applyArt(bg)
         bg:Show()
-        local edges = {}
-        local function edge(p1, p2, w, h)
-            local t = button:CreateTexture(nil, "BORDER")
-            t:SetPoint(p1, button, p1, 0, 0)
-            t:SetPoint(p2, button, p2, 0, 0)
-            if w then t:SetWidth(w) end
-            if h then t:SetHeight(h) end
-            solid(t, 0.35, 0.40, 0.50, 1)
-            t:Show()
-            edges[#edges + 1] = t
-        end
-        edge("TOPLEFT", "TOPRIGHT", nil, 1)
-        edge("BOTTOMLEFT", "BOTTOMRIGHT", nil, 1)
-        edge("TOPLEFT", "BOTTOMLEFT", 1, nil)
-        edge("TOPRIGHT", "BOTTOMRIGHT", 1, nil)
-        bg.edges = edges
         button.baggerBg = bg
     end
     return bg
