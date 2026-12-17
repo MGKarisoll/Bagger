@@ -31,6 +31,8 @@ local addon = {
         "GetContainerItemQuestInfo",
         "GetContainerItemCooldown",
         "GetContainerNumFreeSlots",
+        "GetKeyRingSize",
+        "KEYRING_CONTAINER",
         "GetRealmName",
         "UnitName",
         "InCombatLockdown",
