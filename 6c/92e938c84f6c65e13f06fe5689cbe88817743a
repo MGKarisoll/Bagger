@@ -1,0 +1,23 @@
+Logic/Layout.lua
+  s_181d85bf9ff2a6::t_ff466ba1d45bf9 13,22-23,26-31,35,38-46,54-56,61,64,72,74,79-85,88-91,93-96,100-103
+specs/001-combined-bag-categories/tasks.md
+  s_181d85bf9ff2a6::t_e9cf74e81f12d2 151
+tests/unit/layout_spec.lua
+  s_181d85bf9ff2a6::t_06c0226ada0c8b 24-27,35,39,46-47,52-56,60-62,66-72,78-83,85-91,98-104,107,113-115,120-124,128,136,138,157-165,172-176,179-235,239-245,249-256,431,445-450
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6c92e938c84f6c65e13f06fe5689cbe88817743a",
+  "prompts": {},
+  "sessions": {
+    "s_181d85bf9ff2a6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cde3c442-dfa2-4a8d-a759-5f7670fd68a9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
