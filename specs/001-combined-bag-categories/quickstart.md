@@ -27,7 +27,7 @@ every class ID 0–15, unknown and nil inputs, the layout of a full 180-slot inv
 
 Link or copy the repo's `Bagger/` folder to `<WoW Forever>/Interface/AddOns/Bagger`, then `/reload`.
 
-## 3. Verify client API assumptions (research R1–R4, R6, R9)
+## 3. Verify client API assumptions (research R1–R7, R9)
 
 Run each line in game. Record the results in research.md and set `## Interface:` in the `.toc`.
 
@@ -38,7 +38,17 @@ Run each line in game. Record the results in research.md and set `## Interface:`
 /run local f=CreateFrame("Frame"); print("DELAYED event", pcall(f.RegisterEvent, f, "BAG_UPDATE_DELAYED"))
 /run print("Item template", pcall(CreateFrame, "Button", nil, UIParent, "ContainerFrameItemButtonTemplate"))
 /run print("Money", MoneyFrame_Update ~= nil, pcall(CreateFrame, "Frame", nil, UIParent, "SmallMoneyFrameTemplate"))
+/run print("Template protected", CreateFrame("Button", nil, UIParent, "ContainerFrameItemButtonTemplate"):IsProtected())
+/run print("GetItemInfo class/sub", select(12, GetItemInfo(6948)), select(13, GetItemInfo(6948)))
+/run local f=CreateFrame("Frame"); for _,e in ipairs({"GET_ITEM_INFO_RECEIVED","QUEST_ACCEPTED","QUEST_REMOVED"}) do print(e, pcall(f.RegisterEvent, f, e)) end
+/run print("C_Timer", C_Timer ~= nil and C_Timer.After ~= nil)
+/run for _,n in ipairs({"ToggleBackpack","ToggleBag","OpenBag","OpenBackpack","OpenAllBags","ToggleAllBags","CloseBackpack","CloseBag","CloseAllBags"}) do print(n, type(_G[n])) end
 ```
+
+Expected: `Template protected false` (see research R6 § Window in combat) and `GetItemInfo class/sub 15 0`
+(item 6948 is the Hearthstone, always cached). If `GetItemInfoInstant` is missing **and**
+`GetItemInfo` prints `nil nil`, classification cannot work on this build: stop and report before
+implementing US2.
 
 After installing Bagger, `/bagger debug` prints the same facts.
 

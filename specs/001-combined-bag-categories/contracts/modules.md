@@ -24,6 +24,7 @@ ns.Classifier.Classify(facts) -> key, isPending
 ns.Layout.Group(slots) -> sections   -- array ordered by display order; EMPTY last; hidden ones omitted
 ns.Layout.Compute(sections, opts) -> { positions = {[i]={x,y}}, headers = {[key]={x,y}}, width, height }
 -- opts: { columns, cell, gap, headerHeight, padding }
+-- positions[i]: i is the slot's index in the concatenation of sections[k].slots in section order
 ns.Layout.ColumnsFor(totalSlots) -> integer
 ```
 

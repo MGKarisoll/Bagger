@@ -81,6 +81,13 @@ before the related task is marked done.
   at `PLAYER_LOGIN`, and pooled. During combat Bagger only updates textures, counts, cooldowns and
   colours; it calls `SetPoint`, `Show` and `Hide` on buttons only when `InCombatLockdown()` is
   false. **VERIFY IN-GAME** (template name and parent-ID convention on this build)
+- **Window in combat**: The plan expects `IsProtected()` on a template button to be `false` on a
+  Classic-Era-style build (quickstart §3); then `BaggerFrame:Show()`/`Hide()` are safe in combat.
+  If it is `true`, the buttons make `BaggerFrame` protected, so opening or closing it in combat
+  would be blocked. That conflicts with US1-2 and the edge case "opening it during combat", so it
+  must be raised with the user and recorded in plan Complexity Tracking before implementation
+  continues. As a safety net, `ns.UI` defers `Show`/`Hide` to `PLAYER_REGEN_ENABLED` when
+  `BaggerFrame:IsProtected() and InCombatLockdown()`. **VERIFY IN-GAME**
 - **Rationale**: The Blizzard template keeps every default interaction (use, split, drag, link,
   vendor/bank/mail/trade). Not moving frames during combat prevents "action blocked" errors on builds
   where the template is secure.
@@ -93,8 +100,9 @@ before the related task is marked done.
 - **Decision**: `BAG_UPDATE(bag)` marks the bag dirty. `BAG_UPDATE_DELAYED` flushes the dirty set:
   it rescans the dirty bags, reclassifies their items and re-lays out once. If the build lacks
   `BAG_UPDATE_DELAYED`, a one-shot `C_Timer.After(0, flush)` is used, or a one-frame `OnUpdate` that
-  removes itself. `ITEM_LOCK_CHANGED`, `BAG_UPDATE_COOLDOWN` and `GET_ITEM_INFO_RECEIVED` update only
-  the affected buttons and never trigger a full re-layout. `PLAYER_MONEY` updates only the money
+  removes itself. `ITEM_LOCK_CHANGED` and `BAG_UPDATE_COOLDOWN` update only the affected buttons
+  and never trigger a full re-layout. `GET_ITEM_INFO_RECEIVED` re-reads the pending slots for that
+  item and requests a re-layout only if a category actually changed (FR-011, FR-014a). `PLAYER_MONEY` updates only the money
   display. A re-layout requested during combat sets `layoutPending` and runs on
   `PLAYER_REGEN_ENABLED`.
 - **Rationale**: This keeps the per-event cost proportional to what changed, with no `OnUpdate`

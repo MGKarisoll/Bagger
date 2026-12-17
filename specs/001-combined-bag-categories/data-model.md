@@ -96,7 +96,9 @@ While `locked`, the category is not recomputed (spec edge case: no reclassificat
 
 ## Layout (pure, `Logic/Layout.lua`)
 
-`Compute(sections, columns, cell, headerH, gap) → { [slotRef] = {x,y}, headers = { [key] = {x,y} }, width, height }`
+`Compute(sections, opts) → { positions = { [i] = {x,y} }, headers = { [key] = {x,y} }, width, height }`
+with `opts = { columns, cell, gap, headerHeight, padding }` (contracts/modules.md § `ns.Layout`).
+`i` is the slot's index in the concatenation of `sections[k].slots` in section order.
 
 - Sections are placed in `order`; hidden sections are skipped.
 - Each section starts a new row under its header and wraps at `columns`.
