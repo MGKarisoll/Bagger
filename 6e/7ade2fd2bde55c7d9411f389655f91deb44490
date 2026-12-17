@@ -1,0 +1,25 @@
+Logic/Classifier.lua
+  s_5a36af244348f0::t_4e6edad6e08abe 1
+UI/Legend.lua
+  s_5a36af244348f0::t_4a73dd5c2b986b 1
+UI/Money.lua
+  s_5a36af244348f0::t_d37199585d7f3a 1
+UI/Sections.lua
+  s_5a36af244348f0::t_e7777a4f86b3d0 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6e7ade2fd2bde55c7d9411f389655f91deb44490",
+  "prompts": {},
+  "sessions": {
+    "s_5a36af244348f0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ed9e4db2-4963-4fd5-93cf-285284b3a6a5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
