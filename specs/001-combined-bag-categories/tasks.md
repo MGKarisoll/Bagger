@@ -1,0 +1,214 @@
+---
+
+description: "Task list for 001-combined-bag-categories"
+---
+
+# Tasks: Combined Bag with Item Categories
+
+**Input**: Design documents from `/specs/001-combined-bag-categories/`
+
+**Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/ (ui-window.md, modules.md, saved-variables.md), quickstart.md
+
+**Tests**: Included. The constitution's workflow gate requires `busted` unit tests for every pure
+module (`Bagger/Logic/*`) and an in-game manual checklist (quickstart.md §4). No automated tests
+exist for API-bound modules; those are covered by the in-game checklist.
+
+**Organization**: Tasks are grouped by user story so each story can be implemented and tested on its own.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: Can run in parallel (different files, no dependency on an incomplete task)
+- **[Story]**: The user story the task belongs to (US1, US2, US3)
+- Paths are relative to the repository root. The shipped addon lives in `Bagger/`; tests in `tests/`.
+
+---
+
+## Phase 1: Setup (Shared Infrastructure)
+
+**Purpose**: Addon skeleton, tooling and test harness.
+
+- [ ] T001 Create the folder structure from plan.md § Source Code: `Bagger/`, `Bagger/Locale/`, `Bagger/Logic/`, `Bagger/UI/`, `tests/helpers/`, `tests/unit/`
+- [ ] T002 Create `Bagger/Bagger.toc` with `## Title: Bagger`, `## Version: 0.1.0`, `## SavedVariables: BaggerDB` (contracts/saved-variables.md), a placeholder `## Interface:` line with a `TODO(INTERFACE_VERSION)` comment (research R1), and the load order: `Locale/enUS.lua`, `Locale/ruRU.lua`, `Logic/Categories.lua`, `Logic/Classifier.lua`, `Logic/Layout.lua`, `Logic/DB.lua`, `Compat.lua`, `Inventory.lua`, `UI/Frame.lua`, `UI/ItemButtons.lua`, `UI/Sections.lua`, `UI/Legend.lua`, `UI/Money.lua`, `Core.lua`
+- [ ] T003 [P] Create `.luacheckrc` with `std = "lua51"`, `globals = { "BaggerFrame", "BaggerDB", "SLASH_BAGGER1", "SlashCmdList", "UISpecialFrames" }` and a `read_globals` list of every WoW API the plan uses (`C_Container`, `C_Timer`, `CreateFrame`, `GetBuildInfo`, `GetLocale`, `GetMoney`, `GetItemInfo`, `GetItemInfoInstant`, `GetContainerNumSlots`, `GetContainerItemInfo`, `GetContainerItemLink`, `GetContainerItemQuestInfo`, `GetContainerItemCooldown`, `GetRealmName`, `UnitName`, `InCombatLockdown`, `hooksecurefunc`, `MoneyFrame_Update`, `MoneyFrame_SetType`, `NUM_BAG_SLOTS`, `NUM_CONTAINER_FRAMES`, `UIParent`, `GameTooltip`, `SetItemButtonTexture`, `SetItemButtonCount`, `SetItemButtonDesaturated`, `SetItemButtonQuality`, `CooldownFrame_Set`, `ContainerFrame_UpdateCooldown`, `tinsert`, `wipe`); exclude `tests/` from WoW globals and allow `busted` std there
+- [ ] T004 [P] Create `.busted` with `return { default = { ROOT = { "tests/unit" }, pattern = "_spec" } }` (research R11)
+- [ ] T005 [P] Create `tests/helpers/load.lua` exposing `load(relPath, ns)` that reads `Bagger/<relPath>` with `loadfile` and calls the chunk with `("Bagger", ns)` as varargs, returning `ns` (plan.md § tests/helpers)
+- [ ] T006 [P] Create `CHANGELOG.md` with an `## [Unreleased]` section for 0.1.0
+
+---
+
+## Phase 2: Foundational (Blocking Prerequisites)
+
+**Purpose**: Locale tables, the category definitions, the API shim and the saved-variables module that every story builds on.
+
+**⚠️ CRITICAL**: No user story work can begin until this phase is complete.
+
+### Tests for Foundational (write first, they must fail)
+
+- [ ] T007 [P] Write `tests/unit/categories_spec.lua`: the six keys of `data-model.md` Category.key are unique and exactly `QUEST, JUNK, EQUIPMENT, CONSUMABLE, CRAFTING, MISC`; `data-model.md` Category.precedence and Category.order are each a permutation of 1–6 with the listed values; `ns.Categories.list` is sorted by `order`; `Lookup(classID, nil)` returns the mapped key for every classID 0–15 per data-model.md class table; unknown classID (e.g. 99) and nil return `"MISC"`; a `[classID] = { default = KEY, [subclassID] = KEY }` entry honours the subclass override; each `data-model.md` Category.color is in 0–1 and has an RGB distance ≥ 20 (on a 0–255 scale) from every quality colour listed in research R8
+- [ ] T008 [P] Write `tests/unit/db_spec.lua`: `ns.DB.Migrate(nil)` returns a table whose `data-model.md` WindowSettings `BaggerDB.version` equals 1 and has an empty `chars` table; migrating an existing v1 table keeps unknown keys; `ns.DB.CharKey("Realm","Name") == "Realm-Name"`; a `chars[key].position` failing validation (non-number `x`/`y`, unknown anchor point, per `data-model.md` WindowSettings.position) is reported invalid by `ns.DB.ValidPosition` so callers fall back to the default (contracts/saved-variables.md § Rules)
+
+### Implementation for Foundational
+
+- [ ] T009 [P] Create `Bagger/Locale/enUS.lua` defining `ns.L` with keys `TITLE`, `CAT_QUEST`, `CAT_EQUIPMENT`, `CAT_CONSUMABLE`, `CAT_CRAFTING`, `CAT_MISC`, `CAT_JUNK`, `EMPTY`, `FREE_SLOTS` (`"%d/%d"`), `LEGEND` (contracts/ui-window.md § Localized strings), with a metatable that returns the key for any missing entry
+- [ ] T010 [P] Create `Bagger/Locale/ruRU.lua` overriding the same keys in Russian only when `GetLocale() == "ruRU"`
+- [ ] T011 [P] Implement `Bagger/Logic/Categories.lua` per contracts/modules.md § `ns.Categories`: the six categories with `data-model.md` Category.key, Category.precedence, Category.order, Category.color (palette from research R8 converted to 0–1) and Category.labelKey; `list` sorted by order; `byKey`; the class table from data-model.md accepting `[classID] = KEY` or `{ default = KEY, [subclassID] = KEY }`; `Lookup(classID, subclassID)` returning `"MISC"` for nil or unlisted input. No WoW API calls. Makes T007 pass
+- [ ] T012 [P] Implement `Bagger/Logic/DB.lua` per contracts/modules.md § `ns.DB` and contracts/saved-variables.md: `Migrate(db)` (nil → `{ version = 1, chars = {} }`, sets `data-model.md` WindowSettings `BaggerDB.version`, keeps unknown keys), `CharKey(realm, name)`, `ValidPosition(pos)` checking `data-model.md` WindowSettings.position fields, and `DEFAULT_POSITION` (`BOTTOMRIGHT`, `BOTTOMRIGHT`, -60, 120). No WoW API calls. Makes T008 pass
+- [ ] T013 [P] Implement `Bagger/Compat.lua` per contracts/modules.md § `ns.Compat` and research R2–R4: `GetNumSlots(bag)`, `GetSlotFacts(bag, slot)` returning an ItemFacts table (`data-model.md` ItemFacts.itemID, ItemFacts.link, ItemFacts.texture, ItemFacts.count, ItemFacts.quality, ItemFacts.locked, ItemFacts.classID, ItemFacts.subclassID, ItemFacts.isQuestItem, ItemFacts.questID) or nil for an empty slot, `GetCooldown(bag, slot)`, and the diagnostic booleans `HasContainerAPI`, `HasInstantInfo`, `HasQuestInfo`. Prefer `C_Container.*` when present, else the legacy globals; get class/subclass from `GetItemInfoInstant` (returns 6/7) else `GetItemInfo` (returns 12/13) else nil (pending, `data-model.md` ItemFacts.classID); if no quest-info API exists, leave `isQuestItem = false` and `questID = nil`
+- [ ] T014 Create `Bagger/Core.lua` skeleton: a single event frame, `ADDON_LOADED` for `"Bagger"` runs `BaggerDB = ns.DB.Migrate(BaggerDB)` before anything reads it (contracts/saved-variables.md § Rules), `PLAYER_LOGIN` dispatches to module `OnLogin` functions in load order, and `/bagger` (`SLASH_BAGGER1`) with a `debug` subcommand printing `GetBuildInfo()` (incl. interface number) and the `ns.Compat` diagnostic booleans (contracts/modules.md § Slash command)
+- [ ] T015 Run `luacheck Bagger/` and `busted` (quickstart.md §1); fix until both are clean
+
+**Checkpoint**: Foundation ready. `busted` passes for Categories and DB; the addon loads in game with no errors and `/bagger debug` prints build and Compat facts.
+
+---
+
+## Phase 3: User Story 1 - One combined bag window (Priority: P1) 🎯 MVP
+
+**Goal**: One movable window shows every slot of the backpack and equipped bags, opened/closed by every standard bag trigger, with all default item interactions working in and out of combat, a free-slot counter, and a per-character saved position.
+
+**Independent Test**: With several bags equipped, open bags by key, open-all key and bag-slot click; every item appears exactly once in a single window, no default bag frame shows, items can be used/moved/split/linked in and out of combat, Escape closes it, and swapping a bag changes the slot count (quickstart.md §4 rows 1–4, 11, 13, 15–18, 21).
+
+### Tests for User Story 1 (write first, they must fail)
+
+- [ ] T016 [P] [US1] Write `tests/unit/layout_spec.lua` for the US1 layout path: `ns.Layout.ColumnsFor(n)` returns a column count such that 180 slots (5 × 36) fit within the default screen height at the default cell size; `ns.Layout.Compute` with a single section of N slots returns N positions in bag order (bag asc, slot asc, per `data-model.md` CategorySection.slots), wraps at `columns`, and returns `width`/`height` covering every position; 0 slots yields a valid minimal size
+
+### Implementation for User Story 1
+
+- [ ] T017 [US1] Implement `Bagger/Logic/Layout.lua` `ColumnsFor(totalSlots)` and `Compute(sections, opts)` per contracts/modules.md § `ns.Layout` and data-model.md § Layout (`opts = { columns, cell, gap, headerHeight, padding }`; returns `positions`, `headers`, `width`, `height`; each section starts a new row under its header; sections whose `data-model.md` CategorySection.visible is false are skipped). Provide a minimal `Group(slots)` that, for now, returns one section with all occupied slots plus an `EMPTY` section; US2 replaces it. No WoW API calls. Makes T016 pass
+- [ ] T018 [US1] Implement `Bagger/Inventory.lua` slot table and scanning: `ns.Inventory.slots` keyed by `(bag, slot)` holding BagSlot records (`data-model.md` BagSlot.bag limited to 0..`NUM_BAG_SLOTS`, BagSlot.slot ≥ 1, BagSlot.facts nil for empty, BagSlot.pending, BagSlot.button); `ScanBag(bag)` using `ns.Compat.GetNumSlots`/`GetSlotFacts`; `ScanAll()`; `ns.Inventory:FreeAndTotal()`
+- [ ] T019 [US1] Add event handling and batching to `Bagger/Inventory.lua` per research R7: `BAG_UPDATE(bag)` marks bags 0..`NUM_BAG_SLOTS` dirty; `BAG_UPDATE_DELAYED` flushes (rescan dirty bags → `ns.UI:Refresh(dirty)`); if `BAG_UPDATE_DELAYED` cannot be registered, flush via `C_Timer.After(0, …)` or a self-removing one-frame `OnUpdate`; `ITEM_LOCK_CHANGED` and `BAG_UPDATE_COOLDOWN` call `ns.UI:RefreshButtons(affected)` only; `PLAYER_REGEN_ENABLED` runs a pending re-layout
+- [ ] T020 [P] [US1] Implement `Bagger/UI/ItemButtons.lua` per research R6: create one hidden bag-holder frame per carried bag with `SetID(bag)`, and at `PLAYER_LOGIN` (out of combat) pre-create a pool of `ContainerFrameItemButtonTemplate` buttons sized for the maximum slot count; `Acquire(bag, slot)` binds a button to its holder and `SetID(slot)`; `Update(button, slotRecord)` sets icon, count, quality border, lock desaturation and cooldown via `ns.Compat.GetCooldown` — combat-safe (no `SetPoint`/`Show`/`Hide` when `InCombatLockdown()`)
+- [ ] T021 [US1] Implement `Bagger/UI/Frame.lua`: global `BaggerFrame` (movable, clamped, `RegisterForDrag("LeftButton")`), title bar with `ns.L.TITLE` and a close button, a content area, and a footer with the free-slot text `ns.L.FREE_SLOTS` from `ns.Inventory:FreeAndTotal()` (FR-005); `tinsert(UISpecialFrames, "BaggerFrame")` for Escape (FR-002)
+- [ ] T022 [US1] Implement `ns.UI:Show()`, `:Hide()`, `:Toggle()`, `:Refresh(dirty)` and `:RefreshButtons(slots)` in `Bagger/UI/Frame.lua` per contracts/modules.md § `ns.UI`: `Refresh` calls `ns.Layout.Group`/`Compute` and positions buttons and resizes the frame only when not `InCombatLockdown()`, otherwise sets `layoutPending` and only refreshes button visuals (FR-014a); slots beyond the current total capacity are hidden out of combat (US1-5)
+- [ ] T023 [US1] Add bag-opening hooks to `Bagger/UI/Frame.lua` per research R5 and contracts/ui-window.md § Open / close triggers: `hooksecurefunc` post-hooks on `ToggleBackpack`, `ToggleBag`, `OpenBag`, `OpenBackpack`, `OpenAllBags`, `ToggleAllBags` (if present), `CloseBackpack`, `CloseBag`, `CloseAllBags`; open/toggle hooks toggle or show `BaggerFrame` and hide any default `ContainerFrame1..NUM_CONTAINER_FRAMES` showing bags 0..`NUM_BAG_SLOTS`; bank bag IDs are ignored; never overwrite a Blizzard global
+- [ ] T024 [US1] Add position save/restore to `Bagger/UI/Frame.lua` (FR-007, research R10): on `OnDragStop` store `point, relativePoint, x, y` into `BaggerDB.chars[ns.DB.CharKey(GetRealmName(), UnitName("player"))].position` (`data-model.md` WindowSettings.position); on `PLAYER_LOGIN` restore it, falling back to `ns.DB.DEFAULT_POSITION` when `ns.DB.ValidPosition` fails
+- [ ] T025 [US1] Wire US1 in `Bagger/Core.lua`: on `PLAYER_LOGIN` create holders and button pool, build the frame, run `ns.Inventory.ScanAll()`, register inventory events; `/bagger` with no argument calls `ns.UI:Toggle()`
+- [ ] T026 [US1] Run `luacheck Bagger/` and `busted`; then run quickstart.md §3 (`/run` API checks) and §4 rows 1–4, 11, 13, 15–18, 21 in game; record results (and any failing VERIFY IN-GAME item) in `specs/001-combined-bag-categories/research.md`
+
+**Checkpoint**: User Story 1 is fully usable on its own: a single combined bag (items in one ungrouped section plus Empty) replacing the default bags.
+
+---
+
+## Phase 4: User Story 2 - Item categories with colour marking (Priority: P2)
+
+**Goal**: Each item is classified into exactly one of six categories by numeric IDs, quality and quest flags; items are grouped into coloured, labelled sections in the fixed display order, marked with a category stripe, with a legend; pending items fall to Miscellaneous and are reclassified when info arrives.
+
+**Independent Test**: Carry at least one item of each category (including a grey weapon and a quest-starter item of a non-quest class), open the window: each item is in the right section with the right stripe colour, empty categories are hidden, the legend lists all six, and items re-sort out of combat after looting during combat (quickstart.md §4 rows 5–10, 12, 20).
+
+### Tests for User Story 2 (write first, they must fail)
+
+- [ ] T027 [P] [US2] Write `tests/unit/classifier_spec.lua` covering data-model.md § Classification rules 1–5 in order: `isQuestItem = true`, non-nil `questID`, and `classID == 12` each → `QUEST` (even with `quality == 0`); grey (`quality == 0`) sword → `JUNK` (FR-010); nil `classID` (with non-zero quality) → `MISC, true`; every classID 0–15 → its table key with `isPending == false`; unknown classID 99 → `MISC` (FR-012b); an empty table and a table with all fields nil never raise. Inputs use `data-model.md` ItemFacts.classID, ItemFacts.subclassID, ItemFacts.quality, ItemFacts.isQuestItem, ItemFacts.questID
+- [ ] T028 [P] [US2] Extend `tests/unit/layout_spec.lua` for `ns.Layout.Group(slots)`: sections come out in display order QUEST, EQUIPMENT, CONSUMABLE, CRAFTING, MISC, JUNK (`data-model.md` Category.order), then `EMPTY` last (`data-model.md` CategorySection.key); categories with no slots are omitted (`data-model.md` CategorySection.visible); within a section slots keep bag order; a 180-slot inventory spread over six categories plus empty slots still fits the height limit from T016
+
+### Implementation for User Story 2
+
+- [ ] T029 [P] [US2] Implement `Bagger/Logic/Classifier.lua` `Classify(facts) -> key, isPending` per contracts/modules.md § `ns.Classifier` and data-model.md § Classification, using `ns.Categories.Lookup`; guard every field so it never errors. No WoW API calls. Makes T027 pass
+- [ ] T030 [US2] Replace the placeholder `Group` in `Bagger/Logic/Layout.lua` with category grouping per data-model.md § CategorySection and contracts/modules.md § `ns.Layout` (sections keyed by `data-model.md` CategorySection.key, ordered by `data-model.md` Category.order, EMPTY last, empty categories omitted). Makes T028 pass
+- [ ] T031 [US2] Classify slots in `Bagger/Inventory.lua`: on scan set `data-model.md` BagSlot.category and BagSlot.pending from `ns.Classifier.Classify(facts)`; while `facts.locked` is true keep the previous category (data-model.md § BagSlot state transitions); handle `GET_ITEM_INFO_RECEIVED` by re-reading facts for pending slots with that itemID and, if the category changed, requesting `ns.UI:Refresh` (FR-011); register `QUEST_ACCEPTED`/`QUEST_REMOVED` only if they exist, and rescan quest flags on them
+- [ ] T032 [P] [US2] Implement `Bagger/UI/Sections.lua`: a pool of header FontStrings; `ns.Sections:Apply(layout)` places one header per visible section at `layout.headers[key]`, text `ns.L[labelKey]` coloured with `data-model.md` Category.color (EMPTY header uncoloured, text `ns.L.EMPTY`), hides unused headers — only outside combat
+- [ ] T033 [US2] Add the category stripe to `Bagger/UI/ItemButtons.lua` per research R8 and contracts/ui-window.md § Item button: a 3 px texture on the button's left edge on the `OVERLAY` layer below count/cooldown, coloured with the slot's `data-model.md` Category.color, hidden for empty slots; updated in `Update()` so it changes in combat (FR-009, FR-013, FR-014a)
+- [ ] T034 [US2] Update `ns.UI:Refresh` in `Bagger/UI/Frame.lua` to call `ns.Sections:Apply` with the computed layout and include header heights in the frame size
+- [ ] T035 [P] [US2] Implement `Bagger/UI/Legend.lua` per contracts/ui-window.md § Legend: a panel anchored to `BaggerFrame` listing `ns.Categories.list` with a colour swatch and `ns.L[labelKey]` each, hidden by default, not persisted; add the `?` toggle button to the title bar in `Bagger/UI/Frame.lua` (FR-012)
+- [ ] T036 [US2] Run `luacheck Bagger/` and `busted`; then quickstart.md §4 rows 5–10, 12, 20 in game
+
+**Checkpoint**: User Stories 1 and 2 both work; items are grouped and colour-marked.
+
+---
+
+## Phase 5: User Story 3 - Gold display (Priority: P3)
+
+**Goal**: The footer shows the character's money in gold/silver/copper with coin icons, updating on every money change.
+
+**Independent Test**: Open the window, compare money with the default UI, buy/sell at a vendor and confirm it updates; check a 0-copper character and a large-gold character (quickstart.md §4 rows 14, 19).
+
+### Implementation for User Story 3
+
+- [ ] T037 [US3] Implement `Bagger/UI/Money.lua` per research R9: create a `SmallMoneyFrameTemplate` frame anchored to the right of the `BaggerFrame` footer, call `MoneyFrame_SetType(frame, "PLAYER")` if it exists, and `ns.UI:UpdateMoney()` calling `MoneyFrame_Update(frame, GetMoney())` (FR-015); ensure the footer width keeps six-figure gold readable next to the free-slot text (edge case)
+- [ ] T038 [US3] Register `PLAYER_MONEY` in `Bagger/Core.lua` to call `ns.UI:UpdateMoney()`, and call it from `BaggerFrame`'s `OnShow` in `Bagger/UI/Frame.lua` (FR-016)
+- [ ] T039 [US3] Run `luacheck Bagger/`; then quickstart.md §4 rows 14 and 19 in game
+
+**Checkpoint**: All user stories are independently functional.
+
+---
+
+## Phase 6: Polish & Cross-Cutting Concerns
+
+- [ ] T040 Set the real `## Interface:` value in `Bagger/Bagger.toc` from the `GetBuildInfo()` result recorded in T026, remove the `TODO(INTERFACE_VERSION)` comment, and resolve the matching TODO in `.specify/memory/constitution.md` (research R1, plan Open Verification Item 1)
+- [ ] T041 [P] Record every VERIFY IN-GAME outcome (R2–R4, R6, R7, R9: active Compat paths, template name/parent-ID convention, `BAG_UPDATE_DELAYED`, `SmallMoneyFrameTemplate`) in `specs/001-combined-bag-categories/research.md`; adjust `Bagger/Compat.lua` fallbacks if any check failed
+- [ ] T042 [P] Performance pass on `Bagger/Inventory.lua` and `Bagger/UI/Frame.lua`: confirm no `OnUpdate` remains except the self-removing fallback, cosmetic events never trigger re-layout, and opening a full inventory shows no visible hitch (SC-002)
+- [ ] T043 [P] Write a top-level `README.md` covering install (link `Bagger/` into `Interface/AddOns`), `/bagger`, `/bagger debug`, the six categories and their colours, and how to run `luacheck` and `busted`
+- [ ] T044 Update `CHANGELOG.md` with the 0.1.0 feature entry and confirm `## Version: 0.1.0` in `Bagger/Bagger.toc` (constitution release gate)
+- [ ] T045 Run the full quickstart.md validation: §1 (luacheck 0 warnings, busted green) and every row of §4, including row 21 with all other addons disabled (SC-005)
+
+---
+
+## Dependencies & Execution Order
+
+### Phase Dependencies
+
+- **Setup (Phase 1)**: no dependencies
+- **Foundational (Phase 2)**: depends on Setup; blocks all user stories
+- **US1 (Phase 3)**: depends on Foundational
+- **US2 (Phase 4)**: depends on Foundational; its UI tasks (T031–T035) build on the US1 window, buttons and Inventory (T018–T022). T027 and T029 (classifier test + implementation) depend only on Foundational
+- **US3 (Phase 5)**: depends on Foundational and on the US1 footer (T021); independent of US2
+- **Polish (Phase 6)**: after the desired stories are complete
+
+### Within Each Story
+
+- Unit tests are written first and must fail before the matching Logic implementation
+- Logic (pure) → Inventory → UI → Core wiring → lint/test/in-game check
+
+### Parallel Opportunities
+
+- Setup: T003, T004, T005, T006 together after T001
+- Foundational: T007, T008, T009, T010 together; then T011, T012, T013 together (different files); T014 after T012
+- US1: T016 and T020 in parallel with each other; T017 → T018 → T019 and T021 → T022 → T023 → T024 are two chains
+- US2: T027, T028 in parallel; T029, T032, T035 in parallel
+- US3 can proceed in parallel with US2 once T021 is done (different files apart from `Core.lua`/`Frame.lua` touch points — sequence those)
+
+---
+
+## Parallel Example: User Story 2
+
+```text
+Task: "T027 Write tests/unit/classifier_spec.lua"
+Task: "T028 Extend tests/unit/layout_spec.lua for Group()"
+
+Task: "T029 Implement Bagger/Logic/Classifier.lua"
+Task: "T032 Implement Bagger/UI/Sections.lua"
+Task: "T035 Implement Bagger/UI/Legend.lua"
+```
+
+## Parallel Example: User Story 1
+
+```text
+Task: "T016 Write tests/unit/layout_spec.lua (columns/compute)"
+Task: "T020 Implement Bagger/UI/ItemButtons.lua button pool"
+```
+
+---
+
+## Implementation Strategy
+
+### MVP First (User Story 1 Only)
+
+1. Phase 1 Setup → Phase 2 Foundational
+2. Phase 3 US1
+3. **Stop and validate**: quickstart.md §3 and the US1 rows of §4 in game
+4. Usable as a plain combined bag replacement
+
+### Incremental Delivery
+
+1. Setup + Foundational → addon loads, `/bagger debug` works
+2. + US1 → combined bag (MVP)
+3. + US2 → categories, colours, legend
+4. + US3 → money display
+5. Polish → interface value, docs, changelog, full checklist
+
+---
+
+## Notes
+
+- [P] tasks touch different files with no dependency on incomplete tasks
+- Never call `SetPoint`/`Show`/`Hide` on item buttons during `InCombatLockdown()` (constitution Principle II)
+- No code path may move, sell, use or delete items (FR-006, Principle III)
+- Commit after each task or logical group
