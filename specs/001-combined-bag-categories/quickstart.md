@@ -43,6 +43,7 @@ Run each line in game. Record the results in research.md and set `## Interface:`
 /run local f=CreateFrame("Frame"); for _,e in ipairs({"GET_ITEM_INFO_RECEIVED","QUEST_ACCEPTED","QUEST_REMOVED"}) do print(e, pcall(f.RegisterEvent, f, e)) end
 /run print("C_Timer", C_Timer ~= nil and C_Timer.After ~= nil, "debugprofilestop", debugprofilestop ~= nil)
 /run for _,n in ipairs({"ToggleBackpack","ToggleBag","OpenBag","OpenBackpack","OpenAllBags","ToggleAllBags","CloseBackpack","CloseBag","CloseAllBags"}) do print(n, type(_G[n])) end
+/run for _,n in ipairs({"SetItemButtonTexture","SetItemButtonCount","SetItemButtonDesaturated","SetItemButtonQuality","CooldownFrame_Set","ContainerFrame_UpdateCooldown"}) do print(n, type(_G[n])) end
 ```
 
 Expected: `Template protected false` (see research R6 § Window in combat) and `GetItemInfo class/sub 15 0`

@@ -90,10 +90,11 @@ before the related task is marked done.
   `BaggerFrame:IsProtected() and InCombatLockdown()`. **VERIFY IN-GAME**
 - **Pool size and the in-combat bag-swap limit**: The pool holds `(NUM_BAG_SLOTS + 1) × 36`
   buttons, created at `PLAYER_LOGIN`. If a bag reports more than 36 slots, the pool grows the next
-  time Bagger is out of combat. If a bag is equipped or enlarged during combat, buttons for the
-  added slots cannot be shown until `PLAYER_REGEN_ENABLED`; every slot that existed before stays
-  usable. This is the one exception to FR-014a's "no item hidden" and is listed in the spec's
-  edge cases.
+  time Bagger is out of combat. If the template is protected (quickstart §3) and a bag is
+  equipped or enlarged during combat, buttons for the added slots cannot be shown until
+  `PLAYER_REGEN_ENABLED`; every slot that existed before stays usable. This is the one exception
+  FR-014a allows. If the template is not protected, the buttons are shown at once and there is
+  no limit.
 - **Rationale**: The Blizzard template keeps every default interaction (use, split, drag, link,
   vendor/bank/mail/trade). Not moving frames during combat prevents "action blocked" errors on builds
   where the template is secure.

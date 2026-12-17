@@ -23,11 +23,12 @@ ns.Classifier.Classify(facts) -> key, isPending
 ```lua
 ns.Layout.Group(slots) -> sections   -- array ordered by display order; EMPTY last; hidden ones omitted
 ns.Layout.Compute(sections, opts) -> { positions = {[i]={x,y}}, headers = {[key]={x,y}}, width, height, scale }
--- opts: { columns, cell, gap, headerHeight, padding }
+-- opts: { columns, cell, gap, headerHeight, padding, maxHeight }; each is optional.
+-- columns defaults to ColumnsFor(total slots in sections); the rest default to DEFAULTS.
 -- positions[i]: i is the slot's index in the concatenation of sections[k].slots in section order
 ns.Layout.ColumnsFor(totalSlots) -> integer
 ns.Layout.DEFAULTS            -- { cell = 37, gap = 2, headerHeight = 14, padding = 8,
-                              --   maxWidth = 1000, maxHeight = 600 }  (data-model.md § Layout)
+                              --   maxWidth = 1000, maxHeight = 620 }  (data-model.md § Layout)
 ```
 
 ### `ns.DB`
@@ -50,6 +51,12 @@ ns.Compat.HasContainerAPI, ns.Compat.HasInstantInfo, ns.Compat.HasQuestInfo
 ```
 
 ### `ns.Inventory`
+```lua
+ns.Inventory.slots            -- BagSlot records keyed by (bag, slot)
+ns.Inventory.ScanBag(bag)     -- re-read one bag through ns.Compat
+ns.Inventory.ScanAll()
+ns.Inventory:FreeAndTotal() -> free, total
+```
 Owns the BagSlot table and the dirty-bag set. Handles `BAG_UPDATE`, `BAG_UPDATE_DELAYED`,
 `ITEM_LOCK_CHANGED`, `BAG_UPDATE_COOLDOWN`, `GET_ITEM_INFO_RECEIVED`, `QUEST_ACCEPTED` /
 `QUEST_REMOVED` (if they exist; these refresh quest flags), `PLAYER_REGEN_ENABLED`. It calls
@@ -61,9 +68,27 @@ ns.UI:Toggle() / :Show() / :Hide()
 ns.UI:Refresh(dirty)          -- re-layout if not InCombatLockdown(), else set layoutPending
 ns.UI:RefreshButtons(slots)   -- icon/count/lock/cooldown/stripe only; combat-safe
 ns.UI:UpdateMoney()
+ns.UI.lastRefreshMs           -- duration of the last full refresh, or nil (SC-002)
+```
+
+### `ns.ItemButtons`
+```lua
+ns.ItemButtons.Acquire(bag, slot) -> button   -- pooled; out of combat only
+ns.ItemButtons.Update(button, slotRecord)     -- icon/count/quality/lock/cooldown/stripe; combat-safe
+```
+
+### `ns.Sections`
+```lua
+ns.Sections:Apply(layout)     -- place/hide pooled headers; out of combat only
+```
+
+### `ns.Legend`
+```lua
+ns.Legend:Toggle()            -- show/hide the legend panel
 ```
 
 ## Slash command
 
-`/bagger`: toggles the window. `/bagger debug`: prints the client build, the interface number, and
-which Compat paths are active, so the user can verify R1–R4 on their client.
+`/bagger`: toggles the window. `/bagger debug`: prints the client build, the interface number,
+which Compat paths are active, any bag functions that could not be hooked, and the last full
+refresh time in ms, so the user can verify R1–R5 and SC-002 on their client.
