@@ -188,6 +188,39 @@ describe("Inventory keyring", function()
         assert.are.equal(2, total)
     end)
 
+    it("reports identical FreeAndTotal whether keyring slots are empty, occupied or absent", function()
+        bags[0] = { false, { itemID = 1, classID = 2 }, false }
+        bags[-1] = { false, false, false, false }
+        ns.Inventory.ScanAll()
+        local freeEmpty, totalEmpty = ns.Inventory:FreeAndTotal()
+
+        bags[-1] = { { itemID = 9, classID = 13 }, { itemID = 10, classID = 13 }, false, { itemID = 11, classID = 13 } }
+        ns.Inventory.ScanAll()
+        local freeFull, totalFull = ns.Inventory:FreeAndTotal()
+
+        keyring = nil
+        ns.Inventory.ScanAll()
+        local freeNone, totalNone = ns.Inventory:FreeAndTotal()
+
+        assert.are.equal(2, freeEmpty)
+        assert.are.equal(3, totalEmpty)
+        assert.are.equal(freeEmpty, freeFull)
+        assert.are.equal(totalEmpty, totalFull)
+        assert.are.equal(freeEmpty, freeNone)
+        assert.are.equal(totalEmpty, totalNone)
+    end)
+
+    it("keeps a key's category as its own classification (MISC), unaltered by the keyring block", function()
+        bags[0] = { { itemID = 1, classID = 2 } }
+        bags[-1] = { { itemID = 9, classID = 13 }, false }
+        ns.Inventory.ScanAll()
+        local key = ns.Inventory.slots[-1][1]
+        assert.is_true(key.keyring)
+        assert.are.equal("MISC", key.category)
+        assert.are.equal("C2", ns.Inventory.slots[0][1].category)
+        assert.is_nil(ns.Inventory.slots[-1][2].category)
+    end)
+
     it("orders slots by bag ascending with the keyring last", function()
         bags[-1] = { false, false }
         bags[2] = { false }
