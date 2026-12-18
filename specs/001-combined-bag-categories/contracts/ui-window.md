@@ -77,6 +77,9 @@ scrolling (data-model.md § Layout).
 
 ## Item button
 
+- Every slot, empty or occupied, shows a Bagger-owned 1 px frame (neutral colour, BORDER layer, above the
+  empty-slot art, below the icon); the template's own frame art (normal texture, decorative glows) is
+  suppressed so no slot gets a second, inconsistent frame. Mouse-over highlight and cooldown stay the template's.
 - Shows the standard icon, stack count, cooldown, quality border, lock desaturation and tooltip.
 - A pinned item (FR-018) has the brackets of its own category (the Hearthstone: Miscellaneous).
 - Has colour corner brackets (right-angle, 2 px thick, arm length = 3x thickness = 6 px) on the top-right and bottom-left corners in the category colour; hidden for empty slots (FR-009, R8).

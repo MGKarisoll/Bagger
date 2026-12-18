@@ -63,6 +63,10 @@ local function printDebug()
     local IB = ns.ItemButtons
     say("empty slot art: " .. tostring(IB and IB.emptySlotArt or "not chosen yet (open the bags)"))
 
+    if IB and IB.DiagnosticLine then
+        say(IB.DiagnosticLine(_G.BaggerItemButton1))
+    end
+
     local ms = UI and UI.lastRefreshMs
     say("last full refresh: " .. (ms and ("%.2f ms"):format(ms) or "n/a"))
 end

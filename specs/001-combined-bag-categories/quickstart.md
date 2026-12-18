@@ -47,6 +47,7 @@ Run each line in game. Record the results in research.md and set `## Interface:`
 /run for _,n in ipairs({"SetItemButtonTexture","SetItemButtonCount","SetItemButtonDesaturated","SetItemButtonQuality","CooldownFrame_Set","ContainerFrame_UpdateCooldown"}) do print(n, type(_G[n])) end
 /run local b=BaggerItemButton1; for k,v in pairs(b) do if type(v)=="table" and v.GetObjectType then print(k, v:GetObjectType(), v:GetName()) end end
 /run local b=BaggerItemButton1; for i,r in ipairs({b:GetRegions()}) do print(i, r:GetObjectType(), r:GetName()) end
+/run local b=BaggerItemButton1; local nt=b:GetNormalTexture(); print("normal", nt and (nt:GetTexture() or nt:GetAtlas()), b.baggerFrame and b.baggerFrame:IsShown())
 /run for i=1,NUM_CONTAINER_FRAMES do local f=_G["ContainerFrame"..i]; if f then print(i, f:IsShown(), f.GetBagID and f:GetBagID(), f:GetID(), f.bagID) end end
 /run print(NUM_BAG_SLOTS, NUM_REAGENTBAG_SLOTS, C_Container.GetContainerNumSlots(5))
 /run print("keyring", C_Container.GetContainerNumSlots(-1), C_Container.GetContainerNumSlots(-2), KEYRING_CONTAINER, BANK_CONTAINER)
@@ -86,7 +87,9 @@ After installing Bagger, `/bagger debug` prints the build, the interface number,
 paths, any bag functions that could not be hooked and the last full refresh time. The other
 checks above are only available as `/run` lines. It also prints `empty slot art: <name>`, the
 texture chosen for empty slots (open the bags first); report it if empty slots look wrong
-(`solid` means no client art worked and a plain dark square is drawn).
+(`solid` means no client art worked and a plain dark square is drawn). It also prints
+`slot frame: normal texture <path|none>, Bagger frame shown <bool>` for `BaggerItemButton1`; every slot should
+show the same thin Bagger frame and no blue template frame. If a blue frame persists, report that line.
 
 ## 4. In-game test checklist (constitution gate; maps to spec scenarios)
 
