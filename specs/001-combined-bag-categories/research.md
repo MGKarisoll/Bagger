@@ -345,7 +345,7 @@ before the related task is marked done.
   sorting by a priority number inside `Compute` was rejected (layout must stay a pure geometry
   function).
 
-## VERIFY IN-GAME audit, 2026-12-17 (T041)
+## VERIFY IN-GAME audit, 2026-12-17 (T041) — COMPLETE 2026-12-18
 
 Audit of every **VERIFY IN-GAME** item in R1-R14 against the recorded results (T015a gate, `/bagger
 debug` output, the later diagnostics and the user's screenshots). This is a documentation audit: no
@@ -386,7 +386,7 @@ evidence: 1.60.1, build 71427 (until 2026-12-17), build 71542 from the 2026-12-1
 | R14-togglekeyring | `ToggleKeyRing` is absent and Bagger reports it | VERIFIED | `/bagger debug` 2026-12-18: `hooks missing on this build: ToggleKeyRing`. Expected: the function does not exist on this client (R14). |
 | R6-slotframe | Bagger-owned slot frame shown on every button | VERIFIED | 2026-12-18 12:46:41 (current main, 2fe2b4e): `slot frame: normal texture none, Bagger frame shown true (BaggerItemButton224)`: the template's normal texture is cleared and the Bagger frame is shown on a button bound to a slot. Together with the 2026-12-18 screenshot (every slot has the same thin frame, no template blue frame). The earlier `shown false` line (unbound `BaggerItemButton1`) was the diagnostic bug fixed in commit 5027c96. |
 | R14-window | How the game opens the default keyring window; Bagger hides it | VERIFIED | 2026-12-18, user's own words in chat (ruRU client 1.60.1, build 71542), asked which key or button opens the default keyring window and whether Bagger keeps it hidden: "`B` opens all bags", then, asked whether `B` also opens the keyring: "`B` opens the keyring too, Bagger hides it". So the open-all-bags key opens the default keyring window together with the bags, and Bagger hides it (the Bagger window is shown instead). Limits: no screenshot; whether a separate keyring button or key binding exists, and whether the default window flashes briefly before being hidden, were not reported; only the `B` route was named. See "Keyring window result (R14-window), 2026-12-18". |
-| R14-event | `BAG_UPDATE` fires with bag `-1` on a key change and on growth | PARTIAL | 2026-12-18 listener (see "BAG_UPDATE keyring listener, 2026-12-18"): `BAG_UPDATE -1` printed (x4) in one burst with bags 3 and 0, then one `BAG_UPDATE_DELAYED`. So the event does fire for bag `-1` on this client. Not isolated: the burst also moved items in bags 0 and 3 and the user did not say which step caused it, so a stand-alone key add/remove and keyring growth (`GetKeyRingSize()` growing) are not shown. Close: add or remove a single key with nothing else moving and report whether `BAG_UPDATE -1` prints. |
+| R14-event | `BAG_UPDATE` fires with bag `-1` on a key change and on growth | PARTIAL (accepted 2026-12-18) | 2026-12-18 listener (see "BAG_UPDATE keyring listener, 2026-12-18"): `BAG_UPDATE -1` printed (x4) in one burst with bags 3 and 0, then one `BAG_UPDATE_DELAYED`. So the event does fire for bag `-1` on this client. Not isolated: the burst also moved items in bags 0 and 3 and the user did not say which step caused it, so a stand-alone key add/remove and keyring growth (`GetKeyRingSize()` growing) are not shown. Close: add or remove a single key with nothing else moving and report whether `BAG_UPDATE -1` prints. |
 | R14-setid | `SetID(-1)` works on an item-button holder | VERIFIED | 2026-12-18 user: "ok" for the keyring checks (rows 35, 36: a key can be used); see "Checklist batch results, 2026-12-18". Limits: whether it was used at a lock or only right-clicked, and in or out of combat, were not itemised. |
 
 **Summary** (updated 2026-12-18 after the full-inventory results, see "Full inventory results, 2026-12-18"; R7-timing moved from OPEN to PARTIAL, then to VERIFIED on 2026-12-18 after the in-combat reading, see "In-combat reading, 2026-12-18"): 22 VERIFIED
@@ -406,7 +406,7 @@ in all (counts after the 2026-12-18 12:46 `/bagger debug` output) (the first aud
 
 **Update 2026-12-18 (R14-window)**: R14-window OPEN -> VERIFIED (the `B` open-all-bags key opens the default keyring window with the bags; Bagger hides it). **Totals now: 31 VERIFIED, 0 FAILED, 1 PARTIAL (R14-event), 0 OPEN; 32 rows in all.**
 
-**Still to close**: R14-event (add or remove a single key with nothing else moving and report whether `BAG_UPDATE -1` prints).
+**Still to close**: nothing required. R14-event was accepted as PARTIAL with its limit on 2026-12-18 and T041 is COMPLETE (see "T041 completed with R14-event accepted as PARTIAL, 2026-12-18").
 
 **In-game rows that closed the OPEN items before the batch**: 11, 13 (R6-combat); 4, 29 (R7-timing).
 
@@ -1484,3 +1484,19 @@ Docs only; no code changed. Client 1.60.1, build 71542, ruRU.
 **Limits:** no screenshot; whether a separate keyring button or key binding exists was not reported; whether the default window flashes briefly before being hidden was not reported; only the `B` route was named.
 
 **T041 audit (32 rows): 31 VERIFIED, 0 FAILED, 1 PARTIAL (R14-event), 0 OPEN.** Before: 30 / 0 / 1 / 1. T041 stays unticked and issue #50 stays open: R14-event is PARTIAL (a stand-alone key add/remove and keyring growth were not isolated). Remaining choice for the user: accept R14-event as PARTIAL-with-limit and close T041, or run the single isolated key add/remove test first.
+
+## T041 completed with R14-event accepted as PARTIAL, 2026-12-18
+
+Docs only; no code changed.
+
+**Decision (the user's own words in chat, 2026-12-18)**, answering "accept R14-event as PARTIAL with its limit and close T041, or run the isolated key add/remove test first?": "Accept R14-event as partial and close T041".
+
+**Residual limit of R14-event (PARTIAL):** a stand-alone key add/remove and keyring growth (`GetKeyRingSize()` growing) were not isolated. What is known: `BAG_UPDATE` fires with bag `-1` on this client, in a multi-bag burst (bags 3, 0 and -1, then one `BAG_UPDATE_DELAYED`; see "BAG_UPDATE keyring listener, 2026-12-18"); the user did not say which step caused the burst.
+
+**Why the limit is acceptable (code reading, not an in-game result):** in `Inventory.lua`, `Inventory.OnEvent` calls `markDirty(arg1)` on every `BAG_UPDATE`; `markDirty` accepts the keyring bag because `isTrackedBag` returns true for `ns.Compat.KeyringBag()`; the next `BAG_UPDATE_DELAYED` runs `Inventory.Flush`, which rescans every dirty bag once and requests one re-layout. So any flush that follows a `BAG_UPDATE` for bag `-1` rescans the keyring. Whether the client sends that `BAG_UPDATE` for a lone key change or for growth is the part not shown in game.
+
+**T041 criteria check:** every VERIFY IN-GAME item of R1-R14 has an outcome in the audit table (32 rows); none FAILED, so no `Compat.lua` fallback needed adjusting and none was changed.
+
+**Final T041 audit counts (32 rows): 31 VERIFIED, 0 FAILED, 1 PARTIAL (R14-event, accepted with its limit), 0 OPEN.**
+
+- **T041: COMPLETE.** `tasks.md` ticked; issue #50 closes with the PR that records this.
