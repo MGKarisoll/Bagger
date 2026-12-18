@@ -1041,4 +1041,97 @@ describe("ns.Layout", function()
             end)
         end)
     end)
+
+    -- 002 T011: without keyring slots the layout is exactly the 001 result (US3). Expected values
+    -- are written by hand from data-model.md (cell 37, gap 2, groupGap 6, padding 8), not derived.
+    describe("no keyring slots: 001 regression (002)", function()
+        local function slot(bag, n, category, keyring)
+            return {
+                bag = bag, slot = n, specialty = false, keyring = keyring,
+                facts = { itemID = 5000 + bag * 100 + n }, category = category, pending = false,
+            }
+        end
+
+        local function inventory(keyringField)
+            return {
+                slot(0, 1, "QUEST", keyringField), slot(0, 2, "MISC", keyringField),
+                { bag = 0, slot = 3, specialty = false, keyring = keyringField },
+                { bag = 1, slot = 1, specialty = true, keyring = keyringField },
+            }
+        end
+
+        local function shape(sections)
+            local out = {}
+            for i, sec in ipairs(sections) do
+                local ids = {}
+                for j, s in ipairs(sec.slots) do
+                    ids[j] = s.bag .. ":" .. s.slot
+                end
+                out[i] = { key = sec.key, visible = sec.visible, block = sec.block, slots = ids }
+            end
+            return out
+        end
+
+        it("Group yields only the 001 sections, none a block, whether keyring is nil or false", function()
+            local expected = {
+                { key = "QUEST", visible = true, slots = { "0:1" } },
+                { key = "MISC", visible = true, slots = { "0:2" } },
+                { key = "EMPTY", visible = true, slots = { "0:3", "1:1" } },
+            }
+            assert.are.same(expected, shape(L.Group(inventory(nil))))
+            assert.are.same(expected, shape(L.Group(inventory(false))))
+        end)
+
+        it("Group of an empty inventory is empty", function()
+            assert.are.same({}, L.Group({}))
+        end)
+
+        it("Compute flat: one continuous grid, no row break between sections", function()
+            local r = L.Compute({ section("QUEST", 3), section("MISC", 7, 10) }, { columns = 8 })
+            assert.are.same({ x = 8, y = 8 }, r.positions[1])
+            assert.are.same({ x = 86, y = 8 }, r.positions[3])
+            assert.are.same({ x = 8 + 5 * 39, y = 8 }, r.positions[6])
+            assert.are.same({ x = 8 + 7 * 39, y = 8 }, r.positions[8])
+            assert.are.same({ x = 8, y = 47 }, r.positions[9])
+            assert.are.same({ x = 47, y = 47 }, r.positions[10])
+            assert.are.equal(326, r.width)
+            assert.are.equal(92, r.height)
+            assert.are.equal(1, r.scale)
+        end)
+
+        it("Compute separated: each section on its own row, groupGap between", function()
+            local r = L.Compute({ section("QUEST", 3), section("MISC", 7, 10) },
+                { columns = 8, separateGroups = true })
+            assert.are.same({ x = 8, y = 8 }, r.positions[1])
+            assert.are.same({ x = 86, y = 8 }, r.positions[3])
+            assert.are.same({ x = 8, y = 51 }, r.positions[4])
+            assert.are.same({ x = 8 + 6 * 39, y = 51 }, r.positions[10])
+            assert.are.equal(287, r.width)
+            assert.are.equal(96, r.height)
+        end)
+
+        it("Compute without columns picks the 001 count (8 for 10 slots)", function()
+            for _, separate in ipairs({ false, true }) do
+                local given = L.Compute({ section("QUEST", 3), section("MISC", 7, 10) },
+                    { columns = 8, separateGroups = separate })
+                local derived = L.Compute({ section("QUEST", 3), section("MISC", 7, 10) },
+                    { separateGroups = separate })
+                assert.are.same(given, derived)
+            end
+        end)
+
+        it("ColumnsFor keeps the 001 values with blockSlots 0 or nil", function()
+            for _, b in ipairs({ 0, false }) do
+                local block = b or nil
+                for n = 0, 6 do
+                    assert.are.equal(8, L.ColumnsFor(n, false, block))
+                    assert.are.equal(8, L.ColumnsFor(n, true, block))
+                end
+                assert.are.equal(8, L.ColumnsFor(100, false, block))
+                assert.are.equal(10, L.ColumnsFor(140, false, block))
+                assert.are.equal(12, L.ColumnsFor(180, false, block))
+                assert.are.equal(25, L.ColumnsFor(180, true, block))
+            end
+        end)
+    end)
 end)
