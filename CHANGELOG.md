@@ -46,8 +46,6 @@ Most of the checklist passed on the user's statements of 2026-12-18 (see "Checkl
 2026-12-18" there: opening and closing at the game's windows, bag keys, categories, window settings,
 specialty bag, keyring and Hearthstone, standalone run; no screenshots, limits recorded). Still open:
 
-- Row 12: for an item looted in combat (it appeared within about 1-2 seconds, user 2026-12-18), its
-  stack count and bracket colour, and that it sits in its category's place once combat ends.
 - Row 19: the money display with zero money (`0c`) and with six-figure gold (it updates after
   selling and buying, user 2026-12-18, "gold is changing").
 - Rows 28 and 29: the `G` button clicked in combat, and a full inventory with the button off and on

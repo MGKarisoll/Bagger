@@ -366,7 +366,7 @@ evidence: 1.60.1, build 71427 (until 2026-12-17), build 71542 from the 2026-12-1
 | R6-protection | Template button protection | VERIFIED | `IsProtected()` -> `false false` (T015a). The `ns.UI` guard stays as a safety net. |
 | R6-children | Template child objects | VERIFIED | Diagnostics: only Cooldown and IconQuestTexture named, 11 unnamed Textures, no FontString; Bagger draws its own icon and count (PR #85, #89). Display of icons, counts, brackets and empty-slot art confirmed in screenshots (T026, T036, T060). |
 | R6-click | Parent-ID convention: right-click use, drag, split, link, bank/mail/trade | VERIFIED | Right-click use in combat: row 11 PASS (R6-combat). 2026-12-18 user statements "works" (rows 15, 16: attach/drag, shift-click, split) and "ok" (rows 35, 36: keyring bag `-1` key use); see "Checklist batch results, 2026-12-18". Limits: which windows, in or out of combat for the key, and whether a key was used at a lock were not itemised. |
-| R6-combat | Window open and item use in combat | VERIFIED | 2026-12-18 user statements (no screenshot): row 13 "Both worked" (the window opened in combat and the items were usable) and row 11 (right-clicking a potion/food used it), no Lua or "action blocked" error ("In combat, no errors"). Verified in game: the template-driven secure click path with `ContainerFrameItemButtonTemplate` buttons whose `IsProtected()` is false (R6-protection). Limits: the exact item, the number of tries and the fight were not described. Not covered by this row: a loot while in combat (row 12, PARTIAL: the item appeared within about 1-2 seconds, user 2026-12-18; count, colour and re-flow unreported) and the combat-`/reload` pool gap noted in T026 (not run). |
+| R6-combat | Window open and item use in combat | VERIFIED | 2026-12-18 user statements (no screenshot): row 13 "Both worked" (the window opened in combat and the items were usable) and row 11 (right-clicking a potion/food used it), no Lua or "action blocked" error ("In combat, no errors"). Verified in game: the template-driven secure click path with `ContainerFrameItemButtonTemplate` buttons whose `IsProtected()` is false (R6-protection). Limits: the exact item, the number of tries and the fight were not described. Not covered by this row: a loot while in combat (row 12, PASS 2026-12-18: the item appeared within about 1-2 seconds, count and colour correct, in place after combat, user "All correct"; see "Row 12 passed and T036 completed, 2026-12-18") and the combat-`/reload` pool gap noted in T026 (not run). |
 | R7-events | `BAG_UPDATE_DELAYED`, `GET_ITEM_INFO_RECEIVED`, `QUEST_ACCEPTED`, `QUEST_REMOVED` register; `C_Timer.After`, `debugprofilestop` exist | VERIFIED | All registered without error, both functions exist (T015a). |
 | R7-helpers | Item-button helpers | VERIFIED | `SetItemButtonTexture/Count/Desaturated/Quality` and `CooldownFrame_Set` exist; `ContainerFrame_UpdateCooldown` is missing, and the code never calls it (grep: no use), cooldowns go through `Compat.GetCooldown` and `CooldownFrame_Set` (T015a). |
 | R7-timing | Last full refresh under 50 ms | VERIFIED | 2026-12-18: `14.69 ms` (12:29) and `7.45 ms` (12:46, right after a `/reload`), neither on a full inventory; `3.04 ms` (12:52, inventory state unstated). **Full inventory (0/76, user: "Yes, it was full"): `3.69 ms` (13:05:11, one reading): the "under 50 ms on a full inventory" part is VERIFIED.** **Burst-loot: `6.17 ms` (13:23:21, one reading, taken right after looting several items quickly): the "under 50 ms after a burst" part is VERIFIED** (item count and burst duration not stated). **In combat with the window open (13:25:33): `last full refresh` stayed `6.17 ms`, no Lua or "action blocked" error (user: "In combat, no errors"): the layout is deferred to `PLAYER_REGEN_ENABLED` as designed.** The after-combat reading was not provided. |
@@ -464,10 +464,9 @@ refresh has not been reported yet.
 
 **Still to run in game** (updated 2026-12-18): none. Rows 1, 2, 3, 4, 15, 16, 17, 18, 21, 22, 23, 24 are PASS (row 4 on the user's acceptance of the keyring slot reconciliation, row 23 on "Stayed open"; the others on the 2026-12-18 batch statements). **T026 is COMPLETE.** (The older per-row notes above this line are the 2026-12-17 state.)
 
-## T036 US2 in-game results, 2026-12-17 (PARTIAL; updated 2026-12-18)
+## T036 US2 in-game results, 2026-12-17 (COMPLETE 2026-12-18)
 
-T036 is **not complete**: only part of the US2 checklist has been run, from the user's screenshots
-alone. Nothing below is marked PASS without evidence; rows with no evidence are NOT TESTED. The
+T036 is **COMPLETE (2026-12-18)**: rows 5-10, 12 and 20 are all PASS (row 12 on the user's "All correct", see "Row 12 passed and T036 completed, 2026-12-18"). The text below is the 2026-12-17 record, from the user's screenshots; the table has the current status. The
 rows use the CURRENT quickstart §4 wording (corner brackets, group toggle, no headers).
 
 **Offline** (main at 57ec0a7): `luacheck .` reports 0 warnings / 0 errors in 25 files; `busted`
@@ -497,14 +496,14 @@ brackets (PR #105, issue #104); empty slots were invisible when the template art
 |---|---|---|---|
 | 5 | 3+ items of each category; correct group and bracket colour | PASS | 2026-12-18 batch, user statement "ok" (d) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: Grouping and colours visible in the screenshots (headers build, flat, group toggle). The user did not count items, so the 95% criterion and each item's category (class/subclass) are unchecked. |
 | 6 | Grey-quality weapon lands in Junk | PASS | 2026-12-18 batch, user statement "ok" (d) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: No grey items in the bags; no Junk group seen. |
-| 7 | Quest-starter item of a non-quest class | NOT TESTED | |
+| 7 | Quest-starter item of a non-quest class | PASS | PASS per the T045 table (2026-12-18 batch, user statement "ok"; see "Checklist batch results, 2026-12-18"; limits there) |
 | 8 | Hover items: tooltip, icon, count, cooldown | PASS | 2026-12-18 batch, user statement "ok" (d) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: Icons and counts are visible in screenshots, but tooltips and cooldowns were not reported. |
 | 9 | Click `?`: legend lists six categories and the specialty-slot row | PASS | PASS per the T045 table (legend panel screenshot 2026-12-18). Earlier: Button seen in the title bar; the panel was not opened. |
-| 10 | Empty one category, then loot one | NOT TESTED | |
-| 12 | Loot during combat | PARTIAL | 2026-12-18 user statement (ruRU 1.60.1 build 71542, no screenshot): "in combat taken item appears in bag in 1-2 seconds": an item taken in combat appears in the window within about 1-2 seconds. Not reported: stack count, bracket colour, the after-combat re-flow, any error for this test |
-| 20 | Fresh login with an uncached item | NOT TESTED | |
+| 10 | Empty one category, then loot one | PASS | PASS per the T045 table (2026-12-18 batch, user statement "ok"; see "Checklist batch results, 2026-12-18"; limits there) |
+| 12 | Loot during combat | PASS | 2026-12-18 user statements in chat (ruRU 1.60.1 build 71542, no screenshot): the item taken in combat appeared in the window within about 1-2 seconds ("in combat taken item appears in bag in 1-2 seconds"); asked whether the stack count was correct, whether it had the right category-colour bracket, and whether after combat ended it sat in its category's place with no gap, leftover or error, the user answered "All correct". Limits: no screenshot; the item and the fight were not described; the optional after-combat `/bagger debug` reading and the combat `/reload` pool gap were not run (see "Row 12 passed and T036 completed, 2026-12-18") |
+| 20 | Fresh login with an uncached item | PASS | PASS per the T045 table (2026-12-18 batch, user statement "ok"; see "Checklist batch results, 2026-12-18"; limits there) |
 
-**Still to run in game** (updated 2026-12-18): row 12 only (stack count and bracket colour of an item looted in combat, and its place after combat ends). Rows 5-10 and 20 passed on the 2026-12-18 batch statements. **Blocking T036: row 12 (PARTIAL).**
+**Still to run in game** (updated 2026-12-18): none. Rows 5-10, 12 and 20 are PASS. **T036 is COMPLETE.**
 
 ## T060 pinned Hearthstone and keyring in-game results, 2026-12-17 (COMPLETE 2026-12-18)
 
@@ -742,7 +741,7 @@ value change once the fight ends) was not provided, and the fight's length is un
 the self-removing fallback (confirmed), cosmetic events never re-layout (confirmed) and a measured
 last full refresh under 50 ms on a full inventory (3.69 ms), recorded here. All met; the burst-loot
 (6.17 ms) and in-combat readings are extra. The after-combat reading is not part of T042's text.
-Optional extra under rows 11-13 (row 12 only now): after the fight ends, run `/bagger debug` again.
+Optional extra under rows 11-13: the after-combat `/bagger debug` reading is no longer needed for row 12 (PASS, 2026-12-18).
 
 ## T045 full quickstart validation, 2026-12-17 (PARTIAL)
 
@@ -760,7 +759,7 @@ open ("In progress") until the user has run the rows listed at the end.
 | busted | `busted` | 233 successes / 0 failures / 0 errors / 0 pending | PASS |
 | FR-006 / Principle III: no addon-originated item action | the grep from tasks.md, exactly as written (`UseContainerItem\|PickupContainerItem\|SplitContainerItem\|DeleteCursorItem\|EquipItemByName\|UseItemByName\|SendMail\|PickupMerchantItem`, `--include=*.lua`, excluding specs, tests, .claude, .specify) | No output, exit code 1 (no matches) | PASS |
 | Principle V globals | grep for `CreateFrame(` with a name, `_G`, `SLASH_`, `SlashCmdList`, `UISpecialFrames`, `BaggerDB` assignments, compared with `.luacheckrc` `globals` | Defined: `BaggerFrame` (`UI/Frame.lua:90`), `BaggerDB` (SavedVariables, `Core.lua:94`), `SLASH_BAGGER1` (`Core.lua:110`). Game-required names: `BaggerItemButtonN` (`UI/ItemButtons.lua:54`, the template derives its children from the name) and `BaggerMoneyFrame` (`UI/Money.lua:41`, `SmallMoneyFrameTemplate`). Writes into game tables: `SlashCmdList.BAGGER` (`Core.lua:111`), `tinsert(UISpecialFrames, "BaggerFrame")` (`UI/Frame.lua:142`). Item-button holders are anonymous. `.luacheckrc` allows exactly `BaggerFrame`, `BaggerDB`, `SLASH_BAGGER1`, `SlashCmdList`, `UISpecialFrames` (the two frame names above are created by name, not assigned, so luacheck does not see them). Everything else is local or on `ns` | PASS |
-| Combat safety of frame calls | grep `SetPoint\|Show\|Hide\|SetParent\|ClearAllPoints\|SetSize\|SetScale` in `UI/`, then read each guard | Guarded by `InCombatLockdown` (directly or through `inCombat()`): `setVisible` (`UI/Frame.lua:179-186`, defers to `PLAYER_REGEN_ENABLED`), `RestorePosition` (`UI/Frame.lua:353-360`), hiding a default container (`hideIfDefaultBag` via `Hooks.ShouldHideDefault(..., inCombat(), ...)`, `UI/Frame.lua:231-239`), `layoutAll` which holds every button `ClearAllPoints`/`SetPoint`/`Show` and `SetSize`/`SetScale` (`UI/Frame.lua:440-442`, `:471-474`) and is only reached from `UI:Refresh` after its combat early-return (`:490`), `ItemButtons.Init`/`SetHolderParent`/`Acquire`/`Release` (`UI/ItemButtons.lua:63`, `:81`, `:106`, `:123`). Cosmetic only (textures, FontStrings, brackets, GameTooltip): `UI/ItemButtons.lua:203-468`, `Frame.lua:44-69`. Own non-secure frames with no combat restriction: legend panel (`UI/Legend.lua`) and money anchor (`UI/Money.lua:44-51`). Whether the window frame really is unprotected in combat is the game's answer (`IsProtected()` false in T015a) | PASS offline; combat behaviour itself: rows 11 and 13 PASS (2026-12-18), row 12 PARTIAL (2026-12-18), rows 28, 36 NOT TESTED |
+| Combat safety of frame calls | grep `SetPoint\|Show\|Hide\|SetParent\|ClearAllPoints\|SetSize\|SetScale` in `UI/`, then read each guard | Guarded by `InCombatLockdown` (directly or through `inCombat()`): `setVisible` (`UI/Frame.lua:179-186`, defers to `PLAYER_REGEN_ENABLED`), `RestorePosition` (`UI/Frame.lua:353-360`), hiding a default container (`hideIfDefaultBag` via `Hooks.ShouldHideDefault(..., inCombat(), ...)`, `UI/Frame.lua:231-239`), `layoutAll` which holds every button `ClearAllPoints`/`SetPoint`/`Show` and `SetSize`/`SetScale` (`UI/Frame.lua:440-442`, `:471-474`) and is only reached from `UI:Refresh` after its combat early-return (`:490`), `ItemButtons.Init`/`SetHolderParent`/`Acquire`/`Release` (`UI/ItemButtons.lua:63`, `:81`, `:106`, `:123`). Cosmetic only (textures, FontStrings, brackets, GameTooltip): `UI/ItemButtons.lua:203-468`, `Frame.lua:44-69`. Own non-secure frames with no combat restriction: legend panel (`UI/Legend.lua`) and money anchor (`UI/Money.lua:44-51`). Whether the window frame really is unprotected in combat is the game's answer (`IsProtected()` false in T015a) | PASS offline; combat behaviour itself: rows 11 and 13 PASS (2026-12-18), row 12 PASS (2026-12-18), rows 28, 36 NOT TESTED |
 | No `OnUpdate` except the self-removing fallback | `grep -rn OnUpdate` (T042 audit) | Only `Inventory.lua:215-216`: one-frame fallback that clears its own script first | PASS |
 | No third-party libraries | file list of `git ls-files` outside specs/tests, `.toc` entries | No `Libs/` folder, no `.xml`, no library names; the `.toc` lists only Bagger's own files | PASS |
 | Build differences only in `ns.Compat` | grep `C_Container\|GetContainerItemInfo\|GetItemInfoInstant\|GetKeyRingSize\|KEYRING_CONTAINER` over all addon Lua files except `Compat.lua` | No matches outside `Compat.lua` | PASS |
@@ -772,7 +771,7 @@ open ("In progress") until the user has run the rows listed at the end.
 
 ### Quickstart §4 rows (rows 1-37; no later rows exist)
 
-Status values are copied from the earlier sections, then updated on 2026-12-18 from the batch statements ("Checklist batch results, 2026-12-18"). PASS: 33 (counts line below). PARTIAL: 2 (rows 12, 19). NOT TESTED: 2 (rows 28, 29). The older notes below this sentence describe the state before the batch. Rows 9 and 25 got tooltip-screenshot notes on 2026-12-18 (see "Tooltip screenshots, 2026-12-18"). Rows 2, 14, 19 and 25
+Status values are copied from the earlier sections, then updated on 2026-12-18 from the batch statements ("Checklist batch results, 2026-12-18"). PASS: 34 (counts line below). PARTIAL: 1 (row 19). NOT TESTED: 2 (rows 28, 29). The older notes below this sentence describe the state before the batch. Rows 9 and 25 got tooltip-screenshot notes on 2026-12-18 (see "Tooltip screenshots, 2026-12-18"). Rows 2, 14, 19 and 25
 were updated on 2026-12-17 from the first anywhere results; rows 26, 31, 33 and 34 on 2026-12-18 from
 the row 26/27 screenshot (see "Row 26 and 27 evidence, 2026-12-18"); rows 4 and 34 again on 2026-12-18
 from the full-inventory screenshot and debug output (see "Full inventory results, 2026-12-18"); the rest carry over unchanged.
@@ -790,7 +789,7 @@ from the full-inventory screenshot and debug output (see "Full inventory results
 | 9 | `?` legend: six categories, specialty row | PASS | 2026-12-18 screenshot (no words from the user; judged from the screenshot): the legend panel is open at the right of the window, title `Легенда`, six rows in display order with a colour swatch each (`Предметы заданий` yellow, `Экипировка` teal, `Расходуемые` pink, `Ремесло` tan, `Разное` slate blue-grey, `Хлам` dull red), then a seventh row with a dark swatch and `Специальный слот (не учитывается)`. Colours match the R8 hexes by eye only, not measured; the dark swatch is not claimed to be a 55% dim. Earlier: tooltip "Легенда" only |
 | 10 | Empty one category, loot one | PASS | 2026-12-18 batch, user statement "ok" (d) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T036 |
 | 11 | Right-click potion/food in combat | PASS | 2026-12-18 user statements ("Both worked", "In combat, no errors"): the item was used, no Lua or "action blocked" error. Limits: item, tries and fight not described; no screenshot (see "Rows 11 and 13 results, 2026-12-18") |
-| 12 | Loot during combat | PARTIAL | 2026-12-18 user statement (ruRU 1.60.1 build 71542, no screenshot): "in combat taken item appears in bag in 1-2 seconds": an item taken in combat appears in the window within about 1-2 seconds. Not reported: stack count, bracket colour, the after-combat re-flow, any error for this test (see "Row 12 partial result, 2026-12-18") |
+| 12 | Loot during combat | PASS | 2026-12-18 user statements in chat (ruRU 1.60.1 build 71542, no screenshot): the item taken in combat appeared in the window within about 1-2 seconds ("in combat taken item appears in bag in 1-2 seconds"); asked whether the stack count was correct, whether it had the right category-colour bracket, and whether after combat ended it sat in its category's place with no gap, leftover or error, the user answered "All correct". Limits: no screenshot; the item and the fight were not described; the optional after-combat `/bagger debug` reading and the combat `/reload` pool gap were not run (see "Row 12 passed and T036 completed, 2026-12-18") |
 | 13 | Open bags in combat | PASS | 2026-12-18 user statement ("Both worked"): the Bagger window opened in combat and the items were usable. Limits as row 11. The combat `/reload` pool gap (T026) was not run |
 | 14 | Vendor: sell, buy; money matches default UI | PASS | 2026-12-18 batch, user statement "gold is changing" (a) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: 2026-12-17: money display renders (32g 21s 59c); vendor update not tested |
 | 15 | Mail attach, trade, bank drag | PASS | 2026-12-18 batch, user statement "works" (b) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T026 |
@@ -817,17 +816,16 @@ from the full-inventory screenshot and debug output (see "Full inventory results
 | 36 | Right-click a key, in and out of combat | PASS | 2026-12-18 batch, user statement "ok" (g) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T060 (R14-setid OPEN) |
 | 37 | `/bagger debug` prints keyring bag ID and slot count | PASS | 2026-12-18 12:29:27: `Bagger keyring bag: -1, slots: 8` (bag ID -1, `GetKeyRingSize()` 8, not 32) |
 
-Counts (2026-12-18, after row 23 passed): PASS 33 (rows 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31, 32, 33, 34, 35, 36, 37), PARTIAL 2 (rows 12, 19), NOT TESTED 2 (rows 28, 29) (37 rows in all). Before row 23: PASS 32, NOT TESTED 3. Before row 4: PASS 31, PARTIAL 3. Before the batch: PASS 6, PARTIAL 12, NOT TESTED 19.
+Counts (2026-12-18, after row 12 passed): PASS 34 (rows 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31, 32, 33, 34, 35, 36, 37), PARTIAL 1 (row 19), NOT TESTED 2 (rows 28, 29) (37 rows in all). Before row 12: PASS 33, PARTIAL 2. Before row 23: PASS 32, NOT TESTED 3. Before row 4: PASS 31, PARTIAL 3. Before the batch: PASS 6, PARTIAL 12, NOT TESTED 19.
 
 ### Still to run in game to complete T045
 
-The ordered list that stood here was cleared on 2026-12-18 by the batch statements (see "Checklist batch results, 2026-12-18"). What remains, in order (rows 4 and 23 removed 2026-12-18, both PASS):
+The ordered list that stood here was cleared on 2026-12-18 by the batch statements (see "Checklist batch results, 2026-12-18"). What remains, in order (rows 4, 12 and 23 removed 2026-12-18, all PASS):
 
-1. **Row 12**: stack count and bracket colour of an item looted in combat, and that after combat ends it sits in its category's place with no error (optional: `/bagger debug` after the fight, and a `/reload` in combat for the T026 pool gap).
-2. **Row 19**: a character with 0 money (`0` copper) and a six-figure-gold character (only 32 gold seen).
-3. **Row 28**: click `G` in combat: highlight changes at once, no "action blocked", layout changes after combat.
-4. **Row 29**: full inventory with the button off, then on: fits at the default scale, `/bagger debug` last refresh under 50 ms (only the button-off case, 3.69 ms, was read).
-5. **R14 items** (audit, not quickstart rows): which function opens the default keyring window (R14-window) and whether `BAG_UPDATE` fires with bag `-1` on key changes and growth (R14-event; §3 listener line).
+1. **Row 19**: a character with 0 money (`0` copper) and a six-figure-gold character (only 32 gold seen).
+2. **Row 28**: click `G` in combat: highlight changes at once, no "action blocked", layout changes after combat.
+3. **Row 29**: full inventory with the button off, then on: fits at the default scale, `/bagger debug` last refresh under 50 ms (only the button-off case, 3.69 ms, was read).
+4. **R14 items** (audit, not quickstart rows): which function opens the default keyring window (R14-window) and whether `BAG_UPDATE` fires with bag `-1` on key changes and growth (R14-event; §3 listener line).
 
 ## Anywhere rows, first results, 2026-12-17
 
@@ -1366,3 +1364,22 @@ Bagger window stay open? It should, because you opened it yourself": **"Stayed o
   Ticked in `tasks.md`; issue #35 closes with the PR.
 - **Still blocked:** T036 by row 12; T039 by row 19; T041 by R14-window, R14-event and R9-render;
   T045 by rows 12, 19, 28, 29 and the R14 items. Issues #54, #48, #50, #45 stay open.
+
+## Row 12 passed and T036 completed, 2026-12-18
+
+Docs only; no code changed. The user's words in chat on 2026-12-18, answering "Row 12: was the stack
+count on the looted item correct? did it have the right category-colour bracket? after combat ended
+did it sit in its category's place with no gap or leftover and no error?": **"All correct"**.
+
+- **Row 12: PARTIAL -> PASS.** With the earlier statement (the item taken in combat appears in the
+  window within about 1-2 seconds), the stack count and the category bracket colour were correct and,
+  after combat ended, the item sat in its category's place with no error (FR-014a).
+- **Limits:** no screenshot; the item and the fight were not described. The optional after-combat
+  `/bagger debug` reading and the combat `/reload` pool gap (T026) were not run.
+- **T045 counts (37 rows): PASS 34** (rows 1-18, 20-27, 30-37), **PARTIAL 1** (row 19), **NOT TESTED 2**
+  (rows 28, 29). Before: PASS 33, PARTIAL 2.
+- **T036: COMPLETE.** Rows 5, 6, 7, 8, 9, 10, 12 and 20 are all PASS in the T045 table. The
+  `luacheck .` and `busted` part is met by the clean runs at this commit (see the PR). Ticked in
+  `tasks.md`; issue #45 closes with the PR.
+- **Still blocked:** T039 by row 19; T041 by R14-window, R14-event and R9-render; T045 by rows 19, 28,
+  29 and the R14 items. Issues #54, #48, #50 stay open.
