@@ -138,10 +138,13 @@ end
 -- Category.order, then EMPTY. A PINNED section leads when a PINNED_ITEMS item is
 -- carried (those slots leave their category section). A slot is empty when it has no `facts` (data-model.md § BagSlot).
 -- EMPTY lists general-purpose slots first, then specialty slots, each in bag order, and is
--- omitted when there are no empty slots. An occupied slot without a known `category` (not yet
+-- omitted when there are no empty slots. Slots with `keyring == true` leave every other section
+-- (unless pinned) and form the final KEYRING block section: keys, then empty keyring slots;
+-- omitted when empty. An occupied slot without a known `category` (not yet
 -- classified) goes to MISC so nothing is lost.
 function Layout.Group(slots)
     local byCategory, general, specialty = {}, {}, {}
+    local keyKeys, keyEmpty = {}, {}
     local pinned = {}
     for i, id in ipairs(Layout.PINNED_ITEMS) do
         if type(id) == "number" and pinned[id] == nil then
@@ -154,6 +157,10 @@ function Layout.Group(slots)
         if pin then
             -- Pinned: leaves its category section; `category` itself is untouched.
             pin.slots[#pin.slots + 1] = slot
+        elseif slot.keyring then
+            -- Keyring slots go to KEYRING only: keys first, then empty slots.
+            local list = slot.facts and keyKeys or keyEmpty
+            list[#list + 1] = slot
         elseif slot.facts then
             local key = slot.category
             if ns.Categories and ns.Categories.byKey and not ns.Categories.byKey[key] then
@@ -200,6 +207,13 @@ function Layout.Group(slots)
     end
     if #empty > 0 then
         sections[#sections + 1] = { key = "EMPTY", slots = empty, visible = true }
+    end
+    local keyringSlots = keyKeys
+    for _, slot in ipairs(keyEmpty) do
+        keyringSlots[#keyringSlots + 1] = slot
+    end
+    if #keyringSlots > 0 then
+        sections[#sections + 1] = { key = "KEYRING", slots = keyringSlots, visible = true, block = true }
     end
     return sections
 end
