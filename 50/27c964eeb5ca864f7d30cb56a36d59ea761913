@@ -1,0 +1,25 @@
+Core.lua
+  s_5491773a636dc1::t_5094f3668e916f 67
+UI/ItemButtons.lua
+  s_5491773a636dc1::t_92cf3d30a38926 121-138,326,340
+specs/001-combined-bag-categories/quickstart.md
+  s_5491773a636dc1::t_334eb809880982 91
+tests/unit/itembuttons_spec.lua
+  s_5491773a636dc1::t_a3bf073842165f 318-327,587
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5027c964eeb5ca864f7d30cb56a36d59ea761913",
+  "prompts": {},
+  "sessions": {
+    "s_5491773a636dc1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c150e666-587a-4da4-bcaa-1489830586fc",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
