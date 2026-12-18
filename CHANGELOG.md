@@ -7,10 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing yet.
 
-## [0.1.0] - unreleased (pending in-game verification)
+## [0.1.0] - 2026-12-18
 
-`## Version: 0.1.0` is set in `Bagger.toc` (`## Interface: 16001`, WoW Forever 1.60.1 build 71427).
-The release is **not tagged and has no date** yet: the user decides when to tag. T026, T036, T039, T042, T045 and T060 are verified in game (2026-12-18); only the T041 research follow-ups remain. See "Known issues" below.
+First release. `## Version: 0.1.0` in `Bagger.toc` (`## Interface: 16001`, WoW Forever 1.60.1).
+Verified in game on the ruRU client on 2026-12-18: the whole in-game checklist (quickstart.md §4,
+rows 1-37; tasks T026, T036, T039, T042, T045 and T060). Most rows passed on the user's written
+statements, without screenshots; the limits are recorded in
+`specs/001-combined-bag-categories/research.md`. See "Known issues / follow-ups" below.
 
 ### Added
 
@@ -38,13 +41,19 @@ The release is **not tagged and has no date** yet: the user decides when to tag.
 - Default bag frames, including the reagent bag frame, no longer stay open next to Bagger.
 - Files missing from the `.toc` load list were added (placeholders resolved).
 
-### Known issues
+### Known issues / follow-ups
 
-Not yet verified in game (research items marked open in `specs/001-combined-bag-categories/research.md`).
-Most of the checklist passed on the user's statements of 2026-12-18 (see "Checklist batch results,
-2026-12-18" there: opening and closing at the game's windows, bag keys, categories, window settings,
-specialty bag, keyring and Hearthstone, standalone run; no screenshots, limits recorded). Still open:
+Still open (T041 research audit, `specs/001-combined-bag-categories/research.md`):
 
-- Which function opens the default keyring window (R14); the user reported the keyring checks "ok"
-  without naming the function. `BAG_UPDATE` does fire with bag `-1` on this client (seen in a burst
-  with bags 0 and 3); a stand-alone key add/remove and keyring growth were not isolated.
+- R14-window: which function or control opens the default keyring window is not named (the user
+  reported the keyring checks "ok" without naming it; `ToggleKeyRing` does not exist on this
+  client). Bagger hides the default keyring window whenever it is shown, so none stays open next to it.
+- R14-event: `BAG_UPDATE` does fire with bag `-1` on this client (seen in a burst with bags 0 and
+  3), but a stand-alone key add/remove and keyring growth were not isolated.
+
+Recorded limits:
+
+- The client was updated to build 71542 (Dec 16 2026) during verification; the constitution and
+  `CLAUDE.md` still name build 71427. The interface number is unchanged (16001).
+- Several checklist rows rest on the user's statements only (no screenshots, exact items and
+  values not itemised).
