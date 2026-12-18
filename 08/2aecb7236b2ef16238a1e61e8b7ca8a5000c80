@@ -1,0 +1,21 @@
+CHANGELOG.md
+  s_2dfefbdf4d51cd::t_0fcfe696e7bd2d 8-16
+specs/002-keyring-separate-section/tasks.md
+  s_2dfefbdf4d51cd::t_6cdc40b62d749f 87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "082aecb7236b2ef16238a1e61e8b7ca8a5000c80",
+  "prompts": {},
+  "sessions": {
+    "s_2dfefbdf4d51cd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0c424c98-5d2a-408f-9ace-189274eb8540",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
