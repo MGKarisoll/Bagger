@@ -1,0 +1,23 @@
+UI/Legend.lua
+  s_420144c6bf5c76::t_ac8f0952ceb46b 21-22,34-36,59-61,75-95,123-125,158
+specs/002-keyring-separate-section/tasks.md
+  s_420144c6bf5c76::t_fe1574fead92c3 65
+tests/unit/legend_spec.lua
+  s_420144c6bf5c76::t_e1771fbd6f2f68 43,51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "47583d21736731d1c8773916b09ac705b981b200",
+  "prompts": {},
+  "sessions": {
+    "s_420144c6bf5c76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "40d7ef0b-ac0b-4e0b-84c8-2eac4fef333d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
