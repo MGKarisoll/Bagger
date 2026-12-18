@@ -118,6 +118,24 @@ function ItemButtons.Acquire(bag, slot)
     return button
 end
 
+-- A button that is bound to a slot (so `Update` has run on it), for /bagger debug. The pool is
+-- created in advance and `Acquire` pops the last one, so BaggerItemButton1 usually stays unbound
+-- and has no Bagger frame yet. nil when nothing is bound.
+function ItemButtons.SampleButton()
+    local keyBag = keyring()
+    for bag = 0, maxBag() do
+        local _, button = next(bound[bag] or {})
+        if button then
+            return button
+        end
+    end
+    if keyBag ~= nil then
+        local _, button = next(bound[keyBag] or {})
+        return button
+    end
+    return nil
+end
+
 -- Returns the button of (bag, slot) to the pool (slot gone after a bag change). Out of combat.
 function ItemButtons.Release(bag, slot)
     local list = bound[bag]
@@ -305,7 +323,7 @@ end
 -- whether the Bagger frame is shown, so a persisting blue frame can be traced to its source.
 function ItemButtons.DiagnosticLine(button)
     if not button then
-        return "slot frame: no BaggerItemButton1 yet"
+        return "slot frame: no bound button yet"
     end
     local nt = button.GetNormalTexture and button:GetNormalTexture()
     local src = "none"
@@ -319,6 +337,7 @@ function ItemButtons.DiagnosticLine(button)
     end
     local f = button.baggerFrame
     return "slot frame: normal texture " .. src .. ", Bagger frame shown " .. tostring(f and f:IsShown() or false)
+        .. ((button.GetName and button:GetName()) and (" (" .. button:GetName() .. ")") or "")
 end
 
 local function overlayOf(button)

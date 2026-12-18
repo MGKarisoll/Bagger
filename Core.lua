@@ -64,7 +64,7 @@ local function printDebug()
     say("empty slot art: " .. tostring(IB and IB.emptySlotArt or "not chosen yet (open the bags)"))
 
     if IB and IB.DiagnosticLine then
-        say(IB.DiagnosticLine(_G.BaggerItemButton1))
+        say(IB.DiagnosticLine(IB.SampleButton and IB.SampleButton() or nil))
     end
 
     local ms = UI and UI.lastRefreshMs
