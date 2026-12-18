@@ -885,9 +885,7 @@ describe("ns.Layout", function()
     -- 002 T003: block sections (the KEYRING section) in Layout.Compute / Layout.ColumnsFor.
     -- Source: specs/002-keyring-separate-section/contracts/layout-and-legend.md.
     describe("block sections (002)", function()
-        -- enabled by T005: set to true when Compute/ColumnsFor honour block == true / blockSlots
-        -- (un-pends every case below that needs the block layout).
-        local T005_DONE = false
+        local T005_DONE = true
         local case = T005_DONE and it or pending
 
         local D
