@@ -1,0 +1,21 @@
+Bagger.toc
+  s_47d2d38b21a726::t_7390b558217b0c 6
+CHANGELOG.md
+  s_47d2d38b21a726::t_daafd794104679 8-9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a9501ffd6a4975e7618cff91b8518cf46b5b481b",
+  "prompts": {},
+  "sessions": {
+    "s_47d2d38b21a726": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2f0c4d5a-bf3b-4085-bdfe-a59a91745b82",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
