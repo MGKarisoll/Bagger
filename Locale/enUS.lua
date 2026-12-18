@@ -17,6 +17,7 @@ ns.L = setmetatable({
     GROUPS = "Separate groups",
     GROUPS_ON = "on",
     GROUPS_OFF = "off",
+    KEYRING_SECTION = "Keyring",
 }, {
     __index = function(_, key)
         return key
