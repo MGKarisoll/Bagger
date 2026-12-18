@@ -1,0 +1,27 @@
+specs/002-keyring-separate-section/contracts/layout-and-legend.md
+  s_b915bf02fb18f2::t_d202b14f59903f 38-43
+specs/002-keyring-separate-section/plan.md
+  s_b915bf02fb18f2::t_c2b676d5174ad4 84-88,94-95
+specs/002-keyring-separate-section/quickstart.md
+  s_b915bf02fb18f2::t_fa89ebebbec275 44
+specs/002-keyring-separate-section/spec.md
+  s_b915bf02fb18f2::t_93e78b6e1e45a6 111-112,142-145
+specs/002-keyring-separate-section/tasks.md
+  s_b915bf02fb18f2::t_c3e19e29daa6b0 65,86,89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "95827163c67862eb25348a6f30f12dcbfacf90ad",
+  "prompts": {},
+  "sessions": {
+    "s_b915bf02fb18f2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cd0c9b7c-e22d-41ab-85d7-e3077665e04e",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
