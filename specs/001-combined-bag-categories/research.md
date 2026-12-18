@@ -369,7 +369,7 @@ evidence: 1.60.1, build 71427 (until 2026-12-17), build 71542 from the 2026-12-1
 | R6-combat | Window open and item use in combat | OPEN | Not tested; also the combat-`/reload` pool gap noted in T026. Close: quickstart rows 11, 13 (and 12 for a loot while in combat). |
 | R7-events | `BAG_UPDATE_DELAYED`, `GET_ITEM_INFO_RECEIVED`, `QUEST_ACCEPTED`, `QUEST_REMOVED` register; `C_Timer.After`, `debugprofilestop` exist | VERIFIED | All registered without error, both functions exist (T015a). |
 | R7-helpers | Item-button helpers | VERIFIED | `SetItemButtonTexture/Count/Desaturated/Quality` and `CooldownFrame_Set` exist; `ContainerFrame_UpdateCooldown` is missing, and the code never calls it (grep: no use), cooldowns go through `Compat.GetCooldown` and `CooldownFrame_Set` (T015a). |
-| R7-timing | Last full refresh under 50 ms | OPEN | 2026-12-18: `last full refresh: 14.69 ms` (12:29) and `7.45 ms` (12:46, right after a `/reload`), but NOT on a full inventory (26 of 76 slots free), so the criterion is not closed. Close: quickstart rows 4 and 29 (full inventory, then `/bagger debug`), plus burst-loot and in-combat runs. |
+| R7-timing | Last full refresh under 50 ms | PARTIAL | 2026-12-18: `14.69 ms` (12:29) and `7.45 ms` (12:46, right after a `/reload`), neither on a full inventory; `3.04 ms` (12:52, inventory state unstated). **Full inventory (0/76, user: "Yes, it was full"): `3.69 ms` (13:05:11, one reading): the "under 50 ms on a full inventory" part is VERIFIED.** Still open: burst-loot and in-combat readings. |
 | R8 | Brackets (a decision, not a VERIFY item) | VERIFIED | Brackets visible in screenshots (T036, T060). |
 | R9-template | `SmallMoneyFrameTemplate` frame can be created; `MoneyFrame_Update` exists | VERIFIED | Both true (T015a). |
 | R9-setType | `MoneyFrame_SetType` exists | VERIFIED | `print(type(MoneyFrame_SetType), type(MoneyFrame_Update), BaggerMoneyFrame ~= nil, BaggerMoneyFrame and BaggerMoneyFrame:IsShown())` -> `function function true true` (2026-12-17 20:58:18). The call in `UI/Money.lua` stays guarded. |
@@ -385,15 +385,15 @@ evidence: 1.60.1, build 71427 (until 2026-12-17), build 71542 from the 2026-12-1
 | R14-event | `BAG_UPDATE` fires with bag `-1` on a key change and on growth | OPEN | No evidence. Close: the `BAG_UPDATE` listener line in quickstart §3, then add and remove a key. |
 | R14-setid | `SetID(-1)` works on an item-button holder | OPEN | Keys display, but use was not tried. Close: quickstart row 36. |
 
-**Summary** (updated 2026-12-18 after the 12:46 `/bagger debug` output, see that section): 20 VERIFIED
+**Summary** (updated 2026-12-18 after the full-inventory results, see "Full inventory results, 2026-12-18"; R7-timing moved from OPEN to PARTIAL): 20 VERIFIED
 (R1, R2, R2-cooldown, R3, R4, R5-existence, R6-template, R6-protection, R6-children, R6-slotframe, R7-events,
 R7-helpers, R8, R8-emptyart, R9-template, R9-setType, R13-api, R14-facts, R14-size, R14-togglekeyring),
-0 FAILED, 1 PARTIAL (R9-render), 11 OPEN (R3-classes, R4-behaviour, R5-takeover, R5-game-open,
-R6-click, R6-combat, R7-timing, R13-specialty, R14-window, R14-event, R14-setid); 32 rows
+0 FAILED, 2 PARTIAL (R9-render, R7-timing), 10 OPEN (R3-classes, R4-behaviour, R5-takeover, R5-game-open,
+R6-click, R6-combat, R13-specialty, R14-window, R14-event, R14-setid); 32 rows
 in all (counts after the 2026-12-18 12:46 `/bagger debug` output) (the first audit counted 14 VERIFIED, 0 FAILED, 14 OPEN; 2026-12-17: 16 VERIFIED, 1 PARTIAL, 11 OPEN, 28 rows). T041 stays unticked in `tasks.md` until the PARTIAL and OPEN rows are closed.
 
 **In-game rows that close the OPEN items**: 2, 3 (R5-takeover); 22, 23 (R5-game-open); 11, 15, 16, 36
-(R6-click, R14-setid); 11, 12, 13 (R6-combat); 4, 29 (R7-timing); 5, 6, 7 (R3-classes,
+(R6-click, R14-setid); 11, 12, 13 (R6-combat); 4, 29 (R7-timing: burst-loot and combat readings remain); 5, 6, 7 (R3-classes,
 R4-behaviour); 14, 19 (R9-render, rest); 24 (R13-specialty); 35 (R14-window); plus the §3
 line for the `BAG_UPDATE` listener (R14-event). The `GetContainerItemCooldown` and
 `MoneyFrame_SetType`/`BaggerMoneyFrame` lines were run on 2026-12-17.
@@ -545,7 +545,7 @@ API slot count 32 but `GetKeyRingSize()` = 8, bag family 0, `ToggleKeyRing` does
 | 31 | Hearthstone, separate groups on | PARTIAL | Flat layout only in the first screenshot. 2026-12-18 screenshot (separate groups on): the Hearthstone sits alone on the first row and the first category group starts on the next row. Bracket colour not confirmed as Miscellaneous; moving it is row 32 (untested). |
 | 32 | Move the Hearthstone, `/reload` | NOT TESTED | |
 | 33 | Keys after the carried items, Miscellaneous bracket | PARTIAL | Five keys sit after all carried items, in bag order, with brackets visible (b, f). The bracket colour was not confirmed to be the Miscellaneous colour. 2026-12-18 (separated layout): keys at the end of the Miscellaneous group; colour still unconfirmed. |
-| 34 | Empty keyring slots dimmed and last; footer excludes them; 0/N when general slots are full | PARTIAL | 3 empty keyring slots look dimmed and are last in the Empty area (c); footer 25/76 does not count the keyring (d). The case with every general-purpose slot full (0/N) was not tested. 2026-12-18: again dimmer and last, footer 26/76; 2026-12-18 slot-frame screenshot: dimming now distinguishable (last three slots visibly darker). |
+| 34 | Empty keyring slots dimmed and last; footer excludes them; 0/N when general slots are full | PASS | 3 empty keyring slots look dimmed and are last in the Empty area (c); footer 25/76 does not count the keyring (d). 2026-12-18: again dimmer and last, footer 26/76; slot-frame screenshot: dimming now distinguishable. 2026-12-18 full-inventory screenshot: footer `0/76`, last three slots darker and last (see "Full inventory results, 2026-12-18"); the 0/N case is now seen. Limit: the "dimmed" judgement is visual. |
 | 35 | Keyring key/button opens `BaggerFrame`, no default keyring window | NOT TESTED | |
 | 36 | Right-click a key, in and out of combat | NOT TESTED | |
 | 37 | `/bagger debug` prints keyring bag ID and size | PASS | 2026-12-18 12:29:27: `Bagger keyring bag: -1, slots: 8` (see "/bagger debug output, 2026-12-18") |
@@ -562,8 +562,7 @@ API slot count 32 but `GetKeyRingSize()` = 8, bag family 0, `ToggleKeyRing` does
   grows past its current size.
 - Whether `SetID(-1)` works on an item button holder: right-click on a key (row 36).
 
-**Still to run in game**: rows 30 (confirm), 31 (bracket colour), 32, 33 (bracket colour), 34 (full general slots),
-35, 36, and the re-runs of 5, 9, 24, 25 (row 37 passed 2026-12-18).
+**Still to run in game**: rows 30 (confirm), 31 (bracket colour), 32, 33 (bracket colour), 35, 36, and the re-runs of 5, 9, 24, 25 (row 37 passed 2026-12-18).
 
 ## T039 US3 gold display in-game results, 2026-12-17 (PARTIAL)
 
@@ -621,10 +620,13 @@ bag hooks. The keyring is bag -1 on this client (shown since the 2026-12-17 amen
 
 ## T042 performance pass, 2026-12-17 (PARTIAL)
 
-Status: the **static audit is done** (below). The **50 ms measurement (SC-002) is only partly
-measured**: the first `/bagger debug` output read `last full refresh: n/a`; on 2026-12-18 one value,
-14.69 ms (12:29) and a second one, 7.45 ms (12:46, after a `/reload`), were read, neither on a full inventory (see "Measurement" below). T042 stays
-unticked in `tasks.md` until the measurement exists.
+Status: the **static audit is done** (below). The **50 ms measurement (SC-002) is partly
+measured**: the first `/bagger debug` output read `last full refresh: n/a`; on 2026-12-18 values of
+14.69 ms (12:29), 7.45 ms (12:46, after a `/reload`) and 3.04 ms (12:52, inventory state not stated)
+were read, none on a confirmed full inventory, and then **3.69 ms (13:05:11) on a full inventory
+(0/76), one reading** (see "Full inventory results, 2026-12-18"). The "under 50 ms on a full
+inventory" criterion is therefore **met by one reading**; the burst-loot and in-combat readings are
+still open, so T042 stays unticked in `tasks.md` (issue #51 open).
 
 ### Static audit
 
@@ -665,7 +667,7 @@ unticked in `tasks.md` until the measurement exists.
 - At the end of combat both `Inventory.lua:307-313` and `UI.OnRegenEnabled` (`UI/Frame.lua:499-509`)
   may call `UI:Refresh`; at most one extra re-layout per combat, and only when both flags are set.
 
-### Measurement: two values, not on a full inventory (2026-12-18)
+### Measurement: first values, not on a full inventory (2026-12-18)
 
 `/bagger debug` 2026-12-18 12:29:27 (build 71542): `last full refresh: 14.69 ms`. Under 50 ms, but
 taken with 26 of 76 slots free (about 50 occupied; whether the window was open and how many
@@ -678,23 +680,19 @@ ms`. Also under 50 ms and also **not** a full-inventory measurement (the latest 
 read 26 free of 76; the user did not state the inventory state at this time). It was taken after a
 `/reload`, and the first refresh after a reload also creates the pooled buttons, so it is not a
 steady-state reading either. Both values (14.69 ms at 12:29, 7.45 ms at 12:46) are recorded; neither
-closes the criterion. Still to measure: a full-inventory reading, a burst-loot reading and an
-in-combat reading. The steps below are still to be run.
+closes the criterion. A third value, `3.04 ms` at 12:52:10, was sent in chat with the inventory
+state unstated; it is context only. The full-inventory reading came later the same day: see "Full
+inventory results, 2026-12-18" (3.69 ms, user-confirmed full inventory). Still to measure: a
+burst-loot reading and an in-combat reading.
 
-To close T042 the user must:
+To close T042 the user must (the full-inventory step was done 2026-12-18: 3.69 ms, one reading, not
+three):
 
-1. Fill every general-purpose slot on the character. The client has **76 slots** in total: the
-   backpack and four bags, the reagent bag (bag 5) and the 8-slot keyring (bag -1); the free-slot
-   footer counts general-purpose slots only.
-2. Open the window (`B`), then run `/bagger debug` and read `last full refresh: N ms`. Do this 3
-   times, moving an item between slots (or looting) before each read so a fresh refresh happens
-   (the first value after `/reload` includes button creation). Report the **worst** of the three;
-   it must be **under 50 ms** (SC-002, quickstart §4 row 4).
-3. Repeat while looting in a burst (several `BAG_UPDATE` events, e.g. a multi-item corpse or
-   `Loot all`) and read `/bagger debug` again.
-4. Repeat during combat: items picked up mid-combat must update icons/counts without errors, and
+1. Loot in a burst (several `BAG_UPDATE` events, e.g. a multi-item corpse or `Loot all`) and read
+   `/bagger debug` again (under 50 ms).
+2. Repeat during combat: items picked up mid-combat must update icons/counts without errors, and
    the next `/bagger debug` after combat ends shows the deferred re-layout's time.
-5. Report the numbers (or any hitch seen) and the build line from `/bagger debug`; they are then
+3. Report the numbers (or any hitch seen) and the build line from `/bagger debug`; they are then
    recorded here and `T042` can be ticked.
 
 ## T045 full quickstart validation, 2026-12-17 (PARTIAL)
@@ -725,17 +723,18 @@ open ("In progress") until the user has run the rows listed at the end.
 
 ### Quickstart §4 rows (rows 1-37; no later rows exist)
 
-Status values are copied from the earlier sections. PASS: 3 (rows 9, 26, 37; counts line below). PARTIAL: 12 (rows 1, 2, 4, 5, 14, 19, 25,
-27, 30, 31, 33, 34). NOT TESTED: 22 (the rest). Rows 9 and 25 got tooltip-screenshot notes on 2026-12-18 (see "Tooltip screenshots, 2026-12-18"). Rows 2, 14, 19 and 25
+Status values are copied from the earlier sections. PASS: 4 (rows 9, 26, 34, 37; counts line below). PARTIAL: 11 (rows 1, 2, 4, 5, 14, 19, 25,
+27, 30, 31, 33). NOT TESTED: 22 (the rest). Rows 9 and 25 got tooltip-screenshot notes on 2026-12-18 (see "Tooltip screenshots, 2026-12-18"). Rows 2, 14, 19 and 25
 were updated on 2026-12-17 from the first anywhere results; rows 26, 31, 33 and 34 on 2026-12-18 from
-the row 26/27 screenshot (see "Row 26 and 27 evidence, 2026-12-18"); the rest carry over unchanged.
+the row 26/27 screenshot (see "Row 26 and 27 evidence, 2026-12-18"); rows 4 and 34 again on 2026-12-18
+from the full-inventory screenshot and debug output (see "Full inventory results, 2026-12-18"); the rest carry over unchanged.
 
 | Row | Scenario | Status | Evidence |
 |---|---|---|---|
 | 1 | Login, `/reload`: no Lua errors, window closed | PARTIAL | T026: loads after the fixes, no further Lua errors reported |
 | 2 | Bag key, open-all key, bag slots: one Bagger window | PARTIAL | T026: opened via `/bagger` only; 2026-12-17 screenshot: no default bag frame next to the window; the key presses and slot clicks were not reported |
 | 3 | Escape / bag key closes the window | NOT TESTED | T026 |
-| 4 | Fill every slot, `/bagger debug`: fits, free 0/N, refresh < 50 ms | PARTIAL | T026: 42 items + 26 empty shown, footer 26/68, fits on screen; not full. 2026-12-18: `last full refresh: 14.69 ms` with 26 of 76 free (about 50 occupied): under 50 ms but not a full inventory, so not closed. 12:46: `7.45 ms` (after a `/reload`, inventory state not stated): also under 50 ms, also not a full inventory, still PARTIAL |
+| 4 | Fill every slot, `/bagger debug`: fits, free 0/N, refresh < 50 ms | PARTIAL | T026: 42 items + 26 empty shown, footer 26/68, fits on screen; not full. 2026-12-18: `last full refresh: 14.69 ms` with 26 of 76 free (about 50 occupied): under 50 ms but not a full inventory, so not closed. 12:46: `7.45 ms` (after a `/reload`, inventory state not stated): also under 50 ms, also not a full inventory. 2026-12-18 13:05:11, full inventory (user: "Yes, it was full"), footer `0/76`: `last full refresh: 3.69 ms` (one reading), window fits on screen (screenshot), free = 0/76: all three parts met. Stays PARTIAL only because the screenshot shows 84 slots, not 76: 76 general-purpose + 8 keyring slots (5 keys + 3 empty) = 84 fits, but which slots are keyring items was not checked, and no item was compared with the bag contents, so "every item shown once" is not proven (see "Full inventory results, 2026-12-18") |
 | 5 | 3+ items of each category, right group and bracket colour, 95% | PARTIAL | T036: grouping and bracket colours visible in screenshots; items not counted, class/subclass unchecked (T060 re-run: NOT TESTED) |
 | 6 | Grey weapon lands in Junk | NOT TESTED | T036: no grey items in the bags |
 | 7 | Quest-starter item of a non-quest class | NOT TESTED | T036, T041 audit (R4-behaviour OPEN) |
@@ -765,17 +764,17 @@ the row 26/27 screenshot (see "Row 26 and 27 evidence, 2026-12-18"); the rest ca
 | 31 | Hearthstone, separate groups on | PARTIAL | 2026-12-18 screenshot: with separate groups on, the Hearthstone sits alone on the first row and the first category group starts on the next row. Its bracket colour is not confirmed as Miscellaneous; moving it is row 32 (untested) |
 | 32 | Move the Hearthstone, `/reload`: still first | NOT TESTED | T060 |
 | 33 | Keys after carried items, Miscellaneous bracket | PARTIAL | T060: five keys after all carried items in bag order, brackets visible; Miscellaneous colour not confirmed. 2026-12-18 (separated layout): keys at the end of the Miscellaneous group, after its other items; bracket colour still not confirmed |
-| 34 | Empty keyring slots dimmed and last; footer excludes them; 0/N | PARTIAL | T060: 3 empty keyring slots dimmed and last, footer 25/76; 2026-12-18: again dimmer and last, footer 26/76 excludes the keyring; slot-frame screenshot 2026-12-18: dimming now distinguishable; the 0/N case with full general slots not tested |
+| 34 | Empty keyring slots dimmed and last; footer excludes them; 0/N | PASS | T060: 3 empty keyring slots dimmed and last, footer 25/76; 2026-12-18: again dimmer and last, footer 26/76; slot-frame screenshot: dimming distinguishable. 2026-12-18 full-inventory screenshot (`19.png`): footer `0/76`, no ordinary empty slot left, the last three slots (end of the last row) are visibly darker, last, and not counted; user confirmed the inventory was full. Limit: the "dimmed" judgement is visual |
 | 35 | Keyring key/button opens `BaggerFrame`, no default keyring window | NOT TESTED | T060 (R14-window OPEN) |
 | 36 | Right-click a key, in and out of combat | NOT TESTED | T060 (R14-setid OPEN) |
 | 37 | `/bagger debug` prints keyring bag ID and slot count | PASS | 2026-12-18 12:29:27: `Bagger keyring bag: -1, slots: 8` (bag ID -1, `GetKeyRingSize()` 8, not 32) |
 
-Counts (2026-12-18, after the `/bagger debug` output): PASS 3 (rows 9, 26, 37), PARTIAL 12 (rows 1, 2, 4, 5, 14, 19, 25, 27, 30, 31, 33, 34), NOT TESTED 22 (37 rows in all).
+Counts (2026-12-18, after the full-inventory results): PASS 4 (rows 9, 26, 34, 37), PARTIAL 11 (rows 1, 2, 4, 5, 14, 19, 25, 27, 30, 31, 33), NOT TESTED 22 (37 rows in all).
 
 ### Still to run in game to complete T045
 
 Run the rows in this order (grouped to limit travel); each expected result is the one in
-quickstart §4. Report anything that differs, with the exact message. Rows 1, 2, 4, 5, 27, 30, 31, 33 and 34
+quickstart §4. Report anything that differs, with the exact message. Rows 1, 2, 4, 5, 27, 30, 31 and 33
 are PARTIAL and need the full version.
 
 1. **Anywhere, no setup** (also run the §3 `BAG_UPDATE` listener line from the T041 audit; the `GetContainerItemCooldown` and `MoneyFrame_SetType`/`BaggerMoneyFrame` lines were run 2026-12-17):
@@ -790,10 +789,10 @@ are PARTIAL and need the full version.
 2. **At a vendor**: row 14: right-click sells, a purchase works, money updates to match the default UI (the display itself renders).
 3. **At a mailbox, bank, auction house and trade**: row 15: attach, trade and bank drag work like the default bags. Row 16 (any place): shift-click inserts a link; split dialog works. Rows 22 and 23: with the window closed, open each of vendor, mail, bank, AH and trade, then leave: Bagger opens with no default bag frame and closes on leaving; opened with the bag key first, it stays open after leaving. If row 22 fails, stop and report (bare `OpenAllBags()` question).
 4. **In combat**: rows 11, 12, 13, 28: right-click a potion/food (used, no "action blocked"); loot (icon, count, colour update; re-layout after combat); open the bags (window opens, items usable); click `G` (highlight changes at once, no "action blocked", layout changes after combat). Also a `/reload` in combat if possible (pool gap noted in T026).
-5. **With a specialty bag**: row 24: empty slots dimmed and last in the Empty area, footer excludes them and reads 0/N once the general slots are full, an item put into a dimmed slot looks normal.
-6. **With a keyring**: rows 33, 34, 35, 36 (row 37 passed 2026-12-18): keys after the carried items with the Miscellaneous bracket; empty keyring slots dimmed and last, footer 0/N with the general slots full; the keyring key/button opens `BaggerFrame` and no default keyring window (note which function/button opens it); right-click a key in and out of combat uses it; (`/bagger debug` printed keyring bag `-1`, 8 slots on 2026-12-18.)
+5. **With a specialty bag**: row 24: empty slots dimmed and last in the Empty area, footer excludes them and reads 0/N once the general slots are full, an item put into a dimmed slot looks normal (the keyring case of this was seen 2026-12-18, row 34; a real specialty bag is still needed).
+6. **With a keyring**: rows 33, 35, 36 (rows 34 and 37 passed 2026-12-18): keys after the carried items with the Miscellaneous bracket; the keyring key/button opens `BaggerFrame` and no default keyring window (note which function/button opens it); right-click a key in and out of combat uses it; (`/bagger debug` printed keyring bag `-1`, 8 slots on 2026-12-18.)
 7. **With the Hearthstone**: rows 30, 31, 32: first slot in the flat layout, then Quest follows without a break, not repeated in Miscellaneous, Miscellaneous bracket colour; with separate groups on it sits alone at the start of the first row (seen 2026-12-18; bracket colour still to confirm); moved to another bag or the last slot and `/reload`, it is still first and nothing else reorders.
-8. **Full inventory plus `/bagger debug`**: rows 4 and 29 (and T042): fill every general-purpose slot, open the window with the button off and on: every item shown once, free 0/N, the window fits at the default scale; `/bagger debug` last refresh under 50 ms (read it after several refreshes, report the worst of three; 14.69 ms and 7.45 ms were seen on 2026-12-18, neither on a full inventory).
+8. **Full inventory, button off and on, plus burst-loot and combat readings**: row 29 (and T042): with the full inventory (reached 2026-12-18: 0/76, 3.69 ms, one reading, button off) open the window with the button on: the window fits at the default scale, `/bagger debug` last refresh under 50 ms. Row 4 still needs each item compared with the bag contents (or the slot total reconciled by counting the keyring items). T042 still needs a burst-loot reading and an in-combat reading.
 9. **Other addons disabled**: row 21 (SC-005): disable every other addon, then repeat rows 1-4: Bagger works standalone, no Lua errors.
 
 ## Anywhere rows, first results, 2026-12-17
@@ -1105,3 +1104,65 @@ Interpretations, each limited to what the lines prove:
 **Counts after this section**: T045 PASS 3 (rows 9, 26, 37), PARTIAL 12, NOT TESTED 22 (37 rows);
 T041 audit 20 VERIFIED, 0 FAILED, 1 PARTIAL (R9-render), 11 OPEN (32 rows). No task ticked, no issue
 closed (#54, #48, #129, #51, #50, #45 stay open).
+
+## Full inventory results, 2026-12-18
+
+Client 1.60.1, build 71542, ruRU, addon at main 2fe2b4e or later. Three pieces of evidence: a
+screenshot (`19.png`, no words), the `/bagger debug` output pasted at 13:05:11 (client time), and the
+user's one-line confirmation in words.
+
+**Screenshot** (Bagger window, continuous grid, separate groups off). Described from what is visible:
+footer `0/76`; money `32 | 21 | 59`; 8 columns. Rows 1 to 10 are completely filled (10 x 8 = 80
+slots with an item, large stacks of the same consumable fill several rows; visible stack counts
+include 3, 15, 20, 19, 18, 2, 17, 7, 10, 11 and 5); the 11th (last) row holds 1 item (a key) followed
+by 3 darker slots. Total counted: **84 slots** (81 with an item + 3 dark). The thin grey-blue Bagger
+frame is on every slot, the corner brackets are visible, the window fits on screen with no overlap
+with the footer, and there is no ordinary empty slot: the Empty area is only the three dark slots
+at the end.
+
+**Slot total versus 76.** The brief expected 76 slots in the screenshot. 84 were counted. The
+difference is 8 = the keyring size reported by the same debug output (`keyring bag: -1, slots: 8`):
+the footer's 76 counts general-purpose slots only, so 76 + 8 = 84. That works out if 5 of the 81
+occupied slots are keys (the T060 check recorded five keys; five key-like icons are visible at the
+end, in the last two rows, before the three dark slots), 3 are empty keyring slots, and 76 are
+general-purpose slots. I could not identify each item from the image, so this is a reconciliation,
+not a proof. Because the visible total is not 76, row 4 is recorded PARTIAL (see below).
+
+**`/bagger debug`, 13:05:11:**
+
+```
+Bagger client 1.60.1 (build 71542, Dec 16 2026), interface 16001
+Bagger Compat: HasContainerAPI=true HasInstantInfo=false HasQuestInfo=true HasBagFamily=true
+Bagger keyring bag: -1, slots: 8
+Bagger hooks missing on this build: ToggleKeyRing
+Bagger empty slot art: bags-item-slot64
+Bagger slot frame: normal texture none, Bagger frame shown true (BaggerItemButton224)
+Bagger last full refresh: 3.69 ms
+```
+
+Identical to the 12:46:41 output except the refresh time. **User, in answer to "was this reading
+taken at the full inventory, 0/76?": "Yes, it was full".**
+
+**Recorded**
+
+- **Row 34 -> PASS.** All parts seen: the three empty keyring slots are darker and last, the footer
+  excludes them, and it reads `0/76` with every general-purpose slot full. Limit: "dimmed" is a
+  visual judgement (the three slots look darker).
+- **Row 4 -> stays PARTIAL.** Met: last refresh `3.69 ms` on the full inventory (< 50 ms, user
+  confirmed full; a single reading, taken after several refreshes; the user did not take three), free = 0/76 (footer), the window fits on screen (screenshot). Not met:
+  the slot total is 84, not 76 (explained by the keyring above, not verified item by item), and no
+  individual item was checked against the bag contents, so "every item shown once" is not proven.
+  Closing step: count the keyring items (5 keys + 3 empty) or compare the bag contents once.
+- **T042: the "under 50 ms on a full inventory" criterion is MET by one reading (3.69 ms).** The
+  12:29 (14.69 ms), 12:46 (7.45 ms, right after `/reload`) and 12:52 (3.04 ms, inventory state not
+  stated) readings are context only. Still open: burst-loot reading and in-combat reading. T042
+  stays unticked, issue #51 open.
+- **Row 29** unchanged (NOT TESTED): the button off/on comparison on a full inventory was not run
+  (the screenshot is in the continuous layout only). **Row 24** stays NOT TESTED: no specialty bag
+  in the evidence (the keyring is not a bag family).
+- **T041 audit**: R7-timing OPEN -> PARTIAL (the full-inventory part VERIFIED).
+
+**Counts after this section**: T045 PASS 4 (rows 9, 26, 34, 37), PARTIAL 11 (rows 1, 2, 4, 5, 14, 19,
+25, 27, 30, 31, 33), NOT TESTED 22 (37 rows); T041 audit 20 VERIFIED, 0 FAILED, 2 PARTIAL (R9-render,
+R7-timing), 10 OPEN (32 rows). No task ticked, no issue closed (#54, #48, #129, #51, #50, #45 stay
+open).
