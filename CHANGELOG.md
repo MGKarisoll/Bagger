@@ -50,7 +50,8 @@ Not yet verified in game (rows marked open in `specs/001-combined-bag-categories
   (`0c`) and six-figure gold are not yet confirmed.
 - The refresh time was measured under 50 ms (2026-12-18, one reading each: 3.69 ms on a full
   inventory, 6.17 ms after a loot burst; no refresh ran in combat and no error appeared). Not yet
-  seen: the reading after the fight ends, and what happens when opening bags, using an item or
-  looting in combat.
+  seen: the reading after the fight ends, and what happens when looting in combat. Opening the bags
+  and right-clicking a potion/food in combat worked with no error (user statements, 2026-12-18; item,
+  tries and fight not described, no screenshot).
 - The bag key, open-all key and bag-slot clicks, and that every item of a full inventory is shown
   exactly once (checked by slot count only; the empty keyring slots stay dimmed and uncounted at 0/76).
