@@ -35,7 +35,12 @@ ns.Layout.ColumnsFor(totalSlots, separateGroups, blockSlots) -> integer
 ns.Legend.Rows(categories, hasKeyring) -> rows
 -- Category rows as before ({ key, labelKey, color }), then, when hasKeyring is true,
 -- { key = "KEYRING", labelKey = "KEYRING_SECTION" } with NO color field (text-only row).
--- The panel shows/hides that row on every Toggle from ns.Compat.KeyringBag() ~= nil.
+-- Drawn order in the panel: category rows, the dimmed specialty-slot row (added by the frame
+-- code, as in 001), then the Keyring row LAST. The frame code skips a row without color in
+-- the swatch loop and draws it after the specialty row.
+-- The panel shows/hides the Keyring row on every Toggle from ns.Compat.KeyringBag() ~= nil
+-- (equivalent to "the keyring has slots": KeyringBag() is nil when the slot count is 0,
+-- 001 FR-021) and sets its height for the visible rows.
 ```
 
 ## Locale

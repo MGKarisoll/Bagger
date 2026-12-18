@@ -62,7 +62,7 @@ No setup phase: the project, tooling and test harness exist from feature 001.
 
 - [ ] T007 [P] [US2] Add the locale key `KEYRING_SECTION` to `Locale/enUS.lua` ("Keyring") and `Locale/ruRU.lua` ("Связка ключей"), following the existing key style
 - [ ] T008 [P] [US2] In `tests/unit/legend_spec.lua` add `Legend.Rows(categories, hasKeyring)` cases (must fail first): with `hasKeyring` true the last row is `{ key = "KEYRING", labelKey = "KEYRING_SECTION" }` with no `color`; with false or nil the rows equal the 001 result
-- [ ] T009 [US2] In `UI/Legend.lua` extend `Legend.Rows` with the `hasKeyring` argument and make the frame code draw the keyring row as text only (no swatch), shown or hidden on every `Toggle` from `ns.Compat.KeyringBag() ~= nil`, resizing the panel. Makes T008 pass. Depends on T007, T008
+- [ ] T009 [US2] In `UI/Legend.lua` extend `Legend.Rows` with the `hasKeyring` argument and make the frame code draw the keyring row as text only (no swatch) as the LAST row of the panel, below the dimmed specialty-slot row (contracts/layout-and-legend.md § `ns.Legend`), shown or hidden on every `Toggle` from `ns.Compat.KeyringBag() ~= nil`, resizing the panel. Makes T008 pass. Depends on T007, T008
 - [ ] T010 [P] [US2] In `tests/unit/inventory_spec.lua` add a case that `FreeAndTotal` does not change when keyring slots (empty or occupied) are present, and that a key's `category` is still its own classification (Miscellaneous), not altered by the block (FR-007, FR-008)
 
 **Checkpoint**: US1 and US2 both work; quickstart K6-K8 ready.
@@ -83,10 +83,10 @@ No setup phase: the project, tooling and test harness exist from feature 001.
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T012 [P] Update the superseded 001 text: in `specs/001-combined-bag-categories/spec.md` add a note under FR-019 pointing to `specs/002-keyring-separate-section/spec.md`, and in `specs/001-combined-bag-categories/quickstart.md` rows 33-34 replace the "inside the Miscellaneous group / Empty area" expectation with a pointer to quickstart K1-K5 of feature 002
+- [ ] T012 [P] Update the superseded 001 text with pointers to feature 002 (notes only, no rewrite of 001 behaviour): in `specs/001-combined-bag-categories/spec.md` add a note under FR-014 and FR-019 pointing to `specs/002-keyring-separate-section/spec.md`; in `specs/001-combined-bag-categories/quickstart.md` rows 33-34 replace the "inside the Miscellaneous group / Empty area" expectation with a pointer to quickstart K1-K5 of feature 002, and in row 9 add the "Keyring" legend row; in `specs/001-combined-bag-categories/data-model.md` (§ BagSlot, § CategorySection section order, § Layout `ColumnsFor` worst case) and `specs/001-combined-bag-categories/contracts/modules.md` (`ns.Layout.Group`, `ColumnsFor`, `ns.Legend.Rows`) add a one-line "amended by 002" note linking `specs/002-keyring-separate-section/data-model.md` and `contracts/layout-and-legend.md`
 - [ ] T013 [P] Add an `## [Unreleased]` entry to `CHANGELOG.md` for the separate keyring block and the legend entry (no version bump in this feature)
 - [ ] T014 Run `luacheck .` (0 warnings, 0 errors) and `busted` (all green); report if either tool is missing. Depends on T001-T013
-- [ ] T015 In-game verification (needs the user): run `specs/002-keyring-separate-section/quickstart.md` §3 K1-K12 on the WoW Forever client (ruRU), record the results and any failure in `specs/002-keyring-separate-section/research.md` under "Checklist results" and add the outcome to the `CHANGELOG.md` entry. Depends on T014
+- [ ] T015 In-game verification (needs the user): run `specs/002-keyring-separate-section/quickstart.md` §3 K1-K13 on the WoW Forever client (ruRU), record the results and any failure in `specs/002-keyring-separate-section/research.md` under "Checklist results" and add the outcome to the `CHANGELOG.md` entry. If K4 fails (a single key added or removed with nothing else moving does not update the block until another bag changes), the cause is the open 001 item R14-event (`BAG_UPDATE` for the keyring bag): stop, record it in research.md, and raise it with the user as a new task; do not tick T015. Depends on T014
 
 ---
 

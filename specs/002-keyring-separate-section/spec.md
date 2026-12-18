@@ -108,7 +108,8 @@ from feature 001, with no empty block, gap or error.
 - Keyring block is narrower than a full row: it starts at the left edge and is not padded to a
   full row.
 - Combat: a layout change that the game forbids during combat is deferred until combat ends, as in
-  001 FR-014a; every key stays visible and usable meanwhile.
+  001 FR-014a; every key already shown stays visible and usable meanwhile (slots added by keyring
+  growth in combat appear when combat ends, FR-010).
 - Window already open when the keyring changes: the block refreshes without closing the window.
 
 ## Requirements *(mandatory)*
@@ -138,7 +139,10 @@ from feature 001, with no empty block, gap or error.
   feature 001, with no extra row, gap, legend entry or error.
 - **FR-010**: Contents changes (a key added or removed, keyring growth) MUST move slots within the
   keyring block automatically; if the game forbids rearranging during combat, the re-layout MUST
-  happen when combat ends and no key may become unusable or hidden in the meantime.
+  happen when combat ends and no key may become unusable or hidden in the meantime. The one
+  exception is inherited from 001 FR-014a: on a client that forbids showing new item buttons in
+  combat, a slot added by the keyring growing during combat (and a key placed in it) appears when
+  combat ends.
 - **FR-011**: The "separate groups" setting, window position and every other saved setting MUST keep
   their meaning; this feature adds no new saved setting and no new button.
 - **FR-012**: The pinned-item rule (001 FR-018) and the keyring's availability check (001 FR-021)
