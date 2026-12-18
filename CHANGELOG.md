@@ -11,7 +11,7 @@ Nothing yet.
 
 `## Version: 0.1.0` is set in `Bagger.toc` (`## Interface: 16001`, WoW Forever 1.60.1 build 71427).
 The release is **not tagged and has no date** yet: the in-game verification tasks (T026, T036,
-T039, T060, T045) are incomplete. See "Known issues" below.
+T039, T045) are incomplete (T060 completed 2026-12-18). See "Known issues" below.
 
 ### Added
 
@@ -41,17 +41,20 @@ T039, T060, T045) are incomplete. See "Known issues" below.
 
 ### Known issues
 
-Not yet verified in game (rows marked open in `specs/001-combined-bag-categories/research.md`):
+Not yet verified in game (rows marked open in `specs/001-combined-bag-categories/research.md`).
+Most of the checklist passed on the user's statements of 2026-12-18 (see "Checklist batch results,
+2026-12-18" there: opening and closing at the game's windows, bag keys, categories, window settings,
+specialty bag, keyring and Hearthstone, standalone run; no screenshots, limits recorded). Still open:
 
-- Opening and closing the window when the game opens bags at a vendor, mailbox, bank, auction house
-  or trade window.
-- Right-click use of keys in the keyring section, in and out of combat.
-- The money display renders in game (2026-12-17), but its update after a vendor transaction, zero money
-  (`0c`) and six-figure gold are not yet confirmed.
-- The refresh time was measured under 50 ms (2026-12-18, one reading each: 3.69 ms on a full
-  inventory, 6.17 ms after a loot burst; no refresh ran in combat and no error appeared). Not yet
-  seen: the reading after the fight ends, and, for an item looted in combat (it appeared in the window within about 1-2 seconds, user 2026-12-18), its stack count and bracket colour and that it sits in its category's place once combat ends. Opening the bags
-  and right-clicking a potion/food in combat worked with no error (user statements, 2026-12-18; item,
-  tries and fight not described, no screenshot).
-- The bag key, open-all key and bag-slot clicks, and that every item of a full inventory is shown
-  exactly once (checked by slot count only; the empty keyring slots stay dimmed and uncounted at 0/76).
+- Row 4: every item of a full inventory shown exactly once, compared item by item (checked by slot
+  count only: 84 slots on screen against 76 general-purpose plus 8 keyring slots; the empty keyring
+  slots stay dimmed and uncounted at 0/76).
+- Row 12: for an item looted in combat (it appeared within about 1-2 seconds, user 2026-12-18), its
+  stack count and bracket colour, and that it sits in its category's place once combat ends.
+- Row 19: the money display with zero money (`0c`) and with six-figure gold (it updates after
+  selling and buying, user 2026-12-18, "gold is changing").
+- Row 23: a window opened with the bag key stays open after leaving a vendor (not explicitly covered).
+- Rows 28 and 29: the `G` button clicked in combat, and a full inventory with the button off and on
+  (3.69 ms was read on a full inventory with the button off, 6.17 ms after a loot burst).
+- Which function opens the default keyring window and whether `BAG_UPDATE` fires with bag `-1` on key
+  changes (R14); the user reported the keyring checks "ok" without naming the function.
