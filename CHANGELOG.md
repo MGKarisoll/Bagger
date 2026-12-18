@@ -46,7 +46,7 @@ Most of the checklist passed on the user's statements of 2026-12-18 (see "Checkl
 2026-12-18" there: opening and closing at the game's windows, bag keys, categories, window settings,
 specialty bag, keyring and Hearthstone, standalone run; no screenshots, limits recorded). Still open:
 
-- Rows 28 and 29: the `G` button clicked in combat, and a full inventory with the button off and on
+- Row 29: a full inventory with the button off and on
   (3.69 ms was read on a full inventory with the button off, 6.17 ms after a loot burst).
 - Which function opens the default keyring window (R14); the user reported the keyring checks "ok"
   without naming the function. `BAG_UPDATE` does fire with bag `-1` on this client (seen in a burst
