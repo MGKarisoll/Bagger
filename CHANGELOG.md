@@ -10,8 +10,8 @@ Nothing yet.
 ## [0.1.0] - unreleased (pending in-game verification)
 
 `## Version: 0.1.0` is set in `Bagger.toc` (`## Interface: 16001`, WoW Forever 1.60.1 build 71427).
-The release is **not tagged and has no date** yet: the in-game verification tasks (T026, T036,
-T039, T045) are incomplete (T060 completed 2026-12-18). See "Known issues" below.
+The release is **not tagged and has no date** yet: the in-game verification tasks (T036,
+T039, T045) are incomplete (T026 and T060 completed 2026-12-18). See "Known issues" below.
 
 ### Added
 
