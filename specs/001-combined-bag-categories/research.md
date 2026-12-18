@@ -754,9 +754,9 @@ last full refresh under 50 ms on a full inventory (3.69 ms), recorded here. All 
 (6.17 ms) and in-combat readings are extra. The after-combat reading is not part of T042's text.
 Optional extra under rows 11-13: the after-combat `/bagger debug` reading is no longer needed for row 12 (PASS, 2026-12-18).
 
-## T045 full quickstart validation, 2026-12-17 (PARTIAL)
+## T045 full quickstart validation, 2026-12-17 (COMPLETE 2026-12-18)
 
-T045 is **not complete**: it was started on the user's request. The offline checks were run for
+T045 is **COMPLETE** (2026-12-18, see "Row 29 passed and T045 completed, 2026-12-18"; the text below is the history). It was started on the user's request, and was not complete at that time: The offline checks were run for
 real (main at ed770cf, after PR #148); every in-game row below carries over the status recorded in
 the earlier sections (T026, T036, T060, T039, T042, T041 audit) and **none was upgraded**. There is
 no new in-game evidence in this section. The task stays unticked in `tasks.md` and issue #54 stays
@@ -786,7 +786,7 @@ Evidence: the user's own words in chat, answering four questions about clicking 
 
 ### Quickstart §4 rows (rows 1-37; no later rows exist)
 
-Status values are copied from the earlier sections, then updated on 2026-12-18 from the batch statements ("Checklist batch results, 2026-12-18"). PASS: 36 (counts line below). PARTIAL: 0. NOT TESTED: 1 (row 29). The older notes below this sentence describe the state before the batch. Rows 9 and 25 got tooltip-screenshot notes on 2026-12-18 (see "Tooltip screenshots, 2026-12-18"). Rows 2, 14, 19 and 25
+Status values are copied from the earlier sections, then updated on 2026-12-18 from the batch statements ("Checklist batch results, 2026-12-18"). PASS: 37 (counts line below). PARTIAL: 0. NOT TESTED: 0. The older notes below this sentence describe the state before the batch. Rows 9 and 25 got tooltip-screenshot notes on 2026-12-18 (see "Tooltip screenshots, 2026-12-18"). Rows 2, 14, 19 and 25
 were updated on 2026-12-17 from the first anywhere results; rows 26, 31, 33 and 34 on 2026-12-18 from
 the row 26/27 screenshot (see "Row 26 and 27 evidence, 2026-12-18"); rows 4 and 34 again on 2026-12-18
 from the full-inventory screenshot and debug output (see "Full inventory results, 2026-12-18"); the rest carry over unchanged.
@@ -821,7 +821,7 @@ from the full-inventory screenshot and debug output (see "Full inventory results
 | 26 | `G` button: groups on rows, highlight, tooltip | PASS | 2026-12-18 screenshot: separated layout (each group and the empty slots on their own rows with a small gap); the `Г` button appears active (red). User's words 2026-12-18: ON tooltip "Раздельные группы: вкл"; toggle-off: continuous grid returns, tooltip "Раздельные группы: выкл"; with the mouse away the button is lit "Only on hover" (the normal mouse-over highlight, no locked highlight left). Limit: the highlight staying while ON is judged from the screenshot appearance, not from a user statement |
 | 27 | Separate groups kept after `/reload`, per character | PASS | 2026-12-18 batch, user statement "ok" (e) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: 2026-12-18 user statement 'Stayed on' (groups on, after `/reload`): the choice persisted on the tested character (`BaggerDB.chars[key].separateGroups`, FR-017). Other character (starts off, keeps its own choice) NOT TESTED |
 | 28 | `G` button in combat | PASS | 2026-12-18 user statement "All ok" (see "Row 28 passed, 2026-12-18"; limits there: no screenshot; the fight, the number of clicks and the items used were not described) |
-| 29 | Full inventory, button off and on: fits, refresh < 50 ms | NOT TESTED | T042: 3.69 ms on a full inventory (button off, one reading) and 6.17 ms after a loot burst (2026-12-18); the button off/on full-inventory case was not run |
+| 29 | Full inventory, button off and on: fits, refresh < 50 ms | PASS | 2026-12-18 user statement "Both fit, under 50ms" (see "Row 29 passed and T045 completed, 2026-12-18"; limits there: exact values not given, no screenshot). Earlier: T042: 3.69 ms on a full inventory (button off, one reading) and 6.17 ms after a loot burst |
 | 30 | Hearthstone first slot, flat layout | PASS | 2026-12-18 batch, user statement "ok" (g) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T060: an icon that looks like the Hearthstone is first; not confirmed, absence from Miscellaneous and bracket colour unchecked |
 | 31 | Hearthstone, separate groups on | PASS | 2026-12-18 batch, user statement "ok" (g) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: 2026-12-18 screenshot: with separate groups on, the Hearthstone sits alone on the first row and the first category group starts on the next row. Its bracket colour is not confirmed as Miscellaneous; moving it is row 32 (untested) |
 | 32 | Move the Hearthstone, `/reload`: still first | PASS | 2026-12-18 batch, user statement "ok" (g) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T060 |
@@ -831,11 +831,11 @@ from the full-inventory screenshot and debug output (see "Full inventory results
 | 36 | Right-click a key, in and out of combat | PASS | 2026-12-18 batch, user statement "ok" (g) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T060 (R14-setid OPEN) |
 | 37 | `/bagger debug` prints keyring bag ID and slot count | PASS | 2026-12-18 12:29:27: `Bagger keyring bag: -1, slots: 8` (bag ID -1, `GetKeyRingSize()` 8, not 32) |
 
-Counts (2026-12-18, after row 28 passed): PASS 36 (rows 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 30, 31, 32, 33, 34, 35, 36, 37), PARTIAL 0, NOT TESTED 1 (row 29) (37 rows in all). Before row 28: PASS 35, NOT TESTED 2 (rows 28, 29). After row 19 passed: PASS 35 (rows 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31, 32, 33, 34, 35, 36, 37), PARTIAL 0, NOT TESTED 2 (rows 28, 29) (37 rows in all). Before row 19: PASS 34, PARTIAL 1. After row 12 passed: PASS 34 (rows 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31, 32, 33, 34, 35, 36, 37), PARTIAL 1 (row 19), NOT TESTED 2 (rows 28, 29) (37 rows in all). Before row 12: PASS 33, PARTIAL 2. Before row 23: PASS 32, NOT TESTED 3. Before row 4: PASS 31, PARTIAL 3. Before the batch: PASS 6, PARTIAL 12, NOT TESTED 19.
+Counts (2026-12-18, after row 29 passed): PASS 37 (rows 1-37, all), PARTIAL 0, NOT TESTED 0 (37 rows in all). Before row 29: PASS 36 (rows 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 30, 31, 32, 33, 34, 35, 36, 37), PARTIAL 0, NOT TESTED 1 (row 29) (37 rows in all). Before row 28: PASS 35, NOT TESTED 2 (rows 28, 29). After row 19 passed: PASS 35 (rows 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31, 32, 33, 34, 35, 36, 37), PARTIAL 0, NOT TESTED 2 (rows 28, 29) (37 rows in all). Before row 19: PASS 34, PARTIAL 1. After row 12 passed: PASS 34 (rows 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31, 32, 33, 34, 35, 36, 37), PARTIAL 1 (row 19), NOT TESTED 2 (rows 28, 29) (37 rows in all). Before row 12: PASS 33, PARTIAL 2. Before row 23: PASS 32, NOT TESTED 3. Before row 4: PASS 31, PARTIAL 3. Before the batch: PASS 6, PARTIAL 12, NOT TESTED 19.
 
 ### Still to run in game to complete T045
 
-The ordered list that stood here was cleared on 2026-12-18 by the batch statements (see "Checklist batch results, 2026-12-18"). What remains, in order (rows 4, 12, 19, 23 and 28 removed 2026-12-18, all PASS):
+The ordered list that stood here was cleared on 2026-12-18 by the batch statements (see "Checklist batch results, 2026-12-18"). Nothing remains for T045: rows 4, 12, 19, 23, 28 and 29 were removed 2026-12-18, all PASS. The R14 items are T041's follow-ups, not rows of §4.
 
 1. **Row 29**: full inventory with the button off, then on: fits at the default scale, `/bagger debug` last refresh under 50 ms (only the button-off case, 3.69 ms, was read).
 2. **R14 items** (audit, not quickstart rows): which function opens the default keyring window (R14-window) and whether `BAG_UPDATE` fires with bag `-1` on a stand-alone key change and on growth (R14-event, PARTIAL since 2026-12-18: fires in a multi-bag burst; remaining step: add or remove a single key with nothing else moving and report whether `BAG_UPDATE -1` prints).
@@ -1435,3 +1435,33 @@ saying which step produced it.
 - **Still blocked:** T039 by row 19; T041 by R14-window, R9-render (row 19) and the R14-event isolated
   case; T045 by rows 19, 28, 29 and the R14 items. No other row changed; no task ticked. Issues #54,
   #48, #50 stay open.
+
+## Row 29 passed and T045 completed, 2026-12-18
+
+Docs only; no code changed. Client 1.60.1, ruRU, addon on current `main` (3ecfe22, after PR #174).
+
+**Evidence (row 29):** the user's own words in chat, asked "with the inventory full: with the button off did the window fit on screen at the default scale and what did `/bagger debug` report; with the button on, did it fit and what did `/bagger debug` report?": "Both fit, under 50ms". Row 29 is PASS: with a full inventory the window fit on screen in both states (button off and on) and `/bagger debug` reported a last full refresh under 50 ms in both (SC-001, SC-002). Limits: the exact refresh values were not given; no screenshot. Context: the earlier full-inventory reading was 3.69 ms with the button off (see "Full inventory results, 2026-12-18").
+
+**T045 table (37 rows): PASS 37, PARTIAL 0, NOT TESTED 0.**
+
+### Re-run of the offline checks, 2026-12-18 (after the keyring, slot-frame and money tasks)
+
+The PR #149 run predates later code changes, so the checks were repeated on `main` at 3ecfe22.
+
+| Check | Result | Verdict |
+|---|---|---|
+| `luacheck .` | 0 warnings / 0 errors in 28 files | PASS |
+| `busted` | 241 successes / 0 failures / 0 errors / 0 pending | PASS |
+| FR-006 grep exactly as in tasks.md (`grep -rnE "UseContainerItem\|PickupContainerItem\|SplitContainerItem\|DeleteCursorItem\|EquipItemByName\|UseItemByName\|SendMail\|PickupMerchantItem" --include=*.lua --exclude-dir=specs --exclude-dir=tests --exclude-dir=.claude --exclude-dir=.specify .`) | Empty output, exit code 1 (no matches) | PASS |
+| Globals (Principle V) | `.luacheckrc` allows only `BaggerFrame`, `BaggerDB`, `SLASH_BAGGER1`, `SlashCmdList`, `UISpecialFrames` (luacheck clean); named frames are `BaggerItemButtonN` and `BaggerMoneyFrame` only; `_G` is only read (`Compat.lua:32`, `UI/ItemButtons.lua`, `UI/Frame.lua`, `UI/Legend.lua`), never assigned | PASS |
+| `OnUpdate` | Only `Inventory.lua:215-216`, the self-removing fallback | PASS |
+| Combat guards | `InCombatLockdown` guards in `Inventory.lua:158`, `UI/Frame.lua:173`, `UI/ItemButtons.lua:65, 83, 108, 143` (same structure as the PR #149 review; the combat rows 11, 12, 13, 28, 36 are PASS in game) | PASS |
+| Bag IDs outside `Compat.lua` | No literal bag ID or `-2`/keyring constant outside `Compat.lua` (grep) | PASS |
+| Locale key parity | enUS 15 matches in the grep = 14 keys + the `__index` metatable line; ruRU 13: the only difference is `TITLE`, left to fall back on purpose | PASS |
+
+**Violations found: none. No code changed.**
+
+### Task status
+
+- **T045: COMPLETE.** Criteria: §1 met by the re-run (luacheck 0 warnings, busted green), all 37 rows of §4 PASS (row 21 with other addons disabled, SC-005, PASS on the batch statement), FR-006 grep has no matches. Ticked in `tasks.md`; issue #54 closes with its PR.
+- **T041: not complete.** The two R14 audit items (R14-window: the function or control that opens the default keyring window; R14-event: isolated key add/remove and keyring growth) are research follow-ups owned by T041 (#50), **not rows of quickstart §4**. Issue #50 stays open.

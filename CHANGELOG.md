@@ -10,8 +10,7 @@ Nothing yet.
 ## [0.1.0] - unreleased (pending in-game verification)
 
 `## Version: 0.1.0` is set in `Bagger.toc` (`## Interface: 16001`, WoW Forever 1.60.1 build 71427).
-The release is **not tagged and has no date** yet: the in-game verification tasks (T036,
-T045) are incomplete (T026, T039 and T060 completed 2026-12-18). See "Known issues" below.
+The release is **not tagged and has no date** yet: the user decides when to tag. T026, T036, T039, T042, T045 and T060 are verified in game (2026-12-18); only the T041 research follow-ups remain. See "Known issues" below.
 
 ### Added
 
@@ -41,13 +40,11 @@ T045) are incomplete (T026, T039 and T060 completed 2026-12-18). See "Known issu
 
 ### Known issues
 
-Not yet verified in game (rows marked open in `specs/001-combined-bag-categories/research.md`).
+Not yet verified in game (research items marked open in `specs/001-combined-bag-categories/research.md`).
 Most of the checklist passed on the user's statements of 2026-12-18 (see "Checklist batch results,
 2026-12-18" there: opening and closing at the game's windows, bag keys, categories, window settings,
 specialty bag, keyring and Hearthstone, standalone run; no screenshots, limits recorded). Still open:
 
-- Row 29: a full inventory with the button off and on
-  (3.69 ms was read on a full inventory with the button off, 6.17 ms after a loot burst).
 - Which function opens the default keyring window (R14); the user reported the keyring checks "ok"
   without naming the function. `BAG_UPDATE` does fire with bag `-1` on this client (seen in a burst
   with bags 0 and 3); a stand-alone key add/remove and keyring growth were not isolated.
