@@ -74,3 +74,12 @@ code in this repository, "in game" means it goes on the checklist.
 
 - The visual result (row, gap, dimming, legend row text in ruRU) cannot be run here; it goes on the
   quickstart checklist. No new API needs verification.
+
+## Checklist results
+
+In-game checks `quickstart.md` §3 K1-K12 (the keyring block, its gap, the legend row, combat
+behaviour, scaling and `/reload` without Lua errors):
+
+- Result: **K1-K12 all passed**, no failures.
+- Client: WoW Forever (ruRU), run on 2026-12-19.
+- Verified by the user.
