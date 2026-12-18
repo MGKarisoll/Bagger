@@ -11,7 +11,7 @@ Nothing yet.
 
 First release. `## Version: 0.1.0` in `Bagger.toc` (`## Interface: 16001`, WoW Forever 1.60.1).
 Verified in game on the ruRU client on 2026-12-18: the whole in-game checklist (quickstart.md §4,
-rows 1-37; tasks T026, T036, T039, T042, T045 and T060). Most rows passed on the user's written
+rows 1-37; tasks T026, T036, T039, T041, T042, T045 and T060). Most rows passed on the user's written
 statements, without screenshots; the limits are recorded in
 `specs/001-combined-bag-categories/research.md`. See "Known issues / follow-ups" below.
 
@@ -43,13 +43,14 @@ statements, without screenshots; the limits are recorded in
 
 ### Known issues / follow-ups
 
-Still open (T041 research audit, `specs/001-combined-bag-categories/research.md`):
+T041 (research audit, `specs/001-combined-bag-categories/research.md`) is complete: 31 of 32 audit
+rows VERIFIED, 0 FAILED, 1 PARTIAL, 0 OPEN. R14-window is verified: the `B` open-all-bags key opens
+the default keyring window together with the bags and Bagger hides it (`ToggleKeyRing` does not
+exist on this client). One item was accepted as partial:
 
-- R14-window: which function or control opens the default keyring window is not named (the user
-  reported the keyring checks "ok" without naming it; `ToggleKeyRing` does not exist on this
-  client). Bagger hides the default keyring window whenever it is shown, so none stays open next to it.
-- R14-event: `BAG_UPDATE` does fire with bag `-1` on this client (seen in a burst with bags 0 and
-  3), but a stand-alone key add/remove and keyring growth were not isolated.
+- R14-event (accepted as partial): `BAG_UPDATE` fires with bag `-1` in a multi-bag burst (seen with
+  bags 0 and 3, then one `BAG_UPDATE_DELAYED`); a stand-alone key add/remove and keyring growth were
+  not isolated.
 
 Recorded limits:
 
