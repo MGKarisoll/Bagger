@@ -380,7 +380,7 @@ evidence: 1.60.1, build 71427 (until 2026-12-17), build 71542 from the 2026-12-1
 | R8-emptyart | Empty-slot art candidate list: which one the client accepts | VERIFIED | `/bagger debug` 2026-12-18: `empty slot art: bags-item-slot64`, the first candidate of the list (atlas `bags-item-slot64` works on this client). Whether it looks right on screen is a separate visual check (see "Slot art inconsistency"). |
 | R14-size | Keyring size reported by Bagger (bag `-1`, 8 slots, not 32) | VERIFIED | `/bagger debug` 2026-12-18: `keyring bag: -1, slots: 8` (T059/T060 row 37 output). Also R14-facts. |
 | R14-togglekeyring | `ToggleKeyRing` is absent and Bagger reports it | VERIFIED | `/bagger debug` 2026-12-18: `hooks missing on this build: ToggleKeyRing`. Expected: the function does not exist on this client (R14). |
-| R6-slotframe | Bagger-owned slot frame shown on every button | OPEN | 2026-12-18 line `slot frame: normal texture none, Bagger frame shown false` was read from the unbound pool button `BaggerItemButton1` (code reading), so it proves nothing about bound buttons. Close: re-run `/bagger debug` with the window open after the fix, and a screenshot. |
+| R6-slotframe | Bagger-owned slot frame shown on every button | PARTIAL | 2026-12-18 line `slot frame: normal texture none, Bagger frame shown false` was read from the unbound pool button `BaggerItemButton1` (code reading), so it proves nothing about bound buttons. Screenshot 2026-12-18 ("Slot frame screenshot"): every slot visibly has the same thin frame, no template blue frame. Still OPEN: the corrected `/bagger debug` line (`Bagger frame shown true (BaggerItemButtonN)`) with the window open. |
 | R14-window | How the game opens the default keyring window; Bagger hides it | OPEN | `ToggleKeyRing` does not exist; the opening function is unknown. Close: quickstart row 35, plus the `ContainerFrame2` line in §3 run with the window open. |
 | R14-event | `BAG_UPDATE` fires with bag `-1` on a key change and on growth | OPEN | No evidence. Close: the `BAG_UPDATE` listener line in quickstart §3, then add and remove a key. |
 | R14-setid | `SetID(-1)` works on an item-button holder | OPEN | Keys display, but use was not tried. Close: quickstart row 36. |
@@ -388,9 +388,9 @@ evidence: 1.60.1, build 71427 (until 2026-12-17), build 71542 from the 2026-12-1
 **Summary** (updated 2026-12-18 after the `/bagger debug` output, see that section): 19 VERIFIED
 (R1, R2, R2-cooldown, R3, R4, R5-existence, R6-template, R6-protection, R6-children, R7-events,
 R7-helpers, R8, R8-emptyart, R9-template, R9-setType, R13-api, R14-facts, R14-size, R14-togglekeyring),
-0 FAILED, 1 PARTIAL (R9-render), 12 OPEN (R3-classes, R4-behaviour, R5-takeover, R5-game-open,
-R6-click, R6-combat, R6-slotframe, R7-timing, R13-specialty, R14-window, R14-event, R14-setid); 32 rows
-in all (the first audit counted 14 VERIFIED, 0 FAILED, 14 OPEN; 2026-12-17: 16 VERIFIED, 1 PARTIAL, 11 OPEN, 28 rows). T041 stays unticked in `tasks.md` until the PARTIAL and OPEN rows are closed.
+0 FAILED, 2 PARTIAL (R9-render, R6-slotframe), 11 OPEN (R3-classes, R4-behaviour, R5-takeover, R5-game-open,
+R6-click, R6-combat, R7-timing, R13-specialty, R14-window, R14-event, R14-setid); 32 rows
+in all (counts after the 2026-12-18 slot-frame screenshot) (the first audit counted 14 VERIFIED, 0 FAILED, 14 OPEN; 2026-12-17: 16 VERIFIED, 1 PARTIAL, 11 OPEN, 28 rows). T041 stays unticked in `tasks.md` until the PARTIAL and OPEN rows are closed.
 
 **In-game rows that close the OPEN items**: 2, 3 (R5-takeover); 22, 23 (R5-game-open); 11, 15, 16, 36
 (R6-click, R14-setid); 11, 12, 13 (R6-combat); 4, 29 (R7-timing); 5, 6, 7 (R3-classes,
@@ -545,7 +545,7 @@ API slot count 32 but `GetKeyRingSize()` = 8, bag family 0, `ToggleKeyRing` does
 | 31 | Hearthstone, separate groups on | PARTIAL | Flat layout only in the first screenshot. 2026-12-18 screenshot (separate groups on): the Hearthstone sits alone on the first row and the first category group starts on the next row. Bracket colour not confirmed as Miscellaneous; moving it is row 32 (untested). |
 | 32 | Move the Hearthstone, `/reload` | NOT TESTED | |
 | 33 | Keys after the carried items, Miscellaneous bracket | PARTIAL | Five keys sit after all carried items, in bag order, with brackets visible (b, f). The bracket colour was not confirmed to be the Miscellaneous colour. 2026-12-18 (separated layout): keys at the end of the Miscellaneous group; colour still unconfirmed. |
-| 34 | Empty keyring slots dimmed and last; footer excludes them; 0/N when general slots are full | PARTIAL | 3 empty keyring slots look dimmed and are last in the Empty area (c); footer 25/76 does not count the keyring (d). The case with every general-purpose slot full (0/N) was not tested. 2026-12-18: again dimmer and last, footer 26/76. |
+| 34 | Empty keyring slots dimmed and last; footer excludes them; 0/N when general slots are full | PARTIAL | 3 empty keyring slots look dimmed and are last in the Empty area (c); footer 25/76 does not count the keyring (d). The case with every general-purpose slot full (0/N) was not tested. 2026-12-18: again dimmer and last, footer 26/76; 2026-12-18 slot-frame screenshot: dimming now distinguishable (last three slots visibly darker). |
 | 35 | Keyring key/button opens `BaggerFrame`, no default keyring window | NOT TESTED | |
 | 36 | Right-click a key, in and out of combat | NOT TESTED | |
 | 37 | `/bagger debug` prints keyring bag ID and size | PASS | 2026-12-18 12:29:27: `Bagger keyring bag: -1, slots: 8` (see "/bagger debug output, 2026-12-18") |
@@ -757,7 +757,7 @@ the row 26/27 screenshot (see "Row 26 and 27 evidence, 2026-12-18"); the rest ca
 | 31 | Hearthstone, separate groups on | PARTIAL | 2026-12-18 screenshot: with separate groups on, the Hearthstone sits alone on the first row and the first category group starts on the next row. Its bracket colour is not confirmed as Miscellaneous; moving it is row 32 (untested) |
 | 32 | Move the Hearthstone, `/reload`: still first | NOT TESTED | T060 |
 | 33 | Keys after carried items, Miscellaneous bracket | PARTIAL | T060: five keys after all carried items in bag order, brackets visible; Miscellaneous colour not confirmed. 2026-12-18 (separated layout): keys at the end of the Miscellaneous group, after its other items; bracket colour still not confirmed |
-| 34 | Empty keyring slots dimmed and last; footer excludes them; 0/N | PARTIAL | T060: 3 empty keyring slots dimmed and last, footer 25/76; 2026-12-18: again dimmer and last, footer 26/76 excludes the keyring; the 0/N case with full general slots not tested |
+| 34 | Empty keyring slots dimmed and last; footer excludes them; 0/N | PARTIAL | T060: 3 empty keyring slots dimmed and last, footer 25/76; 2026-12-18: again dimmer and last, footer 26/76 excludes the keyring; slot-frame screenshot 2026-12-18: dimming now distinguishable; the 0/N case with full general slots not tested |
 | 35 | Keyring key/button opens `BaggerFrame`, no default keyring window | NOT TESTED | T060 (R14-window OPEN) |
 | 36 | Right-click a key, in and out of combat | NOT TESTED | T060 (R14-setid OPEN) |
 | 37 | `/bagger debug` prints keyring bag ID and slot count | PASS | 2026-12-18 12:29:27: `Bagger keyring bag: -1, slots: 8` (bag ID -1, `GetKeyRingSize()` 8, not 32) |
@@ -1032,3 +1032,26 @@ the thin grey-blue frame. Rows 24 and 34 are still affected by the slot art ques
 **Counts after this section**: T045 PASS 3 (rows 9, 26, 37), PARTIAL 12, NOT TESTED 22; T041 audit
 19 VERIFIED, 0 FAILED, 1 PARTIAL, 12 OPEN (32 rows). No task ticked, no issue closed (#54, #48,
 #129, #51, #50, #45 stay open).
+
+### Slot frame screenshot, 2026-12-18
+
+The user sent **one screenshot with no words**, after the `/bagger debug` output. Recorded only
+what it shows: the Bagger window, continuous grid (separate groups off), footer `26/76`, money
+`32 | 21 | 59`. Every slot, occupied and empty, shows the same thin grey-blue frame; no bright blue
+template frame on any slot; the empty slots use the default empty-slot art consistently; the corner
+brackets are visible on item slots. In the Empty area the last three slots (bottom row, after one
+ordinary empty slot) are visibly darker than the other empty slots, consistent with the keyring's
+3 empty slots being dimmed (29 empty slots = 26 general-purpose + 3 keyring, matching the footer's
+26 free). The user did not say in words whether the window was open at the earlier `/bagger debug`
+run.
+
+- **RESOLVED in game (screenshot 2026-12-18)**: the "Slot art inconsistency" above is gone:
+  consistent thin frame on every slot, template blue frame gone (PR #159 works visibly).
+- **`Bagger frame shown false`**: since the frames are visibly shown, the earlier line was
+  uninformative, as the code reading found (unbound pool button `BaggerItemButton1`). The diagnostic
+  was already fixed in PR #160 (`ItemButtons.SampleButton()`); no further code change. Audit row
+  R6-slotframe is PARTIAL until the corrected line is run with the window open.
+- **Rows**: row 34 stays PARTIAL ("dimming now distinguishable (screenshot)"; the 0/N case is not
+  covered). Row 24 stays NOT TESTED (no specialty bag in the evidence; the keyring is not a bag
+  family). Rows 5, 30, 33 unchanged. T045 counts unchanged: PASS 3, PARTIAL 12, NOT TESTED 22; T041
+  audit 19 VERIFIED, 0 FAILED, 2 PARTIAL, 11 OPEN. No task ticked, no issue closed.
