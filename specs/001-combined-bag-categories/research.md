@@ -375,7 +375,7 @@ evidence: 1.60.1, build 71427 (until 2026-12-17), build 71542 from the 2026-12-1
 | R8 | Brackets (a decision, not a VERIFY item) | VERIFIED | Brackets visible in screenshots (T036, T060). |
 | R9-template | `SmallMoneyFrameTemplate` frame can be created; `MoneyFrame_Update` exists | VERIFIED | Both true (T015a). |
 | R9-setType | `MoneyFrame_SetType` exists | VERIFIED | `print(type(MoneyFrame_SetType), type(MoneyFrame_Update), BaggerMoneyFrame ~= nil, BaggerMoneyFrame and BaggerMoneyFrame:IsShown())` -> `function function true true` (2026-12-17 20:58:18). The call in `UI/Money.lua` stays guarded. |
-| R9-render | The frame renders at the footer, coin icons, `0c`, six-figure width (320) | PARTIAL | One screenshot (2026-12-17): `BaggerMoneyFrame` exists and is shown; at the right end of the footer it shows `32` gold, `21` silver, `59` copper with coin icons, readable, not overlapping the `26/76` text at width 320. 2026-12-18 user statement "gold is changing" (row 14, sell and buy): the update after a vendor transaction is VERIFIED (limit: the match with the default UI was not stated). Still OPEN: `0c` for zero money and six-figure gold width (row 19). |
+| R9-render | The frame renders at the footer, coin icons, `0c`, six-figure width (320) | VERIFIED | One screenshot (2026-12-17): `BaggerMoneyFrame` exists and is shown; at the right end of the footer it shows `32` gold, `21` silver, `59` copper with coin icons, readable, not overlapping the `26/76` text at width 320. 2026-12-18 user statement "gold is changing" (row 14, sell and buy): the update after a vendor transaction works (limit: the match with the default UI was not stated). 2026-12-18 user statement "Zero money shows 0c, large gold is readable" (row 19): `0c` for zero money and a readable large amount. `MoneyFrame_SetType` and `MoneyFrame_Update` exist (R9-setType). Limits: whether the large amount reached six figures and its clearance from the free/total text were not itemised; no screenshot for those. |
 | R13-api | Bag-family API exists | VERIFIED | `C_Container.GetContainerNumFreeSlots or ...` resolves (T015a); `/bagger debug`: `HasBagFamily=true`; on the keyring it returns family 0 (R14). |
 | R13-specialty | A real specialty bag is dimmed and left out of the footer count | VERIFIED | 2026-12-18 user statement "ok" for a real specialty bag (row 24; see "Checklist batch results, 2026-12-18"). Limits: which bag, and the 0/N and dimmed-slot-item details were not itemised. Earlier: keyring case (row 34). |
 | R14-facts | Keyring bag `-1`, `KEYRING_CONTAINER`, `GetKeyRingSize` | VERIFIED | `keyring 32 0 -1 nil`, `fn nil table function function function`, `free 27 family 0`, `size 8 32` (2026-12-17). `ContainerFrame2` is the keyring window (earlier diagnostic, 18:30). `NUM_BAG_SLOTS` 4, `NUM_REAGENTBAG_SLOTS` 1, bag 5 holds 8 slots. |
@@ -400,7 +400,9 @@ in all (counts after the 2026-12-18 12:46 `/bagger debug` output) (the first aud
 
 **Update 2026-12-18 (BAG_UPDATE listener)**: R14-event OPEN -> PARTIAL (stricter reading of the row's text, "on a key change and on growth": neither case was isolated). **Totals now: 29 VERIFIED, 0 FAILED, 2 PARTIAL (R9-render, R14-event), 1 OPEN (R14-window); 32 rows in all.**
 
-**Still to close**: R14-window (name the function that opens the default keyring window; quickstart row 35 plus the `ContainerFrame2` line in §3); R14-event (add or remove a single key with nothing else moving and report whether `BAG_UPDATE -1` prints); R9-render (row 19: `0c`, six-figure gold).
+**Update 2026-12-18 (row 19)**: R9-render PARTIAL -> VERIFIED. **Totals now: 30 VERIFIED, 0 FAILED, 1 PARTIAL (R14-event), 1 OPEN (R14-window); 32 rows in all.**
+
+**Still to close**: R14-window (name the function that opens the default keyring window; quickstart row 35 plus the `ContainerFrame2` line in §3); R14-event (add or remove a single key with nothing else moving and report whether `BAG_UPDATE -1` prints).
 
 **In-game rows that closed the OPEN items before the batch**: 11, 13 (R6-combat); 4, 29 (R7-timing).
 
@@ -564,11 +566,9 @@ API slot count 32 but `GetKeyRingSize()` = 8, bag family 0, `ToggleKeyRing` does
 
 **Still to run in game**: nothing for T060 (all rows PASS 2026-12-18). Follow-ups: R14-window and R14-event.
 
-## T039 US3 gold display in-game results, 2026-12-17 (PARTIAL; updated 2026-12-18)
+## T039 US3 gold display in-game results, 2026-12-17 (COMPLETE 2026-12-18)
 
-T039 is **not complete**: it was started on the user's request with **no in-game evidence** for the
-money display. Nothing below is marked PASS. The task stays open in `tasks.md` and issue #48 stays
-open ("In progress") until the user has run rows 14 and 19.
+T039 is **COMPLETE (2026-12-18)**: rows 14 and 19 are PASS (row 14 since PR #168, row 19 see "Row 19 passed and T039 completed, 2026-12-18" below), and `luacheck .` and `busted` are clean. It was started with no in-game evidence; the sections below keep that history.
 
 **Implemented and merged**
 - PR #141 (T037): `UI/Money.lua` embeds a `SmallMoneyFrameTemplate` frame (`BaggerMoneyFrame`) at
@@ -586,9 +586,9 @@ open ("In progress") until the user has run rows 14 and 19.
 | Row | Scenario | Status | Evidence / what is missing |
 |---|---|---|---|
 | 14 | Vendor: right-click to sell; buy something | PASS | 2026-12-18 batch, user statement "gold is changing" (a) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: 2026-12-17 (see "Anywhere rows, first results"): the money display renders at the footer's right end (`32` gold, `21` silver, `59` copper, coin icons). Not tested: the update after a sale or purchase and the match with the default UI. |
-| 19 | Character with 0 money / large gold | PARTIAL | 2026-12-17: the display is readable at width 320 and does not overlap `26/76`, but 32 gold is not a large-gold case. Not tested: `0c` for zero money and six-figure gold. |
+| 19 | Character with 0 money / large gold | PASS | 2026-12-18, user's words in chat, asked whether a character with no money shows `0c` in the footer and whether six figures of gold or more are shown in full, readable and clear of the free/total text: "Zero money shows 0c, large gold is readable". Zero money shows `0c`; a large amount of gold is shown readably. Limits: the exact amount of "large gold" (whether it reached six figures) and whether it stayed clear of the `free/total` text were not itemised beyond "readable"; no screenshot. Earlier: 2026-12-17: readable at width 320, no overlap with `26/76`, 32 gold only (see "Row 19 passed and T039 completed, 2026-12-18"). |
 
-**Seen 2026-12-18** (row 26/27 screenshot, separated layout): the money display again renders as `32` gold, `21` silver, `59` copper with coin icons at the footer's right. Rows 14 and 19 stay PARTIAL (no vendor update, no zero or six-figure money).
+**Seen 2026-12-18** (row 26/27 screenshot, separated layout): the money display again renders as `32` gold, `21` silver, `59` copper with coin icons at the footer's right. Rows 14 and 19 were still PARTIAL then (no vendor update, no zero or six-figure money); both are PASS now.
 
 **Seen 2026-12-17** (first anywhere results): `BaggerMoneyFrame` renders at the bottom right of the
 footer with coin icons (32g 21s 59c, readable, no overlap with `26/76`); `MoneyFrame_SetType` and
@@ -596,8 +596,8 @@ footer with coin icons (32g 21s 59c, readable, no overlap with `26/76`); `MoneyF
 
 **Still VERIFY IN-GAME (R9)**, open:
 - ~~Money updates at a vendor (sell and buy)~~: done 2026-12-18 ("gold is changing"); the match with the default UI was not stated.
-- Zero money shows `0c`.
-- Six-figure gold stays readable next to the free-slot text and does not overlap (width 320 is an estimate; only 32 gold was seen).
+- ~~Zero money shows `0c`~~: done 2026-12-18 ("Zero money shows 0c").
+- ~~Large gold readable~~: done 2026-12-18 ("large gold is readable"); limits: the exact amount (six figures?) and the clearance from the `free/total` text were not itemised.
 
 **Optional one-line diagnostics** (one command per line, each under 255 characters), for quickstart
 §3 if useful:
@@ -607,7 +607,13 @@ footer with coin icons (32g 21s 59c, readable, no overlap with `26/76`); `MoneyF
 /run print(GetMoney())
 ```
 
-**Still to run in game** (updated 2026-12-18): zero money and a six-figure-gold character (row 19). Row 14 passed 2026-12-18 ("gold is changing"). **Blocking T039: row 19 (PARTIAL).**
+**Still to run in game**: nothing for T039 (rows 14 and 19 PASS 2026-12-18). Nothing blocks T039.
+
+### Row 19 passed and T039 completed, 2026-12-18
+
+Evidence: the user's own words in chat, asked whether a character with no money shows `0c` in the footer and whether six figures of gold or more are shown in full, readable and clear of the free/total text: "Zero money shows 0c, large gold is readable". Row 19 is PASS: zero money shows `0c`; a large amount of gold is shown readably. Limits: the exact amount of "large gold" (whether it reached six figures) and whether it stayed clear of the `free/total` text were not itemised beyond "readable"; no screenshot. T039 is complete: row 14 PASS (PR #168), row 19 PASS, `luacheck .` and `busted` clean. T045 counts: PASS 35, PARTIAL 0, NOT TESTED 2 (rows 28, 29). T041 audit: R9-render PARTIAL -> VERIFIED; totals 30 VERIFIED, 0 FAILED, 1 PARTIAL (R14-event), 1 OPEN (R14-window); 32 rows.
+
+
 
 ## In-game result 2026-12-17: carried-bag range includes the reagent bag slot
 
@@ -776,7 +782,7 @@ open ("In progress") until the user has run the rows listed at the end.
 
 ### Quickstart §4 rows (rows 1-37; no later rows exist)
 
-Status values are copied from the earlier sections, then updated on 2026-12-18 from the batch statements ("Checklist batch results, 2026-12-18"). PASS: 34 (counts line below). PARTIAL: 1 (row 19). NOT TESTED: 2 (rows 28, 29). The older notes below this sentence describe the state before the batch. Rows 9 and 25 got tooltip-screenshot notes on 2026-12-18 (see "Tooltip screenshots, 2026-12-18"). Rows 2, 14, 19 and 25
+Status values are copied from the earlier sections, then updated on 2026-12-18 from the batch statements ("Checklist batch results, 2026-12-18"). PASS: 35 (counts line below). PARTIAL: 0. NOT TESTED: 2 (rows 28, 29). The older notes below this sentence describe the state before the batch. Rows 9 and 25 got tooltip-screenshot notes on 2026-12-18 (see "Tooltip screenshots, 2026-12-18"). Rows 2, 14, 19 and 25
 were updated on 2026-12-17 from the first anywhere results; rows 26, 31, 33 and 34 on 2026-12-18 from
 the row 26/27 screenshot (see "Row 26 and 27 evidence, 2026-12-18"); rows 4 and 34 again on 2026-12-18
 from the full-inventory screenshot and debug output (see "Full inventory results, 2026-12-18"); the rest carry over unchanged.
@@ -801,7 +807,7 @@ from the full-inventory screenshot and debug output (see "Full inventory results
 | 16 | Shift-click link; split stack | PASS | 2026-12-18 batch, user statement "works" (b) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T026 |
 | 17 | Swap a bag (out of combat) | PASS | 2026-12-18 batch, user statement "ok" (e) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T026 |
 | 18 | Move window, `/reload`, other character | PASS | 2026-12-18 batch, user statement "ok" (e) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T026 |
-| 19 | 0 money / large gold | PARTIAL | 2026-12-17: readable at width 320, no overlap, but not a large-gold case; `0c` not tested |
+| 19 | 0 money / large gold | PASS | 2026-12-18, user's words in chat, asked whether a character with no money shows `0c` in the footer and whether six figures of gold or more are shown in full, readable and clear of the free/total text: "Zero money shows 0c, large gold is readable". Zero money shows `0c`; a large amount of gold is shown readably. Limits: the exact amount of "large gold" (whether it reached six figures) and whether it stayed clear of the `free/total` text were not itemised beyond "readable"; no screenshot. Earlier: 2026-12-17: readable at width 320, no overlap with `26/76`, 32 gold only |
 | 20 | Fresh login with an uncached item | PASS | 2026-12-18 batch, user statement "ok" (d) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T036 |
 | 21 | All other addons disabled, repeat 1-4 (SC-005) | PASS | 2026-12-18 batch, user statement "ok" (h) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T026; no run with other addons off |
 | 22 | Game opens/closes bags at vendor, mail, bank, AH, trade | PASS | 2026-12-18 batch, user statement "works" (b) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T026, T041 audit (R5-game-open OPEN) |
@@ -821,16 +827,15 @@ from the full-inventory screenshot and debug output (see "Full inventory results
 | 36 | Right-click a key, in and out of combat | PASS | 2026-12-18 batch, user statement "ok" (g) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T060 (R14-setid OPEN) |
 | 37 | `/bagger debug` prints keyring bag ID and slot count | PASS | 2026-12-18 12:29:27: `Bagger keyring bag: -1, slots: 8` (bag ID -1, `GetKeyRingSize()` 8, not 32) |
 
-Counts (2026-12-18, after row 12 passed): PASS 34 (rows 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31, 32, 33, 34, 35, 36, 37), PARTIAL 1 (row 19), NOT TESTED 2 (rows 28, 29) (37 rows in all). Before row 12: PASS 33, PARTIAL 2. Before row 23: PASS 32, NOT TESTED 3. Before row 4: PASS 31, PARTIAL 3. Before the batch: PASS 6, PARTIAL 12, NOT TESTED 19.
+Counts (2026-12-18, after row 19 passed): PASS 35 (rows 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31, 32, 33, 34, 35, 36, 37), PARTIAL 0, NOT TESTED 2 (rows 28, 29) (37 rows in all). Before row 19: PASS 34, PARTIAL 1. After row 12 passed: PASS 34 (rows 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31, 32, 33, 34, 35, 36, 37), PARTIAL 1 (row 19), NOT TESTED 2 (rows 28, 29) (37 rows in all). Before row 12: PASS 33, PARTIAL 2. Before row 23: PASS 32, NOT TESTED 3. Before row 4: PASS 31, PARTIAL 3. Before the batch: PASS 6, PARTIAL 12, NOT TESTED 19.
 
 ### Still to run in game to complete T045
 
-The ordered list that stood here was cleared on 2026-12-18 by the batch statements (see "Checklist batch results, 2026-12-18"). What remains, in order (rows 4, 12 and 23 removed 2026-12-18, all PASS):
+The ordered list that stood here was cleared on 2026-12-18 by the batch statements (see "Checklist batch results, 2026-12-18"). What remains, in order (rows 4, 12, 19 and 23 removed 2026-12-18, all PASS):
 
-1. **Row 19**: a character with 0 money (`0` copper) and a six-figure-gold character (only 32 gold seen).
-2. **Row 28**: click `G` in combat: highlight changes at once, no "action blocked", layout changes after combat.
-3. **Row 29**: full inventory with the button off, then on: fits at the default scale, `/bagger debug` last refresh under 50 ms (only the button-off case, 3.69 ms, was read).
-4. **R14 items** (audit, not quickstart rows): which function opens the default keyring window (R14-window) and whether `BAG_UPDATE` fires with bag `-1` on a stand-alone key change and on growth (R14-event, PARTIAL since 2026-12-18: fires in a multi-bag burst; remaining step: add or remove a single key with nothing else moving and report whether `BAG_UPDATE -1` prints).
+1. **Row 28**: click `G` in combat: highlight changes at once, no "action blocked", layout changes after combat.
+2. **Row 29**: full inventory with the button off, then on: fits at the default scale, `/bagger debug` last refresh under 50 ms (only the button-off case, 3.69 ms, was read).
+3. **R14 items** (audit, not quickstart rows): which function opens the default keyring window (R14-window) and whether `BAG_UPDATE` fires with bag `-1` on a stand-alone key change and on growth (R14-event, PARTIAL since 2026-12-18: fires in a multi-bag burst; remaining step: add or remove a single key with nothing else moving and report whether `BAG_UPDATE -1` prints).
 
 ## Anywhere rows, first results, 2026-12-17
 

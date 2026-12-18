@@ -11,7 +11,7 @@ Nothing yet.
 
 `## Version: 0.1.0` is set in `Bagger.toc` (`## Interface: 16001`, WoW Forever 1.60.1 build 71427).
 The release is **not tagged and has no date** yet: the in-game verification tasks (T036,
-T039, T045) are incomplete (T026 and T060 completed 2026-12-18). See "Known issues" below.
+T045) are incomplete (T026, T039 and T060 completed 2026-12-18). See "Known issues" below.
 
 ### Added
 
@@ -46,8 +46,6 @@ Most of the checklist passed on the user's statements of 2026-12-18 (see "Checkl
 2026-12-18" there: opening and closing at the game's windows, bag keys, categories, window settings,
 specialty bag, keyring and Hearthstone, standalone run; no screenshots, limits recorded). Still open:
 
-- Row 19: the money display with zero money (`0c`) and with six-figure gold (it updates after
-  selling and buying, user 2026-12-18, "gold is changing").
 - Rows 28 and 29: the `G` button clicked in combat, and a full inventory with the button off and on
   (3.69 ms was read on a full inventory with the button off, 6.17 ms after a loot burst).
 - Which function opens the default keyring window (R14); the user reported the keyring checks "ok"
