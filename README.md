@@ -36,12 +36,13 @@ The window also opens and closes with the normal bag keys and bag buttons; the d
 
 - Items flow in **one continuous grid**, grouped by category in the fixed order below; empty slots
   come last. There are no category name headers: the colour of the item's corner brackets (top-right
-  and bottom-left) tells the category.
+  and bottom-left) tells the category. Every slot has the same Bagger-drawn frame.
 - The **Hearthstone** is always shown first, whatever its category.
 - If the client has a **keyring**, its slots appear after the carried bags as specialty slots
   (dimmed when empty).
 - Title-bar buttons:
-  - **`?`** opens the legend: each category name next to its colour.
+  - **`?`** opens the legend: each category name next to its colour, plus the dimmed-slot swatch
+    for specialty and keyring slots.
   - **`G`** (`Г` on ruRU) toggles *separate groups*: each non-empty group starts on its own row.
 - A **free/total slot counter** shows free slots in general-purpose bags only. Slots of specialty
   bags (quiver, ammo pouch, soul shard, herb, enchanting …), the keyring and reagent-type bags are
