@@ -5,12 +5,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [0.1.1] - 2026-12-18
+
+Metadata-only release: `## Version: 0.1.1` in `Bagger.toc`; no Lua code changed.
+
 ### Added
 
 - Addon list icon (`## IconTexture: Interface\Icons\INV_Misc_Bag_08` in `Bagger.toc`) replacing the red
-  question mark. Not yet checked in game: reload the client and open the AddOns list.
-- Russian addon description (`## Notes-ruRU` in `Bagger.toc`) for the ruRU client. Not yet checked in
-  game: reload the client and open the AddOns list.
+  question mark.
+- Russian addon description (`## Notes-ruRU` in `Bagger.toc`) for the ruRU client.
+
+### Notes
+
+- Neither change is confirmed in game yet. The icon path is a standard Classic-era bag icon; if it is
+  wrong, the only effect is that the red question mark comes back. The Russian description has not been
+  seen in the AddOns list either. The 0.1.0 in-game checklist is unaffected (toc metadata only).
 
 ## [0.1.0] - 2026-12-18
 
