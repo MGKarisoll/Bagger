@@ -57,7 +57,11 @@ Run each line in game. Record the results in research.md and set `## Interface:`
 /run local f=ContainerFrame2; print("f2", f:GetID(), f:IsShown(), f.GetBagID and f:GetBagID(), f.bagID, f.name, f:GetName())
 /run print("cooldown API", type(C_Container.GetContainerItemCooldown), type(GetContainerItemCooldown))
 /run print(type(MoneyFrame_SetType), type(MoneyFrame_Update), BaggerMoneyFrame ~= nil, BaggerMoneyFrame and BaggerMoneyFrame:IsShown())
-/run local f=CreateFrame("Frame"); f:RegisterEvent("BAG_UPDATE"); f:SetScript("OnEvent", function(_,e,b) print(e, b) end)
+/run BL = CreateFrame("Frame")
+/run BL:RegisterEvent("BAG_UPDATE"); BL:RegisterEvent("BAG_UPDATE_DELAYED")
+/run BL:SetScript("OnEvent", function(s, e, ...) print(e, ...) end)
+/run print(BL, BL:IsEventRegistered("BAG_UPDATE"), BL:IsEventRegistered("BAG_UPDATE_DELAYED"))
+/run BL:UnregisterAllEvents()
 ```
 
 The first four keyring lines (research R14) were run on 2026-12-17 (client 1.60.1, ruRU) and are
@@ -65,8 +69,11 @@ verified: `keyring 32 0 -1 nil`, `fn nil table function function function` (`Tog
 exist), `free 27 family 0`, `size 8 32` (the keyring shows 8 slots, `GetKeyRingSize()`; 32 is the API
 maximum). The `ContainerFrame2` line and the "window open" variants were not run; T060 still needs:
 how the game opens the default keyring window, whether `BAG_UPDATE` fires with bag `-1` on key
-changes and growth (the `BAG_UPDATE` listener line above prints each event with its bag ID; `/reload`
-removes it).
+changes and growth (the `BL` listener lines above print each event with its bag ID; the check line
+should print `true true`; the last line removes the listener, so run it when done; `/reload` also
+removes it). Done 2026-12-18 in a multi-bag burst: `BAG_UPDATE -1` fires; still to run: add or remove a
+single key with nothing else moving. Keep every `/run` line under 255 characters (the chat box limit;
+a longer line prints nothing) and prefer several short lines.
 
 The last two lines list the real child names of a Bagger item button (run after `/reload` with Bagger
 installed); report them if item icons, counts or borders still look wrong. One more line gives the

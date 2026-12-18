@@ -295,6 +295,8 @@ before the related task is marked done.
     `ContainerFrameN` whose bag ID is the keyring bag whenever it is shown (see below).
   - Whether `BAG_UPDATE` fires with bag `-1` when a key is added or removed, and when the keyring
     grows (a new key past the current size): if not, record the actual event here.
+    **Update 2026-12-18**: `BAG_UPDATE -1` fires on this client (in a multi-bag burst); the stand-alone
+    key case and growth are still not isolated (PARTIAL; see "BAG_UPDATE keyring listener, 2026-12-18").
   - That `SetID(-1)` works on an item button holder (quickstart row 36, right-click use of a key).
 - **Default window and triggers**: `ToggleKeyRing` does not exist, so it is not hooked. `ToggleBag`,
   `OpenBag` and `CloseBag` with the keyring bag ID count as bag triggers like any carried bag.
@@ -382,7 +384,7 @@ evidence: 1.60.1, build 71427 (until 2026-12-17), build 71542 from the 2026-12-1
 | R14-togglekeyring | `ToggleKeyRing` is absent and Bagger reports it | VERIFIED | `/bagger debug` 2026-12-18: `hooks missing on this build: ToggleKeyRing`. Expected: the function does not exist on this client (R14). |
 | R6-slotframe | Bagger-owned slot frame shown on every button | VERIFIED | 2026-12-18 12:46:41 (current main, 2fe2b4e): `slot frame: normal texture none, Bagger frame shown true (BaggerItemButton224)`: the template's normal texture is cleared and the Bagger frame is shown on a button bound to a slot. Together with the 2026-12-18 screenshot (every slot has the same thin frame, no template blue frame). The earlier `shown false` line (unbound `BaggerItemButton1`) was the diagnostic bug fixed in commit 5027c96. |
 | R14-window | How the game opens the default keyring window; Bagger hides it | OPEN | `ToggleKeyRing` does not exist; the opening function is unknown. Close: the function that opens it must be named (quickstart row 35 was reported "ok" 2026-12-18 but the function was not named), plus the `ContainerFrame2` line in §3 run with the window open. |
-| R14-event | `BAG_UPDATE` fires with bag `-1` on a key change and on growth | OPEN | No evidence. Close: the `BAG_UPDATE` listener line in quickstart §3, then add and remove a key. |
+| R14-event | `BAG_UPDATE` fires with bag `-1` on a key change and on growth | PARTIAL | 2026-12-18 listener (see "BAG_UPDATE keyring listener, 2026-12-18"): `BAG_UPDATE -1` printed (x4) in one burst with bags 3 and 0, then one `BAG_UPDATE_DELAYED`. So the event does fire for bag `-1` on this client. Not isolated: the burst also moved items in bags 0 and 3 and the user did not say which step caused it, so a stand-alone key add/remove and keyring growth (`GetKeyRingSize()` growing) are not shown. Close: add or remove a single key with nothing else moving and report whether `BAG_UPDATE -1` prints. |
 | R14-setid | `SetID(-1)` works on an item-button holder | VERIFIED | 2026-12-18 user: "ok" for the keyring checks (rows 35, 36: a key can be used); see "Checklist batch results, 2026-12-18". Limits: whether it was used at a lock or only right-clicked, and in or out of combat, were not itemised. |
 
 **Summary** (updated 2026-12-18 after the full-inventory results, see "Full inventory results, 2026-12-18"; R7-timing moved from OPEN to PARTIAL, then to VERIFIED on 2026-12-18 after the in-combat reading, see "In-combat reading, 2026-12-18"): 22 VERIFIED
@@ -396,7 +398,9 @@ in all (counts after the 2026-12-18 12:46 `/bagger debug` output) (the first aud
 
 **Update 2026-12-18 (row 23)**: R5-game-open PARTIAL -> VERIFIED. **Totals now: 29 VERIFIED, 0 FAILED, 1 PARTIAL (R9-render), 2 OPEN (R14-window, R14-event); 32 rows in all.**
 
-**Still to close**: R14-window (name the function that opens the default keyring window; quickstart row 35 plus the `ContainerFrame2` line in §3); R14-event (the `BAG_UPDATE` listener line in §3, then add and remove a key); R9-render (row 19: `0c`, six-figure gold).
+**Update 2026-12-18 (BAG_UPDATE listener)**: R14-event OPEN -> PARTIAL (stricter reading of the row's text, "on a key change and on growth": neither case was isolated). **Totals now: 29 VERIFIED, 0 FAILED, 2 PARTIAL (R9-render, R14-event), 1 OPEN (R14-window); 32 rows in all.**
+
+**Still to close**: R14-window (name the function that opens the default keyring window; quickstart row 35 plus the `ContainerFrame2` line in §3); R14-event (add or remove a single key with nothing else moving and report whether `BAG_UPDATE -1` prints); R9-render (row 19: `0c`, six-figure gold).
 
 **In-game rows that closed the OPEN items before the batch**: 11, 13 (R6-combat); 4, 29 (R7-timing).
 
@@ -554,7 +558,8 @@ API slot count 32 but `GetKeyRingSize()` = 8, bag family 0, `ToggleKeyRing` does
 - How the game opens the default keyring window (bag bar button, key binding, which function;
   `ToggleKeyRing` does not exist), and that Bagger hides it (row 35).
 - Whether `BAG_UPDATE` fires with bag `-1` when a key is added or removed, and when the keyring
-  grows past its current size.
+  grows past its current size. (2026-12-18: it fires with bag `-1` in a multi-bag burst; the stand-alone
+  key case and growth are still not isolated, R14-event PARTIAL.)
 - Whether `SetID(-1)` works on an item button holder: right-click on a key (row 36).
 
 **Still to run in game**: nothing for T060 (all rows PASS 2026-12-18). Follow-ups: R14-window and R14-event.
@@ -825,7 +830,7 @@ The ordered list that stood here was cleared on 2026-12-18 by the batch statemen
 1. **Row 19**: a character with 0 money (`0` copper) and a six-figure-gold character (only 32 gold seen).
 2. **Row 28**: click `G` in combat: highlight changes at once, no "action blocked", layout changes after combat.
 3. **Row 29**: full inventory with the button off, then on: fits at the default scale, `/bagger debug` last refresh under 50 ms (only the button-off case, 3.69 ms, was read).
-4. **R14 items** (audit, not quickstart rows): which function opens the default keyring window (R14-window) and whether `BAG_UPDATE` fires with bag `-1` on key changes and growth (R14-event; §3 listener line).
+4. **R14 items** (audit, not quickstart rows): which function opens the default keyring window (R14-window) and whether `BAG_UPDATE` fires with bag `-1` on a stand-alone key change and on growth (R14-event, PARTIAL since 2026-12-18: fires in a multi-bag burst; remaining step: add or remove a single key with nothing else moving and report whether `BAG_UPDATE -1` prints).
 
 ## Anywhere rows, first results, 2026-12-17
 
@@ -1383,3 +1388,42 @@ did it sit in its category's place with no gap or leftover and no error?": **"Al
   `tasks.md`; issue #45 closes with the PR.
 - **Still blocked:** T039 by row 19; T041 by R14-window, R14-event and R9-render; T045 by rows 19, 28,
   29 and the R14 items. Issues #54, #48, #50 stay open.
+
+## BAG_UPDATE keyring listener, 2026-12-18
+
+Docs only; no code changed. Client 1.60.1, build 71542, ruRU, addon on current `main`.
+
+**Process note:** the first, long `/run` lines printed nothing; most likely the first exceeded the chat
+box's 255-character limit. The listener was rebuilt in short steps. Keep `/run` lines in the quickstart
+under 255 characters and prefer several short lines (quickstart §3 now has the short version).
+
+**Setup (user, in order):** `/run BL = CreateFrame("Frame")`; `/run BL:RegisterEvent("BAG_UPDATE");
+BL:RegisterEvent("BAG_UPDATE_DELAYED")`; `/run BL:SetScript("OnEvent", function(s, e, ...) print(e, ...) end)`;
+then `/run print(BL, BL:IsEventRegistered("BAG_UPDATE"), BL:IsEventRegistered("BAG_UPDATE_DELAYED"))`
+printed at 15:26:14 `table: 000001698DD9DA20 true true nil` (frame exists, both events registered;
+the trailing `nil` is an extra return value).
+
+**Result (15:26:50, verbatim, after a bag action the user did not describe):** `BAG_UPDATE 3` (x4),
+`BAG_UPDATE 0` (x4), `BAG_UPDATE -1` (x4), then one `BAG_UPDATE_DELAYED`. The user had been asked to (1)
+move an ordinary item to another slot and (2) add or remove a keyring key, and pasted one burst without
+saying which step produced it.
+
+- **R14-event: OPEN -> PARTIAL.** `BAG_UPDATE` DOES fire with bag ID `-1` (the keyring bag) on this
+  client, in the same burst as bags 3 and 0, followed by exactly one `BAG_UPDATE_DELAYED`. This
+  verifies that Bagger's dirty-marking of the keyring bag (T056: `BAG_UPDATE(bag)` for
+  `ns.Compat.KeyringBag()`) is driven by a real event, and that the batching design (many `BAG_UPDATE`
+  mark dirty, one flush on `BAG_UPDATE_DELAYED`) matches the client's behaviour.
+- **Why PARTIAL, not VERIFIED:** the audit row reads "fires with bag `-1` on a key change and on
+  growth". The burst contained bags 0, 3 and -1 together, so it cannot be told whether the keyring fires
+  `BAG_UPDATE` on its own when only a key is added or removed, or only as part of a multi-bag update (for
+  example an item moved between bags and the keyring). Keyring growth (key count crossing a row boundary,
+  `GetKeyRingSize()` growing) was not tested. The stricter reading of the row's text is used.
+- **Observation:** each bag's `BAG_UPDATE` was delivered 4 times in the burst (same count for 3, 0 and
+  -1). Not explained. Bagger's dirty set absorbs duplicates, so no effect is expected.
+- **T041 audit: 29 VERIFIED, 0 FAILED, 2 PARTIAL (R9-render, R14-event), 1 OPEN (R14-window); 32
+  rows.** Before: 29 / 0 / 1 / 2.
+- **Still to run:** add or remove a single key with nothing else moving and report whether
+  `BAG_UPDATE -1` prints; keyring growth if feasible.
+- **Still blocked:** T039 by row 19; T041 by R14-window, R9-render (row 19) and the R14-event isolated
+  case; T045 by rows 19, 28, 29 and the R14 items. No other row changed; no task ticked. Issues #54,
+  #48, #50 stay open.

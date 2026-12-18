@@ -50,5 +50,6 @@ specialty bag, keyring and Hearthstone, standalone run; no screenshots, limits r
   selling and buying, user 2026-12-18, "gold is changing").
 - Rows 28 and 29: the `G` button clicked in combat, and a full inventory with the button off and on
   (3.69 ms was read on a full inventory with the button off, 6.17 ms after a loot burst).
-- Which function opens the default keyring window and whether `BAG_UPDATE` fires with bag `-1` on key
-  changes (R14); the user reported the keyring checks "ok" without naming the function.
+- Which function opens the default keyring window (R14); the user reported the keyring checks "ok"
+  without naming the function. `BAG_UPDATE` does fire with bag `-1` on this client (seen in a burst
+  with bags 0 and 3); a stand-alone key add/remove and keyring growth were not isolated.
