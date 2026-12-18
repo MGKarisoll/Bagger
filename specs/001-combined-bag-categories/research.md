@@ -708,7 +708,7 @@ the row 26/27 screenshot (see "Row 26 and 27 evidence, 2026-12-18"); the rest ca
 | 6 | Grey weapon lands in Junk | NOT TESTED | T036: no grey items in the bags |
 | 7 | Quest-starter item of a non-quest class | NOT TESTED | T036, T041 audit (R4-behaviour OPEN) |
 | 8 | Hover: tooltip, icon, count, cooldown | NOT TESTED | T036: icons and counts visible, tooltips and cooldowns not reported |
-| 9 | `?` legend: six categories, specialty row | PARTIAL | T036: button seen, panel not opened. 2026-12-18 screenshot: the `?` button tooltip reads "Легенда" (tooltip text only). The legend PANEL was not seen: the six categories with colours and the dimmed specialty-slot row are NOT verified |
+| 9 | `?` legend: six categories, specialty row | PASS | 2026-12-18 screenshot (no words from the user; judged from the screenshot): the legend panel is open at the right of the window, title `Легенда`, six rows in display order with a colour swatch each (`Предметы заданий` yellow, `Экипировка` teal, `Расходуемые` pink, `Ремесло` tan, `Разное` slate blue-grey, `Хлам` dull red), then a seventh row with a dark swatch and `Специальный слот (не учитывается)`. Colours match the R8 hexes by eye only, not measured; the dark swatch is not claimed to be a 55% dim. Earlier: tooltip "Легенда" only |
 | 10 | Empty one category, loot one | NOT TESTED | T036 |
 | 11 | Right-click potion/food in combat | NOT TESTED | T026 |
 | 12 | Loot during combat | NOT TESTED | T036 |
@@ -738,10 +738,12 @@ the row 26/27 screenshot (see "Row 26 and 27 evidence, 2026-12-18"); the rest ca
 | 36 | Right-click a key, in and out of combat | NOT TESTED | T060 (R14-setid OPEN) |
 | 37 | `/bagger debug` prints keyring bag ID and slot count | NOT TESTED | T060 |
 
+Counts (2026-12-18): PASS 2 (rows 9, 26), PARTIAL 12 (rows 1, 2, 4, 5, 14, 19, 25, 27, 30, 31, 33, 34), NOT TESTED 23.
+
 ### Still to run in game to complete T045
 
 Run the rows in this order (grouped to limit travel); each expected result is the one in
-quickstart §4. Report anything that differs, with the exact message. Rows 1, 2, 4, 5, 9, 27, 30, 31, 33 and 34
+quickstart §4. Report anything that differs, with the exact message. Rows 1, 2, 4, 5, 27, 30, 31, 33 and 34
 are PARTIAL and need the full version.
 
 1. **Anywhere, no setup** (also run the §3 `BAG_UPDATE` listener line from the T041 audit; the `GetContainerItemCooldown` and `MoneyFrame_SetType`/`BaggerMoneyFrame` lines were run 2026-12-17):
@@ -750,7 +752,6 @@ are PARTIAL and need the full version.
    - Row 3: Escape or bag key again: the window closes.
    - Rows 5-6-7: carry 3+ items per category (and a grey weapon, a quest-starter item): right group and bracket colour, at least 95% correct; the grey weapon is in Junk; the quest-starter is in Quest items.
    - Row 8: hover items: normal tooltip; icon, count and cooldown readable.
-   - Row 9 (PARTIAL: tooltip "Легенда" seen 2026-12-18): click `?`, report or screenshot the legend panel: six categories with their colours, then the dimmed specialty-slot row.
    - Row 10: empty one category, then loot one: the group takes no room, then reappears in order.
    - Rows 17, 18, 20: swap a bag (slot count matches); move the window, `/reload`, log on another character (position kept per character); fresh login with an uncached item (Miscellaneous, recoloured when info arrives). Row 19: 0 money (`0` copper) and a six-figure-gold character (the 32-gold display was readable).
    - Rows 25 and 27: row 25 is PARTIAL (names absent, grid continuous, button present; 2026-12-18 screenshot: `Г` in the same style as `?` in the OFF state); still to see: `G`/`Г` button not highlighted on a fresh state (`BaggerDB = nil` + `/reload`) and the full window. Row 26 is PASS (2026-12-18; see "Row 26 and 27 evidence"). Row 27 is PARTIAL (`/reload` keeps the choice: user said 'Stayed on' 2026-12-18); still to see: log on a second character and confirm the toggle starts off, switch it on, `/reload`, log back to the first character and confirm each keeps its own choice.
@@ -903,3 +904,35 @@ specialty-slot row); the fresh state (`BaggerDB = nil` + `/reload`); the lower p
 row 26 stays PASS. Counts now: T045 PASS 1 (row 26), PARTIAL 13 (rows 1, 2, 4, 5, 9, 14, 19, 25, 27,
 30, 31, 33, 34), NOT TESTED 23. Row 9 still needs: click `?`, report or screenshot the legend panel
 (six categories with their colours, then the dimmed specialty-slot row).
+
+## Legend panel screenshot, 2026-12-18
+
+The user sent **one screenshot with no words** (client 1.60.1, build 71427, ruRU), judged from the
+image only. The Bagger window (footer `26/76`, money `32 | 21 | 59`, title bar with `Г`, `?` and close)
+has the legend panel open at its right: title `Легенда`, then six rows, each a colour swatch and the
+category name, in this order: `Предметы заданий` (yellow), `Экипировка` (teal), `Расходуемые` (pink),
+`Ремесло` (tan), `Разное` (slate blue-grey), `Хлам` (dull red); then a seventh row with a dark swatch
+and `Специальный слот (не учитывается)`. The colours match research R8 by eye only (not measured). The
+specialty swatch is only recorded as a dark swatch, not as a 55% dim slot.
+
+**Status change**: row 9 PARTIAL -> **PASS**. Counts now: T045 PASS 2 (rows 9, 26), PARTIAL 12
+(rows 1, 2, 4, 5, 14, 19, 25, 27, 30, 31, 33, 34), NOT TESTED 23. No task is ticked and no issue
+is closed (#54, #48, #129, #51, #50, #45 stay open).
+
+### Slot art inconsistency (template frame art), 2026-12-18
+
+Observation from the same screenshot (not a row result). The template's bright blue frame art appears
+on SOME buttons and not on others, in an irregular pattern:
+
+- Item slots: most have the blue frame; a few have none, for example the first slot of the second row
+  (a dark bomb-like icon with no blue frame). The corner brackets show on item slots.
+- Empty slots of the Empty area: some have the blue frame, others show only the dark default
+  empty-slot art. Seen: in the first empty row (below the keyring-looking items row) the first five
+  empty slots are dark and the last three are framed; in the next rows frames and dark slots alternate
+  irregularly (for example a dark slot at the third position of the following row, two dark slots at
+  the start of the row after). The last row has four framed empty slots; the last three slots are at
+  the bottom row, whether they carry the 55% dim cannot be told.
+
+**Consequence for verification**: a missing blue frame on an empty slot can look like the 55%
+specialty dimming, so row 24 (specialty slot dimming) and row 34 (keyring empties dimmed) cannot be
+judged reliably from screenshots until the slot art is consistent. Rows 24 and 34 keep their status.
