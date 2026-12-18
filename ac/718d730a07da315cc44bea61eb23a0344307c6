@@ -1,0 +1,21 @@
+specs/002-keyring-separate-section/tasks.md
+  s_3e8bec2acf431f::t_99a0f3a5f759a6 64
+tests/unit/legend_spec.lua
+  s_3e8bec2acf431f::t_150bcbd3bad358 41-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ac718d730a07da315cc44bea61eb23a0344307c6",
+  "prompts": {},
+  "sessions": {
+    "s_3e8bec2acf431f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0f9e191a-2b50-4ca9-a990-7c3a421bc72c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
