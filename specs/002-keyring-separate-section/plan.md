@@ -81,10 +81,15 @@ UI files only consume it.
 
 ## Complexity Tracking
 
-No constitution violations; nothing to justify.
+No principle violations. One workflow-gate deviation, recorded as the constitution requires:
+
+| Deviation | Why | Simpler alternative rejected because |
+|-----------|-----|--------------------------------------|
+| The in-game checklist has no "interrupted sort" row | Bagger has no sorting (out of scope since 001); there is nothing to interrupt | A placeholder row would always be "skipped" and verify nothing |
 
 ## Notes on 001 documents
 
 001 quickstart rows 33-34 and 001 FR-014/FR-019 describe keys flowing inside Miscellaneous and empty
 keyring slots inside the Empty area. This feature supersedes those layout details. 002 tasks include
-updating the 001 quickstart rows and adding a note in 001 `spec.md` (FR-019) pointing here.
+(T012) updating the 001 quickstart rows (9, 33-34) and adding pointer notes in 001 `spec.md` (FR-014,
+FR-019), `data-model.md` and `contracts/modules.md`.

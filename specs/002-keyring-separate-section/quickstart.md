@@ -41,3 +41,4 @@ Link or copy the repository root to `Interface/AddOns/Bagger` and `/reload`
 | K10 | Fill all bag slots; keyring full | The window fits the screen or is scaled; block fully visible | FR-014a 001 |
 | K11 | Enter combat, change keys, leave combat | Block updates when combat ends; keys usable meanwhile | FR-010 |
 | K12 | `/reload`, login with no Lua errors | No errors (BugSack or `/console scriptErrors 1`) | Constitution gate |
+| K13 | With keys in the keyring, open a vendor, the bank and a mailbox (window closed beforehand); sell one bag item by right-click, attach one to a mail, drag one to the bank | The window opens and closes as in 001; the keyring block is in place in both modes; the bag-item interactions work as before; no "action blocked" | Constitution gate, 001 FR-002a, 001 FR-003 |
