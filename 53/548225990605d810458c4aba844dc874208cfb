@@ -1,0 +1,33 @@
+specs/002-keyring-separate-section/contracts/layout-and-legend.md
+  s_2b298872dcbdb1::t_72367d936c3bef 1-48
+specs/002-keyring-separate-section/data-model.md
+  s_2b298872dcbdb1::t_5561fe2e3f2657 1-46
+specs/002-keyring-separate-section/plan.md
+  s_2b298872dcbdb1::t_4988453e7db5a7 1-90
+specs/002-keyring-separate-section/quickstart.md
+  s_2b298872dcbdb1::t_b79fcea88c2016 1-43
+specs/002-keyring-separate-section/research.md
+  s_2b298872dcbdb1::t_1b139d3fec0b8e 1-76
+specs/002-keyring-separate-section/spec.md
+  s_2b298872dcbdb1::t_ffc06a4c75e5ac 1-183
+specs/002-keyring-separate-section/tasks.md
+  s_2b298872dcbdb1::t_adb4b465aac2cf 1-109
+specs/002-keyring-separate-section/checklists/requirements.md
+  s_2b298872dcbdb1::t_0c4a321e9821a0 1-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "53548225990605d810458c4aba844dc874208cfb",
+  "prompts": {},
+  "sessions": {
+    "s_2b298872dcbdb1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "42a8e83a-43f3-4401-b64e-55e61e60bab1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
