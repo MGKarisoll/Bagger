@@ -47,5 +47,6 @@ Not yet verified in game (rows marked open in `specs/001-combined-bag-categories
 - Right-click use of keys in the keyring section, in and out of combat.
 - The money display renders in game (2026-12-17), but its update after a vendor transaction, zero money
   (`0c`) and six-figure gold are not yet confirmed; the legend panel has not been opened in game.
+- Separate-groups button: highlight reported to remain after turning the setting off (under investigation).
 - The 50 ms refresh batching after bag changes.
 - The bag key, open-all key and bag-slot clicks, and a completely full inventory.

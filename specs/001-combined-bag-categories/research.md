@@ -535,7 +535,7 @@ API slot count 32 but `GetKeyRingSize()` = 8, bag family 0, `ToggleKeyRing` does
 | 9 (re-run) | `?` legend | NOT TESTED | |
 | 24 (re-run) | Specialty bag empties dimmed, footer 0/N when full | NOT TESTED | The keyring case is covered by row 34 only. |
 | 25 (re-run) | Fresh character: no names, continuous grid, `G` button | NOT TESTED | |
-| 26 (re-run) | `G` button toggles groups, tooltip | PARTIAL | 2026-12-18: separated layout visible, button appears active; ON-state tooltip "Раздельные группы: вкл" confirmed by the user; toggle-off (second click, continuous grid, "выкл", highlight gone) not reported |
+| 26 (re-run) | `G` button toggles groups, tooltip | PARTIAL | 2026-12-18: separated layout visible, button appears active; ON-state tooltip "Раздельные группы: вкл" confirmed by the user. Toggle-off, user's words 2026-12-18: the window returns to the continuous grid and the tooltip reads "Раздельные группы: выкл" (both match); **UNRESOLVED DISCREPANCY**: the highlight does not go away (expected: not highlighted when off); cause unconfirmed (mouse-over vs a locked highlight not released) |
 
 **Still VERIFY IN-GAME (R14), open**:
 - How the game opens the default keyring window (bag bar button, key binding, which function;
@@ -725,7 +725,7 @@ the row 26/27 screenshot (see "Row 26 and 27 evidence, 2026-12-18"); the rest ca
 | 23 | Bag key, then vendor and leave: window stays open | NOT TESTED | T026 |
 | 24 | Specialty bag: dimmed empties, footer excludes them | NOT TESTED | T026, T060 re-run: only the keyring case seen (row 34) |
 | 25 | Fresh character: no names, continuous grid, `G` button | PARTIAL | 2026-12-17 screenshot: no category names, no "Пусто" text, one continuous 9-column grid, a `Г` button left of `?`; the not-highlighted state is not provable from the screenshot |
-| 26 | `G` button: groups on rows, highlight, tooltip | PARTIAL | 2026-12-18 screenshot: separated layout visible (each group and the empty slots on their own rows with a small gap); the `Г` button appears active (red). User's words 2026-12-18: tooltip says "Раздельные группы: вкл" (ON state confirmed). Toggle-off (second click) not reported |
+| 26 | `G` button: groups on rows, highlight, tooltip | PARTIAL | 2026-12-18 screenshot: separated layout visible (each group and the empty slots on their own rows with a small gap); the `Г` button appears active (red). User's words 2026-12-18: tooltip says "Раздельные группы: вкл" (ON state confirmed). Toggle-off (user, 2026-12-18): continuous grid returns, tooltip "Раздельные группы: выкл" (match); highlight reported to stay after turning off (does not match; unresolved, cause unconfirmed) |
 | 27 | Separate groups kept after `/reload`, per character | PARTIAL | 2026-12-18 user statement 'Stayed on' (groups on, after `/reload`): the choice persisted on the tested character (`BaggerDB.chars[key].separateGroups`, FR-017). Other character (starts off, keeps its own choice) NOT TESTED |
 | 28 | `G` button in combat | NOT TESTED | no evidence in any section |
 | 29 | Full inventory, button off and on: fits, refresh < 50 ms | NOT TESTED | T042: NOT MEASURED |
@@ -753,7 +753,7 @@ are PARTIAL and need the full version.
    - Row 9: click `?`: six categories with colours, then the dimmed specialty-slot row.
    - Row 10: empty one category, then loot one: the group takes no room, then reappears in order.
    - Rows 17, 18, 20: swap a bag (slot count matches); move the window, `/reload`, log on another character (position kept per character); fresh login with an uncached item (Miscellaneous, recoloured when info arrives). Row 19: 0 money (`0` copper) and a six-figure-gold character (the 32-gold display was readable).
-   - Rows 25-26-27: row 25 is PARTIAL (names absent, grid continuous, button present); still to see: `G`/`Г` button not highlighted on a fresh state (`BaggerDB = nil` + `/reload`); row 26 is PARTIAL (separated layout, an active-looking button and the ON tooltip "Раздельные группы: вкл" seen 2026-12-18); still to see: a second click returning to the continuous grid, the highlight going away, and the tooltip "Раздельные группы: выкл"; row 27 is PARTIAL (`/reload` keeps the choice: user said 'Stayed on' 2026-12-18); still to see: log on a second character and confirm the toggle starts off, switch it on, `/reload`, log back to the first character and confirm each keeps its own choice.
+   - Rows 25-26-27: row 25 is PARTIAL (names absent, grid continuous, button present); still to see: `G`/`Г` button not highlighted on a fresh state (`BaggerDB = nil` + `/reload`); row 26 is PARTIAL (ON: separated layout, active-looking button, tooltip "вкл"; OFF: continuous grid and tooltip "Раздельные группы: выкл" reported 2026-12-18; the highlight is reported to stay after turning off, unresolved); still to check: move the mouse away from the `Г` button and compare it with the `?` button, then `/reload` with groups off and look again; row 27 is PARTIAL (`/reload` keeps the choice: user said 'Stayed on' 2026-12-18); still to see: log on a second character and confirm the toggle starts off, switch it on, `/reload`, log back to the first character and confirm each keeps its own choice.
 2. **At a vendor**: row 14: right-click sells, a purchase works, money updates to match the default UI (the display itself renders).
 3. **At a mailbox, bank, auction house and trade**: row 15: attach, trade and bank drag work like the default bags. Row 16 (any place): shift-click inserts a link; split dialog works. Rows 22 and 23: with the window closed, open each of vendor, mail, bank, AH and trade, then leave: Bagger opens with no default bag frame and closes on leaving; opened with the bag key first, it stays open after leaving. If row 22 fails, stop and report (bare `OpenAllBags()` question).
 4. **In combat**: rows 11, 12, 13, 28: right-click a potion/food (used, no "action blocked"); loot (icon, count, colour update; re-layout after combat); open the bags (window opens, items usable); click `G` (highlight changes at once, no "action blocked", layout changes after combat). Also a `/reload` in combat if possible (pool gap noted in T026).
@@ -845,10 +845,25 @@ ON text. Together with the screenshot, the ON state is covered: separated layout
 continuous grid, highlight gone, tooltip "Раздельные группы: выкл") is NOT reported. Counts unchanged:
 T045 PASS 0, PARTIAL 13, NOT TESTED 24. No task is ticked and no issue closed.
 
+**Update 2026-12-18 (row 26 toggle-off, user's words in chat, ruRU)**: asked about clicking `Г` a second
+time (separate groups OFF), the user answered: "1. the window returns to the continuous grid 2. the
+highlight does not go away 3. the tooltip reads "Раздельные группы: выкл"". Items 1 and 3 match the
+expected results (quickstart §4 row 26). Item 2 does NOT match: after turning off, the button should
+not be highlighted (row 25: not highlighted in the default state). The code (`UI.UpdateGroupsButton`
+in `UI/Frame.lua`: `LockHighlight()` when on, `UnlockHighlight()` when off; `UIPanelButtonTemplate`
+button from `makeTitleButton`) is expected to release the locked highlight, so this is recorded as an
+**UNRESOLVED DISCREPANCY**: reported: highlight stays after turning off; cause unconfirmed (mouse-over
+vs a locked highlight that is not released); the user did not say whether the cursor was still on the
+button (the template's normal mouse-over highlight is not locked and would light it while hovered),
+whether it persists with the mouse away, or after `/reload`. Needs one more check: move the mouse away
+from the button and compare it with the `?` button, then `/reload` with groups off and look again.
+Row 26 stays **PARTIAL**. Counts unchanged: T045 PASS 0, PARTIAL 13, NOT TESTED 24. No task is ticked,
+no issue closed, no code changed.
+
 **Still to report for rows 26 and 27**
-1. Row 26: the ON-state tooltip is reported ("Раздельные группы: вкл"). Still to report: click `Г` again
-   and say whether the window returns to the continuous grid, whether the highlight goes away and
-   whether the tooltip reads "Раздельные группы: выкл".
+1. Row 26: ON state and OFF state (grid, tooltip) are reported. Still to report, to resolve the
+   highlight discrepancy: with groups off, move the mouse away from the `Г` button and compare it with
+   the `?` button (is `Г` still lit?), then `/reload` with groups off and look again.
 2. Row 27: the `/reload` part is reported ('Stayed on'). Still to report: log on a second character and
    confirm the toggle starts off, switch it on, `/reload`, log back to the first character and confirm
    each keeps its own choice.
