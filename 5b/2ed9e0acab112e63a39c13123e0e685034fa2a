@@ -1,0 +1,19 @@
+README.md
+  s_0ea6424c95a869::t_7fc9cb0afadf6e 39,44-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5b2ed9e0acab112e63a39c13123e0e685034fa2a",
+  "prompts": {},
+  "sessions": {
+    "s_0ea6424c95a869": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "161bccd9-9583-4154-9c48-59182c2b3cfe",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
