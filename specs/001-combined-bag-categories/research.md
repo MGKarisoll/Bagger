@@ -486,7 +486,7 @@ brackets (PR #105, issue #104); empty slots were invisible when the template art
 | 12 | Loot during combat | NOT TESTED | |
 | 20 | Fresh login with an uncached item | NOT TESTED | |
 
-**Still to run in game**: rows 6, 7, 8, 9, 10, 12, 20, plus the full version of row 5 (count the
+**Still to run in game**: rows 6, 7, 8, 9 (click `?`, see the legend panel; the tooltip "Легенда" was seen 2026-12-18), 10, 12, 20, plus the full version of row 5 (count the
 items in the right group with the right bracket colour, at least 95% correct, and note any
 misplaced item with its class/subclass).
 
@@ -532,7 +532,7 @@ API slot count 32 but `GetKeyRingSize()` = 8, bag family 0, `ToggleKeyRing` does
 | 36 | Right-click a key, in and out of combat | NOT TESTED | |
 | 37 | `/bagger debug` prints keyring bag ID and size | NOT TESTED | |
 | 5 (re-run) | 3+ items of each category, brackets | NOT TESTED | Brackets visible (f), but no per-category count. |
-| 9 (re-run) | `?` legend | NOT TESTED | |
+| 9 (re-run) | `?` legend | PARTIAL | 2026-12-18: tooltip "Легенда" only, see "Tooltip screenshots, 2026-12-18"; panel not seen |
 | 24 (re-run) | Specialty bag empties dimmed, footer 0/N when full | NOT TESTED | The keyring case is covered by row 34 only. |
 | 25 (re-run) | Fresh character: no names, continuous grid, `G` button | NOT TESTED | |
 | 26 (re-run) | `G` button toggles groups, tooltip | PASS | 2026-12-18, see "Row 26 and 27 evidence": separated layout (screenshot), ON tooltip "Раздельные группы: вкл" and OFF tooltip "Раздельные группы: выкл", click back to the continuous grid (user words); the highlight after turning off is mouse-over only (user: "Only on hover"). Limit: the highlight staying while ON is judged from the screenshot (button drawn red/active), not from a user statement |
@@ -693,8 +693,8 @@ open ("In progress") until the user has run the rows listed at the end.
 
 ### Quickstart §4 rows (rows 1-37; no later rows exist)
 
-Status values are copied from the earlier sections. PASS: 1 (row 26, 2026-12-18). PARTIAL: 12 (rows 1, 2, 4, 5, 14, 19, 25,
-27, 30, 31, 33, 34). NOT TESTED: 24 (the rest). Rows 2, 14, 19 and 25
+Status values are copied from the earlier sections. PASS: 1 (row 26, 2026-12-18). PARTIAL: 13 (rows 1, 2, 4, 5, 9, 14, 19, 25,
+27, 30, 31, 33, 34). NOT TESTED: 23 (the rest). Rows 9 and 25 got tooltip-screenshot notes on 2026-12-18 (see "Tooltip screenshots, 2026-12-18"). Rows 2, 14, 19 and 25
 were updated on 2026-12-17 from the first anywhere results; rows 26, 31, 33 and 34 on 2026-12-18 from
 the row 26/27 screenshot (see "Row 26 and 27 evidence, 2026-12-18"); the rest carry over unchanged.
 
@@ -708,7 +708,7 @@ the row 26/27 screenshot (see "Row 26 and 27 evidence, 2026-12-18"); the rest ca
 | 6 | Grey weapon lands in Junk | NOT TESTED | T036: no grey items in the bags |
 | 7 | Quest-starter item of a non-quest class | NOT TESTED | T036, T041 audit (R4-behaviour OPEN) |
 | 8 | Hover: tooltip, icon, count, cooldown | NOT TESTED | T036: icons and counts visible, tooltips and cooldowns not reported |
-| 9 | `?` legend: six categories, specialty row | NOT TESTED | T036: button seen, panel not opened |
+| 9 | `?` legend: six categories, specialty row | PARTIAL | T036: button seen, panel not opened. 2026-12-18 screenshot: the `?` button tooltip reads "Легенда" (tooltip text only). The legend PANEL was not seen: the six categories with colours and the dimmed specialty-slot row are NOT verified |
 | 10 | Empty one category, loot one | NOT TESTED | T036 |
 | 11 | Right-click potion/food in combat | NOT TESTED | T026 |
 | 12 | Loot during combat | NOT TESTED | T036 |
@@ -724,7 +724,7 @@ the row 26/27 screenshot (see "Row 26 and 27 evidence, 2026-12-18"); the rest ca
 | 22 | Game opens/closes bags at vendor, mail, bank, AH, trade | NOT TESTED | T026, T041 audit (R5-game-open OPEN) |
 | 23 | Bag key, then vendor and leave: window stays open | NOT TESTED | T026 |
 | 24 | Specialty bag: dimmed empties, footer excludes them | NOT TESTED | T026, T060 re-run: only the keyring case seen (row 34) |
-| 25 | Fresh character: no names, continuous grid, `G` button | PARTIAL | 2026-12-17 screenshot: no category names, no "Пусто" text, one continuous 9-column grid, a `Г` button left of `?`; the not-highlighted state is not provable from the screenshot |
+| 25 | Fresh character: no names, continuous grid, `G` button | PARTIAL | 2026-12-17 screenshot: no category names, no "Пусто" text, one continuous 9-column grid, a `Г` button left of `?`; the not-highlighted state is not provable from the screenshot. 2026-12-18 screenshot (OFF/default state): the title bar shows the `Г` button drawn in the same dark-red style as `?`, and no category names or "Пусто" text in the visible top part of the grid. The fresh-state check (`BaggerDB = nil` + `/reload`) and the full window were not shown |
 | 26 | `G` button: groups on rows, highlight, tooltip | PASS | 2026-12-18 screenshot: separated layout (each group and the empty slots on their own rows with a small gap); the `Г` button appears active (red). User's words 2026-12-18: ON tooltip "Раздельные группы: вкл"; toggle-off: continuous grid returns, tooltip "Раздельные группы: выкл"; with the mouse away the button is lit "Only on hover" (the normal mouse-over highlight, no locked highlight left). Limit: the highlight staying while ON is judged from the screenshot appearance, not from a user statement |
 | 27 | Separate groups kept after `/reload`, per character | PARTIAL | 2026-12-18 user statement 'Stayed on' (groups on, after `/reload`): the choice persisted on the tested character (`BaggerDB.chars[key].separateGroups`, FR-017). Other character (starts off, keeps its own choice) NOT TESTED |
 | 28 | `G` button in combat | NOT TESTED | no evidence in any section |
@@ -741,7 +741,7 @@ the row 26/27 screenshot (see "Row 26 and 27 evidence, 2026-12-18"); the rest ca
 ### Still to run in game to complete T045
 
 Run the rows in this order (grouped to limit travel); each expected result is the one in
-quickstart §4. Report anything that differs, with the exact message. Rows 1, 2, 4, 5, 27, 30, 31, 33 and 34
+quickstart §4. Report anything that differs, with the exact message. Rows 1, 2, 4, 5, 9, 27, 30, 31, 33 and 34
 are PARTIAL and need the full version.
 
 1. **Anywhere, no setup** (also run the §3 `BAG_UPDATE` listener line from the T041 audit; the `GetContainerItemCooldown` and `MoneyFrame_SetType`/`BaggerMoneyFrame` lines were run 2026-12-17):
@@ -750,10 +750,10 @@ are PARTIAL and need the full version.
    - Row 3: Escape or bag key again: the window closes.
    - Rows 5-6-7: carry 3+ items per category (and a grey weapon, a quest-starter item): right group and bracket colour, at least 95% correct; the grey weapon is in Junk; the quest-starter is in Quest items.
    - Row 8: hover items: normal tooltip; icon, count and cooldown readable.
-   - Row 9: click `?`: six categories with colours, then the dimmed specialty-slot row.
+   - Row 9 (PARTIAL: tooltip "Легенда" seen 2026-12-18): click `?`, report or screenshot the legend panel: six categories with their colours, then the dimmed specialty-slot row.
    - Row 10: empty one category, then loot one: the group takes no room, then reappears in order.
    - Rows 17, 18, 20: swap a bag (slot count matches); move the window, `/reload`, log on another character (position kept per character); fresh login with an uncached item (Miscellaneous, recoloured when info arrives). Row 19: 0 money (`0` copper) and a six-figure-gold character (the 32-gold display was readable).
-   - Rows 25 and 27: row 25 is PARTIAL (names absent, grid continuous, button present); still to see: `G`/`Г` button not highlighted on a fresh state (`BaggerDB = nil` + `/reload`). Row 26 is PASS (2026-12-18; see "Row 26 and 27 evidence"). Row 27 is PARTIAL (`/reload` keeps the choice: user said 'Stayed on' 2026-12-18); still to see: log on a second character and confirm the toggle starts off, switch it on, `/reload`, log back to the first character and confirm each keeps its own choice.
+   - Rows 25 and 27: row 25 is PARTIAL (names absent, grid continuous, button present; 2026-12-18 screenshot: `Г` in the same style as `?` in the OFF state); still to see: `G`/`Г` button not highlighted on a fresh state (`BaggerDB = nil` + `/reload`) and the full window. Row 26 is PASS (2026-12-18; see "Row 26 and 27 evidence"). Row 27 is PARTIAL (`/reload` keeps the choice: user said 'Stayed on' 2026-12-18); still to see: log on a second character and confirm the toggle starts off, switch it on, `/reload`, log back to the first character and confirm each keeps its own choice.
 2. **At a vendor**: row 14: right-click sells, a purchase works, money updates to match the default UI (the display itself renders).
 3. **At a mailbox, bank, auction house and trade**: row 15: attach, trade and bank drag work like the default bags. Row 16 (any place): shift-click inserts a link; split dialog works. Rows 22 and 23: with the window closed, open each of vendor, mail, bank, AH and trade, then leave: Bagger opens with no default bag frame and closes on leaving; opened with the bag key first, it stays open after leaving. If row 22 fails, stop and report (bare `OpenAllBags()` question).
 4. **In combat**: rows 11, 12, 13, 28: right-click a potion/food (used, no "action blocked"); loot (icon, count, colour update; re-layout after combat); open the bags (window opens, items usable); click `G` (highlight changes at once, no "action blocked", layout changes after combat). Also a `/reload` in combat if possible (pool gap noted in T026).
@@ -881,3 +881,25 @@ open).
 2. Row 27: the `/reload` part is reported ('Stayed on'). Still to report: log on a second character and
    confirm the toggle starts off, switch it on, `/reload`, log back to the first character and confirm
    each keeps its own choice.
+
+## Tooltip screenshots, 2026-12-18
+
+The user sent **two screenshots with no words** (client 1.60.1, build 71427, ruRU). Only what is
+visible is recorded; no task is ticked and no issue is closed (#54, #48, #129, #51, #50, #45 stay open).
+
+**Screenshot 1** (top of the Bagger window): a continuous grid (separate groups OFF) and a tooltip
+"Раздельные группы: выкл" next to the title-bar buttons, the cursor over `Г`. The `Г`, `?` and close
+buttons are visible, `Г` in the same dark-red style as `?`. No category names or "Пусто" text in the
+visible part of the window. This matches the OFF tooltip the user reported earlier (row 26 stays PASS).
+
+**Screenshot 2** (top of the Bagger window): a tooltip "Легенда" next to the title-bar buttons, the
+cursor over `?`. The tooltip text is correct (`ns.L.LEGEND` in ruRU). The legend PANEL is **not**
+visible in the screenshot (not clicked, or out of frame: unknown).
+
+**What it does NOT show**: the legend panel content (six categories with colours, the dimmed
+specialty-slot row); the fresh state (`BaggerDB = nil` + `/reload`); the lower part of the window.
+
+**Status changes**: row 9 NOT TESTED -> PARTIAL (tooltip only); row 25 stays PARTIAL (extra note);
+row 26 stays PASS. Counts now: T045 PASS 1 (row 26), PARTIAL 13 (rows 1, 2, 4, 5, 9, 14, 19, 25, 27,
+30, 31, 33, 34), NOT TESTED 23. Row 9 still needs: click `?`, report or screenshot the legend panel
+(six categories with their colours, then the dimmed specialty-slot row).
