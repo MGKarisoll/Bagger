@@ -135,6 +135,28 @@ describe("Inventory keyring", function()
         assert.are.equal("MISC", list[1].category)
     end)
 
+    it("tags keyring records keyring == true and carried bags false", function()
+        bags[0] = { false }
+        families[1] = 1
+        bags[1] = { false }
+        bags[-1] = { { itemID = 9, classID = 13 }, false }
+        ns.Inventory.ScanAll()
+        assert.is_true(ns.Inventory.slots[-1][1].keyring)
+        assert.is_true(ns.Inventory.slots[-1][2].keyring)
+        assert.is_true(ns.Inventory.slots[-1][1].specialty)
+        assert.is_false(ns.Inventory.slots[0][1].keyring)
+        assert.is_false(ns.Inventory.slots[1][1].keyring)
+        assert.is_true(ns.Inventory.slots[1][1].specialty)
+    end)
+
+    it("gives every record keyring == false when the client has no keyring", function()
+        keyring = nil
+        bags[0] = { false, false }
+        ns.Inventory.ScanAll()
+        assert.is_false(ns.Inventory.slots[0][1].keyring)
+        assert.is_false(ns.Inventory.slots[0][2].keyring)
+    end)
+
     it("marks and flushes the keyring on BAG_UPDATE(-1) and ignores other non-carried bags", function()
         bags[-1] = { false, false }
         bags[5] = { false }
