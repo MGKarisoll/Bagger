@@ -524,10 +524,10 @@ API slot count 32 but `GetKeyRingSize()` = 8, bag family 0, `ToggleKeyRing` does
 | Row | Scenario | Status | Evidence / what is missing |
 |---|---|---|---|
 | 30 | Hearthstone first, flat layout | PARTIAL | An icon that looks like the Hearthstone is the first slot (a). Not confirmed that it is the Hearthstone, nor that it is absent from Miscellaneous, nor its bracket colour; the Quest group following without a break was not reported. |
-| 31 | Hearthstone, separate groups on | NOT TESTED | Screenshot is the flat layout only. |
+| 31 | Hearthstone, separate groups on | PARTIAL | Flat layout only in the first screenshot. 2026-12-18 screenshot (separate groups on): the Hearthstone sits alone on the first row and the first category group starts on the next row. Bracket colour not confirmed as Miscellaneous; moving it is row 32 (untested). |
 | 32 | Move the Hearthstone, `/reload` | NOT TESTED | |
-| 33 | Keys after the carried items, Miscellaneous bracket | PARTIAL | Five keys sit after all carried items, in bag order, with brackets visible (b, f). The bracket colour was not confirmed to be the Miscellaneous colour. |
-| 34 | Empty keyring slots dimmed and last; footer excludes them; 0/N when general slots are full | PARTIAL | 3 empty keyring slots look dimmed and are last in the Empty area (c); footer 25/76 does not count the keyring (d). The case with every general-purpose slot full (0/N) was not tested. |
+| 33 | Keys after the carried items, Miscellaneous bracket | PARTIAL | Five keys sit after all carried items, in bag order, with brackets visible (b, f). The bracket colour was not confirmed to be the Miscellaneous colour. 2026-12-18 (separated layout): keys at the end of the Miscellaneous group; colour still unconfirmed. |
+| 34 | Empty keyring slots dimmed and last; footer excludes them; 0/N when general slots are full | PARTIAL | 3 empty keyring slots look dimmed and are last in the Empty area (c); footer 25/76 does not count the keyring (d). The case with every general-purpose slot full (0/N) was not tested. 2026-12-18: again dimmer and last, footer 26/76. |
 | 35 | Keyring key/button opens `BaggerFrame`, no default keyring window | NOT TESTED | |
 | 36 | Right-click a key, in and out of combat | NOT TESTED | |
 | 37 | `/bagger debug` prints keyring bag ID and size | NOT TESTED | |
@@ -535,7 +535,7 @@ API slot count 32 but `GetKeyRingSize()` = 8, bag family 0, `ToggleKeyRing` does
 | 9 (re-run) | `?` legend | NOT TESTED | |
 | 24 (re-run) | Specialty bag empties dimmed, footer 0/N when full | NOT TESTED | The keyring case is covered by row 34 only. |
 | 25 (re-run) | Fresh character: no names, continuous grid, `G` button | NOT TESTED | |
-| 26 (re-run) | `G` button toggles groups, tooltip | NOT TESTED | |
+| 26 (re-run) | `G` button toggles groups, tooltip | PARTIAL | 2026-12-18: separated layout visible, button appears active; tooltip and toggle-off not reported |
 
 **Still VERIFY IN-GAME (R14), open**:
 - How the game opens the default keyring window (bag bar button, key binding, which function;
@@ -544,8 +544,8 @@ API slot count 32 but `GetKeyRingSize()` = 8, bag family 0, `ToggleKeyRing` does
   grows past its current size.
 - Whether `SetID(-1)` works on an item button holder: right-click on a key (row 36).
 
-**Still to run in game**: rows 30 (confirm), 31, 32, 33 (bracket colour), 34 (full general slots),
-35, 36, 37, and the re-runs of 5, 9, 24, 25, 26.
+**Still to run in game**: rows 30 (confirm), 31 (bracket colour), 32, 33 (bracket colour), 34 (full general slots),
+35, 36, 37, and the re-runs of 5, 9, 24, 25, 26 (tooltip and toggle-off).
 
 ## T039 US3 gold display in-game results, 2026-12-17 (PARTIAL)
 
@@ -570,6 +570,8 @@ open ("In progress") until the user has run rows 14 and 19.
 |---|---|---|---|
 | 14 | Vendor: right-click to sell; buy something | PARTIAL | 2026-12-17 (see "Anywhere rows, first results"): the money display renders at the footer's right end (`32` gold, `21` silver, `59` copper, coin icons). Not tested: the update after a sale or purchase and the match with the default UI. |
 | 19 | Character with 0 money / large gold | PARTIAL | 2026-12-17: the display is readable at width 320 and does not overlap `26/76`, but 32 gold is not a large-gold case. Not tested: `0c` for zero money and six-figure gold. |
+
+**Seen 2026-12-18** (row 26/27 screenshot, separated layout): the money display again renders as `32` gold, `21` silver, `59` copper with coin icons at the footer's right. Rows 14 and 19 stay PARTIAL (no vendor update, no zero or six-figure money).
 
 **Seen 2026-12-17** (first anywhere results): `BaggerMoneyFrame` renders at the bottom right of the
 footer with coin icons (32g 21s 59c, readable, no overlap with `26/76`); `MoneyFrame_SetType` and
@@ -691,9 +693,10 @@ open ("In progress") until the user has run the rows listed at the end.
 
 ### Quickstart §4 rows (rows 1-37; no later rows exist)
 
-Status values are copied from the earlier sections. PASS: 0. PARTIAL: 10 (rows 1, 2, 4, 5, 14, 19, 25,
-30, 33, 34). NOT TESTED: 27 (the rest). No row has a recorded in-game PASS. Rows 2, 14, 19 and 25
-were updated on 2026-12-17 from the first anywhere results (the rest carry over unchanged).
+Status values are copied from the earlier sections. PASS: 0. PARTIAL: 12 (rows 1, 2, 4, 5, 14, 19, 25,
+26, 30, 31, 33, 34). NOT TESTED: 25 (the rest). No row has a recorded in-game PASS. Rows 2, 14, 19 and 25
+were updated on 2026-12-17 from the first anywhere results; rows 26, 31, 33 and 34 on 2026-12-18 from
+the row 26/27 screenshot (see "Row 26 and 27 evidence, 2026-12-18"); the rest carry over unchanged.
 
 | Row | Scenario | Status | Evidence |
 |---|---|---|---|
@@ -722,15 +725,15 @@ were updated on 2026-12-17 from the first anywhere results (the rest carry over 
 | 23 | Bag key, then vendor and leave: window stays open | NOT TESTED | T026 |
 | 24 | Specialty bag: dimmed empties, footer excludes them | NOT TESTED | T026, T060 re-run: only the keyring case seen (row 34) |
 | 25 | Fresh character: no names, continuous grid, `G` button | PARTIAL | 2026-12-17 screenshot: no category names, no "Пусто" text, one continuous 9-column grid, a `Г` button left of `?`; the not-highlighted state is not provable from the screenshot |
-| 26 | `G` button: groups on rows, highlight, tooltip | NOT TESTED | T060 re-run (a group-toggle-on screenshot exists in T036, but the button click and tooltip were not reported) |
-| 27 | Separate groups kept after `/reload`, per character | NOT TESTED | no evidence in any section |
+| 26 | `G` button: groups on rows, highlight, tooltip | PARTIAL | 2026-12-18 screenshot: separated layout visible (each group and the empty slots on their own rows with a small gap); the `Г` button appears active (red). Tooltip and toggle-off (second click) not reported |
+| 27 | Separate groups kept after `/reload`, per character | NOT TESTED | 2026-12-18: nothing about `/reload` or another character was reported |
 | 28 | `G` button in combat | NOT TESTED | no evidence in any section |
 | 29 | Full inventory, button off and on: fits, refresh < 50 ms | NOT TESTED | T042: NOT MEASURED |
 | 30 | Hearthstone first slot, flat layout | PARTIAL | T060: an icon that looks like the Hearthstone is first; not confirmed, absence from Miscellaneous and bracket colour unchecked |
-| 31 | Hearthstone, separate groups on | NOT TESTED | T060 |
+| 31 | Hearthstone, separate groups on | PARTIAL | 2026-12-18 screenshot: with separate groups on, the Hearthstone sits alone on the first row and the first category group starts on the next row. Its bracket colour is not confirmed as Miscellaneous; moving it is row 32 (untested) |
 | 32 | Move the Hearthstone, `/reload`: still first | NOT TESTED | T060 |
-| 33 | Keys after carried items, Miscellaneous bracket | PARTIAL | T060: five keys after all carried items in bag order, brackets visible; Miscellaneous colour not confirmed |
-| 34 | Empty keyring slots dimmed and last; footer excludes them; 0/N | PARTIAL | T060: 3 empty keyring slots dimmed and last, footer 25/76; the 0/N case with full general slots not tested |
+| 33 | Keys after carried items, Miscellaneous bracket | PARTIAL | T060: five keys after all carried items in bag order, brackets visible; Miscellaneous colour not confirmed. 2026-12-18 (separated layout): keys at the end of the Miscellaneous group, after its other items; bracket colour still not confirmed |
+| 34 | Empty keyring slots dimmed and last; footer excludes them; 0/N | PARTIAL | T060: 3 empty keyring slots dimmed and last, footer 25/76; 2026-12-18: again dimmer and last, footer 26/76 excludes the keyring; the 0/N case with full general slots not tested |
 | 35 | Keyring key/button opens `BaggerFrame`, no default keyring window | NOT TESTED | T060 (R14-window OPEN) |
 | 36 | Right-click a key, in and out of combat | NOT TESTED | T060 (R14-setid OPEN) |
 | 37 | `/bagger debug` prints keyring bag ID and slot count | NOT TESTED | T060 |
@@ -738,7 +741,7 @@ were updated on 2026-12-17 from the first anywhere results (the rest carry over 
 ### Still to run in game to complete T045
 
 Run the rows in this order (grouped to limit travel); each expected result is the one in
-quickstart §4. Report anything that differs, with the exact message. Rows 1, 2, 4, 5, 30, 33 and 34
+quickstart §4. Report anything that differs, with the exact message. Rows 1, 2, 4, 5, 26, 30, 31, 33 and 34
 are PARTIAL and need the full version.
 
 1. **Anywhere, no setup** (also run the §3 `BAG_UPDATE` listener line from the T041 audit; the `GetContainerItemCooldown` and `MoneyFrame_SetType`/`BaggerMoneyFrame` lines were run 2026-12-17):
@@ -750,13 +753,13 @@ are PARTIAL and need the full version.
    - Row 9: click `?`: six categories with colours, then the dimmed specialty-slot row.
    - Row 10: empty one category, then loot one: the group takes no room, then reappears in order.
    - Rows 17, 18, 20: swap a bag (slot count matches); move the window, `/reload`, log on another character (position kept per character); fresh login with an uncached item (Miscellaneous, recoloured when info arrives). Row 19: 0 money (`0` copper) and a six-figure-gold character (the 32-gold display was readable).
-   - Rows 25-26-27: row 25 is PARTIAL (names absent, grid continuous, button present); still to see: `G`/`Г` button not highlighted on a fresh state (`BaggerDB = nil` + `/reload`); rows 26-27: click `G`: groups start new rows, highlighted, tooltip "on", click again "off"; `/reload` and another character: choice kept per character.
+   - Rows 25-26-27: row 25 is PARTIAL (names absent, grid continuous, button present); still to see: `G`/`Г` button not highlighted on a fresh state (`BaggerDB = nil` + `/reload`); row 26 is PARTIAL (separated layout and an active-looking button seen 2026-12-18); still to see: the tooltip "Раздельные группы: вкл", a second click returning to the continuous grid with tooltip "выкл"; row 27 (untested): `/reload` keeps the choice, another character keeps its own.
 2. **At a vendor**: row 14: right-click sells, a purchase works, money updates to match the default UI (the display itself renders).
 3. **At a mailbox, bank, auction house and trade**: row 15: attach, trade and bank drag work like the default bags. Row 16 (any place): shift-click inserts a link; split dialog works. Rows 22 and 23: with the window closed, open each of vendor, mail, bank, AH and trade, then leave: Bagger opens with no default bag frame and closes on leaving; opened with the bag key first, it stays open after leaving. If row 22 fails, stop and report (bare `OpenAllBags()` question).
 4. **In combat**: rows 11, 12, 13, 28: right-click a potion/food (used, no "action blocked"); loot (icon, count, colour update; re-layout after combat); open the bags (window opens, items usable); click `G` (highlight changes at once, no "action blocked", layout changes after combat). Also a `/reload` in combat if possible (pool gap noted in T026).
 5. **With a specialty bag**: row 24: empty slots dimmed and last in the Empty area, footer excludes them and reads 0/N once the general slots are full, an item put into a dimmed slot looks normal.
 6. **With a keyring**: rows 33, 34, 35, 36, 37: keys after the carried items with the Miscellaneous bracket; empty keyring slots dimmed and last, footer 0/N with the general slots full; the keyring key/button opens `BaggerFrame` and no default keyring window (note which function/button opens it); right-click a key in and out of combat uses it; `/bagger debug` prints keyring bag `-1` and `GetKeyRingSize()` slots (8 at the last check).
-7. **With the Hearthstone**: rows 30, 31, 32: first slot in the flat layout, then Quest follows without a break, not repeated in Miscellaneous, Miscellaneous bracket colour; with separate groups on it sits alone at the start of the first row; moved to another bag or the last slot and `/reload`, it is still first and nothing else reorders.
+7. **With the Hearthstone**: rows 30, 31, 32: first slot in the flat layout, then Quest follows without a break, not repeated in Miscellaneous, Miscellaneous bracket colour; with separate groups on it sits alone at the start of the first row (seen 2026-12-18; bracket colour still to confirm); moved to another bag or the last slot and `/reload`, it is still first and nothing else reorders.
 8. **Full inventory plus `/bagger debug`**: rows 4 and 29 (and T042): fill every general-purpose slot, open the window with the button off and on: every item shown once, free 0/N, the window fits at the default scale; `/bagger debug` last refresh under 50 ms (read it after several refreshes, report the worst of three).
 9. **Other addons disabled**: row 21 (SC-005): disable every other addon, then repeat rows 1-4: Bagger works standalone, no Lua errors.
 
@@ -780,3 +783,56 @@ and no task changes state (T026, T036, T039, T041, T042, T045, T060 stay open).
 - No default bag frame is visible, but the bag key, open-all key and bag-slot clicks were not reported: row 2 stays PARTIAL.
 - 32 gold is not a "large gold" case; the update on `PLAYER_MONEY` after a vendor transaction and `0c` for zero money are untested (rows 14, 19 stay PARTIAL, R9-render keeps OPEN parts).
 - Row 5 stays PARTIAL (grouping seen, items not counted). The legend was not opened (row 9 NOT TESTED). Rows 6, 7, 8, 10, 17, 18, 20, 26 and 27 are NOT TESTED; the cooldown API existing says nothing about a cooldown shown on a hovered item.
+
+## Row 26 and 27 evidence, 2026-12-18
+
+The user asked to record rows 26 and 27 and sent **one screenshot with no words**, so no pass/fail
+statement exists for either row. Client 1.60.1, build 71427, ruRU, taken after updating the addon
+from main. Nothing here is a PASS; no task changes state and no issue is closed (#54, #48 and #129
+stay open).
+
+**Evidence (screenshot of the Bagger window, separated layout)**
+- The title bar shows the `Г` button, the `?` button and the close button. The `Г` button is drawn
+  in an active (red) state; the user did not describe it, so it is recorded as "appears active (red)
+  in the screenshot".
+- The first row holds a single item (the Hearthstone icon, with a corner bracket) alone. The Quest
+  items group (2 rows) starts on its own row below it with a small gap; then a group with one item
+  (Equipment) alone on its row; then Consumables (2 rows); then Crafting (2 rows); then
+  Miscellaneous, whose last items are the keys (red, purple, a hammer-like key, two silver keys) at
+  the end of that group's single row.
+- After a gap, the Empty area is three rows of empty slots with the default empty-slot art; the
+  last three look dimmer (the keyring's three empty slots).
+- Footer: `26/76` at the left; money `32` gold, `21` silver, `59` copper with coin icons at the right.
+- No category names, no "Пусто" text, no default bag frame next to the window.
+
+**What it shows**: the toggle can turn the separated layout on (each group, and the empty slots, on
+their own rows with a small gap).
+
+**What it does NOT show**
+- The `Г` tooltip text ("Раздельные группы: вкл").
+- A second click returning to the continuous grid, with the tooltip "выкл".
+- Persistence after `/reload`, or per-character behaviour (row 27).
+- That the button is highlighted because of the toggle: the red state is not described by the user.
+- The Hearthstone's bracket colour or the keys' bracket colour as Miscellaneous (not confirmed from
+  the picture); moving the Hearthstone (row 32); the 0/N footer case; vendor money updates or zero
+  money.
+
+**Status changes (T045 table, T060 and T039 sections updated to match)**
+
+| Row | Before | After | Why |
+|---|---|---|---|
+| 26 | NOT TESTED | PARTIAL | Separated layout visible, button appears active; tooltip and toggle-off not reported |
+| 27 | NOT TESTED | NOT TESTED | Nothing about `/reload` or another character reported |
+| 31 | NOT TESTED | PARTIAL | Hearthstone alone on the first row, first group on the next row; bracket colour unconfirmed |
+| 33 | PARTIAL | PARTIAL | Keys at the end of Miscellaneous after its other items; colour unconfirmed |
+| 34 | PARTIAL | PARTIAL | Empty keyring slots last and dimmer, footer 26/76 excludes them; 0/N untested |
+| 14, 19 | PARTIAL | PARTIAL | Money renders `32 | 21 | 59`; vendor update and zero money untested |
+
+Counts after this: T045 PASS 0, PARTIAL 12 (rows 1, 2, 4, 5, 14, 19, 25, 26, 30, 31, 33, 34),
+NOT TESTED 25.
+
+**Still to report for rows 26 and 27**
+1. Row 26: hover the `Г` button with groups on and report the tooltip text; click it again and report
+   whether the window returns to the continuous grid, the button highlight and the tooltip ("выкл").
+2. Row 27: turn groups on, `/reload`, and report whether the separated layout is kept; then log on
+   another character and report whether it has its own (default off) choice.
