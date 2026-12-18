@@ -85,7 +85,7 @@ No setup phase: the project, tooling and test harness exist from feature 001.
 
 - [X] T012 [P] Update the superseded 001 text: in `specs/001-combined-bag-categories/spec.md` add a note under FR-019 pointing to `specs/002-keyring-separate-section/spec.md`, and in `specs/001-combined-bag-categories/quickstart.md` rows 33-34 replace the "inside the Miscellaneous group / Empty area" expectation with a pointer to quickstart K1-K5 of feature 002
 - [X] T013 [P] Add an `## [Unreleased]` entry to `CHANGELOG.md` for the separate keyring block and the legend entry (no version bump in this feature)
-- [ ] T014 Run `luacheck .` (0 warnings, 0 errors) and `busted` (all green); report if either tool is missing. Depends on T001-T013
+- [X] T014 Run `luacheck .` (0 warnings, 0 errors) and `busted` (all green); report if either tool is missing. Depends on T001-T013
 - [ ] T015 In-game verification (needs the user): run `specs/002-keyring-separate-section/quickstart.md` §3 K1-K12 on the WoW Forever client (ruRU), record the results and any failure in `specs/002-keyring-separate-section/research.md` under "Checklist results" and add the outcome to the `CHANGELOG.md` entry. Depends on T014
 
 ---
