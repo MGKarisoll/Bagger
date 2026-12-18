@@ -67,8 +67,8 @@ Run each line in game. Record the results in research.md and set `## Interface:`
 The first four keyring lines (research R14) were run on 2026-12-17 (client 1.60.1, ruRU) and are
 verified: `keyring 32 0 -1 nil`, `fn nil table function function function` (`ToggleKeyRing` does not
 exist), `free 27 family 0`, `size 8 32` (the keyring shows 8 slots, `GetKeyRingSize()`; 32 is the API
-maximum). The `ContainerFrame2` line and the "window open" variants were not run; T060 still needs:
-how the game opens the default keyring window, whether `BAG_UPDATE` fires with bag `-1` on key
+maximum). The `ContainerFrame2` line and the "window open" variants were not run. How the game opens the default keyring window is verified (2026-12-18: `B`, open all bags, opens it with the bags; Bagger hides it); T060 still needs:
+whether `BAG_UPDATE` fires with bag `-1` on key
 changes and growth (the `BL` listener lines above print each event with its bag ID; the check line
 should print `true true`; the last line removes the listener, so run it when done; `/reload` also
 removes it). Done 2026-12-18 in a multi-bag burst: `BAG_UPDATE -1` fires; still to run: add or remove a
@@ -136,7 +136,7 @@ show the same thin Bagger frame and no blue template frame. If a blue frame pers
 | 32 | Move the Hearthstone to another bag / the last slot, `/reload` | It is still first; moving it does not reorder anything else | FR-018 |
 | 33 | Carry keys in the keyring; open the window | The keys appear after the items of the carried bags (flat: inside the Miscellaneous group, in bag order, i.e. after the other Miscellaneous items), with the Miscellaneous bracket colour | FR-019, US1-7 |
 | 34 | Keyring with empty slots (8 slots on this client, 5 keys + 3 empty in the 2026-12-17 check; no phantom empties up to 32); fill every general-purpose slot | The empty keyring slots are dimmed and come last in the Empty area (after general-purpose empties); the footer count leaves them out and reads 0/N | FR-019, FR-005 |
-| 35 | Press the keyring key or button (note which function/button opens the default window); add a key to a full keyring; open bags at a vendor | `BaggerFrame` opens/toggles; no default keyring window ("Связка ключей") appears next to Bagger | FR-020 |
+| 35 | Press the keyring key or button (verified 2026-12-18: `B` (open all bags) opens the default keyring window with the bags; Bagger hides it); add a key to a full keyring; open bags at a vendor | `BaggerFrame` opens/toggles; no default keyring window ("Связка ключей") appears next to Bagger | FR-020 |
 | 36 | Right-click a key (e.g. at a locked door or lockbox), in and out of combat | The key is used like from the default keyring; no "action blocked" | FR-019, FR-003 |
 | 37 | `/bagger debug` | Prints the keyring bag ID (`-1` expected) and its slot count (`GetKeyRingSize()`, 8 at the check, not 32); matches the §3 keyring lines | FR-021, R14 |
 
