@@ -5,7 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- Addon list icon (`## IconTexture: Interface\Icons\INV_Misc_Bag_08` in `Bagger.toc`) replacing the red
+  question mark. Not yet checked in game: reload the client and open the AddOns list.
+- Russian addon description (`## Notes-ruRU` in `Bagger.toc`) for the ruRU client. Not yet checked in
+  game: reload the client and open the AddOns list.
 
 ## [0.1.0] - 2026-12-18
 
