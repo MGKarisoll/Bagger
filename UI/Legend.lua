@@ -18,7 +18,8 @@ local WIDTH = 190
 
 -- Pure: ordered rows { key, labelKey, color } for ns.Categories.list (display order).
 -- `categories` is ns.Categories; the specialty row is added by the frame code.
-function Legend.Rows(categories)
+-- With `hasKeyring` a text-only KEYRING row (no color) is appended last (002 FR-012).
+function Legend.Rows(categories, hasKeyring)
     local rows = {}
     if type(categories) ~= "table" then
         return rows
@@ -29,6 +30,9 @@ function Legend.Rows(categories)
             labelKey = cat.labelKey,
             color = { r = cat.color.r, g = cat.color.g, b = cat.color.b },
         }
+    end
+    if hasKeyring then
+        rows[#rows + 1] = { key = "KEYRING", labelKey = "KEYRING_SECTION" }
     end
     return rows
 end
@@ -52,7 +56,9 @@ local function setColor(texture, r, g, b, a)
     end
 end
 
-local panel   -- built once, lazily, on the first Toggle
+local panel          -- built once, lazily, on the first Toggle
+local keyringLabel   -- text-only row, shown only while a keyring exists
+local rowCount       -- rows without the keyring row
 
 local function addRow(index, text)
     local y = -(PAD + TITLE_HEIGHT + (index - 1) * ROW_HEIGHT)
@@ -64,6 +70,27 @@ local function addRow(index, text)
     label:SetPoint("LEFT", slot, "RIGHT", 6, 0)
     label:SetText(text)
     return slot
+end
+
+-- Text only, aligned with the other labels; no swatch.
+local function addTextRow(index, text)
+    local y = -(PAD + TITLE_HEIGHT + (index - 1) * ROW_HEIGHT)
+    local label = panel:CreateFontString(nil, "OVERLAY", fontObject())
+    label:SetJustifyH("LEFT")
+    label:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD + SWATCH + 6, y - 2)
+    label:SetText(text)
+    return label
+end
+
+-- Re-evaluated on every Toggle: the keyring row follows ns.Compat.KeyringBag() ~= nil.
+local function refreshKeyring()
+    local has = ns.Compat.KeyringBag() ~= nil
+    if has then
+        keyringLabel:Show()
+    else
+        keyringLabel:Hide()
+    end
+    panel:SetHeight(PAD * 2 + TITLE_HEIGHT + (rowCount + (has and 1 or 0)) * ROW_HEIGHT)
 end
 
 local function build(anchor)
@@ -93,7 +120,9 @@ local function build(anchor)
     dim:SetAllPoints(slot)
     setColor(dim, 0, 0, 0, 0.55)
 
-    panel:SetHeight(PAD * 2 + TITLE_HEIGHT + n * ROW_HEIGHT)
+    rowCount = n
+    keyringLabel = addTextRow(n + 1, ns.L.KEYRING_SECTION or "Keyring")
+    refreshKeyring()
     panel:Hide()
 
     if anchor.HookScript then
@@ -126,6 +155,7 @@ function Legend:Toggle()
     if panel:IsShown() then
         panel:Hide()
     else
+        refreshKeyring()
         place(anchor)
         panel:Show()
     end
