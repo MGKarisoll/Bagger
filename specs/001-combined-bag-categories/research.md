@@ -361,7 +361,7 @@ evidence: 1.60.1, build 71427 (until 2026-12-17), build 71542 from the 2026-12-1
 | R4-behaviour | A quest-starter item of a non-quest class is classified Quest | VERIFIED | 2026-12-18 user statement "ok" (row 7, with rows 5, 6, 8, 10, 20; see "Checklist batch results, 2026-12-18"). Limit: the item was not named. |
 | R5-existence | All hook targets exist | VERIFIED | All nine functions are `function`, including `ToggleAllBags` (T015a); `/bagger debug`: `hooks missing: none` (T026). |
 | R5-takeover | Bag key, open-all key, bag-slot click give one Bagger window and no default frame | VERIFIED | 2026-12-18 user statement "ok" for pressing the bag key, the open-all key and clicking each bag slot (rows 2, 3; see "Checklist batch results, 2026-12-18"). Limit: no screenshot and no per-key detail. Earlier: `/bagger` opens one window, no default frame in screenshots. |
-| R5-game-open | The game's own opening and closing at vendor, mail, bank, AH, trade (`openedByGame`) | PARTIAL | 2026-12-18 user statement "works" for attaching/dragging items and "window opens and closes with each window" (rows 15, 16, 22; see "Checklist batch results, 2026-12-18"). Limits: which windows were tried and which one opened/closed Bagger were not itemised. Still OPEN: row 23 (window opened with the bag key stays open after leaving a vendor), not explicitly covered. If row 22 had failed, the bare `OpenAllBags()` question would have been raised: it was not. |
+| R5-game-open | The game's own opening and closing at vendor, mail, bank, AH, trade (`openedByGame`) | VERIFIED | 2026-12-18 (row 23 added, user: "Stayed open": a window opened with the bag key stays open after leaving a vendor, the `openedByGame=false` path; row 22 covers the game's own opening and closing; limits: vendor/other windows not itemised, no screenshot). Earlier: PARTIAL, 2026-12-18 user statement "works" for attaching/dragging items and "window opens and closes with each window" (rows 15, 16, 22; see "Checklist batch results, 2026-12-18"). Limits: which windows were tried and which one opened/closed Bagger were not itemised. If row 22 had failed, the bare `OpenAllBags()` question would have been raised: it was not. |
 | R6-template | `ContainerFrameItemButtonTemplate` can be created | VERIFIED | `pcall(CreateFrame, ..., "ContainerFrameItemButtonTemplate")` succeeded (T015a); the pool buttons display. |
 | R6-protection | Template button protection | VERIFIED | `IsProtected()` -> `false false` (T015a). The `ns.UI` guard stays as a safety net. |
 | R6-children | Template child objects | VERIFIED | Diagnostics: only Cooldown and IconQuestTexture named, 11 unnamed Textures, no FontString; Bagger draws its own icon and count (PR #85, #89). Display of icons, counts, brackets and empty-slot art confirmed in screenshots (T026, T036, T060). |
@@ -394,7 +394,9 @@ in all (counts after the 2026-12-18 12:46 `/bagger debug` output) (the first aud
 
 **Update 2026-12-18 (checklist batch, see "Checklist batch results, 2026-12-18")**: R3-classes, R4-behaviour, R5-takeover, R6-click, R13-specialty and R14-setid OPEN -> VERIFIED; R5-game-open OPEN -> PARTIAL (row 23 not covered); R9-render stays PARTIAL (the vendor update is verified; `0c` and six-figure gold are not). **Totals now: 28 VERIFIED, 0 FAILED, 2 PARTIAL (R5-game-open, R9-render), 2 OPEN (R14-window, R14-event); 32 rows in all.** (Before the batch: 22 VERIFIED, 1 PARTIAL, 9 OPEN.) T041 stays unticked in `tasks.md`.
 
-**Still to close**: R14-window (name the function that opens the default keyring window; quickstart row 35 plus the `ContainerFrame2` line in §3); R14-event (the `BAG_UPDATE` listener line in §3, then add and remove a key); R5-game-open (row 23); R9-render (row 19: `0c`, six-figure gold).
+**Update 2026-12-18 (row 23)**: R5-game-open PARTIAL -> VERIFIED. **Totals now: 29 VERIFIED, 0 FAILED, 1 PARTIAL (R9-render), 2 OPEN (R14-window, R14-event); 32 rows in all.**
+
+**Still to close**: R14-window (name the function that opens the default keyring window; quickstart row 35 plus the `ContainerFrame2` line in §3); R14-event (the `BAG_UPDATE` listener line in §3, then add and remove a key); R9-render (row 19: `0c`, six-figure gold).
 
 **In-game rows that closed the OPEN items before the batch**: 11, 13 (R6-combat); 4, 29 (R7-timing).
 
@@ -403,9 +405,9 @@ not checked); R3's decision text now says the fallback is the active path; R7's 
 code never calls `ContainerFrame_UpdateCooldown`. No `Compat.lua` change: no verified result shows a
 bug.
 
-## T026 US1 in-game results, 2026-12-17 (PARTIAL; updated 2026-12-18)
+## T026 US1 in-game results, 2026-12-17 (COMPLETE 2026-12-18)
 
-T026 is **not complete**: only part of the US1 checklist has been run. Nothing below is marked PASS
+T026 is **COMPLETE (2026-12-18)**: every row of its list is PASS (see "Row 23 passed and T026 completed, 2026-12-18"). The text below is the 2026-12-17 record: only part of the US1 checklist had been run then. Nothing below is marked PASS
 without evidence; rows with no evidence are NOT TESTED.
 
 **Offline**: `luacheck .` reports 0 warnings / 0 errors in 23 files; `busted` reports 89 successes /
@@ -457,10 +459,10 @@ refresh has not been reported yet.
 | 18 | Move window, `/reload`, other character | NOT TESTED | |
 | 21 | Other addons disabled, repeat 1-4 | NOT TESTED | |
 | 22 | Game opens/closes bags at vendor, mail, bank, AH, trade | PASS | 2026-12-18 batch, user statement "works" (b) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: If it fails, the bare `OpenAllBags()` question must be raised. |
-| 23 | Bag key, then vendor and leave | NOT TESTED | |
+| 23 | Bag key, then vendor and leave | PASS | 2026-12-18 user statement in chat, "Stayed open" (see "Row 23 passed and T026 completed, 2026-12-18"). Limits: vendor and other windows not itemised, no screenshot. |
 | 24 | Specialty bag empty slots dimmed; count | NOT TESTED | |
 
-**Still to run in game** (updated 2026-12-18): row 23 only. Rows 1, 2, 3, 4, 15, 16, 17, 18, 21, 22, 24 are PASS (row 4 on the user's acceptance of the keyring slot reconciliation; the others on the 2026-12-18 batch statements). **Blocking T026: row 23 (NOT TESTED).**
+**Still to run in game** (updated 2026-12-18): none. Rows 1, 2, 3, 4, 15, 16, 17, 18, 21, 22, 23, 24 are PASS (row 4 on the user's acceptance of the keyring slot reconciliation, row 23 on "Stayed open"; the others on the 2026-12-18 batch statements). **T026 is COMPLETE.** (The older per-row notes above this line are the 2026-12-17 state.)
 
 ## T036 US2 in-game results, 2026-12-17 (PARTIAL; updated 2026-12-18)
 
@@ -770,7 +772,7 @@ open ("In progress") until the user has run the rows listed at the end.
 
 ### Quickstart §4 rows (rows 1-37; no later rows exist)
 
-Status values are copied from the earlier sections, then updated on 2026-12-18 from the batch statements ("Checklist batch results, 2026-12-18"). PASS: 32 (counts line below). PARTIAL: 2 (rows 12, 19). NOT TESTED: 3 (rows 23, 28, 29). The older notes below this sentence describe the state before the batch. Rows 9 and 25 got tooltip-screenshot notes on 2026-12-18 (see "Tooltip screenshots, 2026-12-18"). Rows 2, 14, 19 and 25
+Status values are copied from the earlier sections, then updated on 2026-12-18 from the batch statements ("Checklist batch results, 2026-12-18"). PASS: 33 (counts line below). PARTIAL: 2 (rows 12, 19). NOT TESTED: 2 (rows 28, 29). The older notes below this sentence describe the state before the batch. Rows 9 and 25 got tooltip-screenshot notes on 2026-12-18 (see "Tooltip screenshots, 2026-12-18"). Rows 2, 14, 19 and 25
 were updated on 2026-12-17 from the first anywhere results; rows 26, 31, 33 and 34 on 2026-12-18 from
 the row 26/27 screenshot (see "Row 26 and 27 evidence, 2026-12-18"); rows 4 and 34 again on 2026-12-18
 from the full-inventory screenshot and debug output (see "Full inventory results, 2026-12-18"); the rest carry over unchanged.
@@ -799,7 +801,7 @@ from the full-inventory screenshot and debug output (see "Full inventory results
 | 20 | Fresh login with an uncached item | PASS | 2026-12-18 batch, user statement "ok" (d) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T036 |
 | 21 | All other addons disabled, repeat 1-4 (SC-005) | PASS | 2026-12-18 batch, user statement "ok" (h) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T026; no run with other addons off |
 | 22 | Game opens/closes bags at vendor, mail, bank, AH, trade | PASS | 2026-12-18 batch, user statement "works" (b) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T026, T041 audit (R5-game-open OPEN) |
-| 23 | Bag key, then vendor and leave: window stays open | NOT TESTED | 2026-12-18 batch: not explicitly covered (the statement "window opens and closes with each window" does not state the "stays open after leaving" scenario), no change. Earlier: T026 |
+| 23 | Bag key, then vendor and leave: window stays open | PASS | 2026-12-18 user statement in chat, "Stayed open", asked whether the Bagger window stayed open after opening it with the bag key, opening a vendor and leaving (see "Row 23 passed and T026 completed, 2026-12-18"). Limits: vendor and other windows not itemised, no screenshot. Earlier: batch did not cover it; T026 |
 | 24 | Specialty bag: dimmed empties, footer excludes them | PASS | 2026-12-18 batch, user statement "ok" (f) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T026, T060 re-run: only the keyring case seen (row 34) |
 | 25 | Fresh character: no names, continuous grid, `G` button | PASS | 2026-12-18 batch, user statement "ok" (e) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: 2026-12-17 screenshot: no category names, no "Пусто" text, one continuous 9-column grid, a `Г` button left of `?`; the not-highlighted state is not provable from the screenshot. 2026-12-18 screenshot (OFF/default state): the title bar shows the `Г` button drawn in the same dark-red style as `?`, and no category names or "Пусто" text in the visible top part of the grid. The fresh-state check (`BaggerDB = nil` + `/reload`) and the full window were not shown |
 | 26 | `G` button: groups on rows, highlight, tooltip | PASS | 2026-12-18 screenshot: separated layout (each group and the empty slots on their own rows with a small gap); the `Г` button appears active (red). User's words 2026-12-18: ON tooltip "Раздельные группы: вкл"; toggle-off: continuous grid returns, tooltip "Раздельные группы: выкл"; with the mouse away the button is lit "Only on hover" (the normal mouse-over highlight, no locked highlight left). Limit: the highlight staying while ON is judged from the screenshot appearance, not from a user statement |
@@ -815,18 +817,17 @@ from the full-inventory screenshot and debug output (see "Full inventory results
 | 36 | Right-click a key, in and out of combat | PASS | 2026-12-18 batch, user statement "ok" (g) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T060 (R14-setid OPEN) |
 | 37 | `/bagger debug` prints keyring bag ID and slot count | PASS | 2026-12-18 12:29:27: `Bagger keyring bag: -1, slots: 8` (bag ID -1, `GetKeyRingSize()` 8, not 32) |
 
-Counts (2026-12-18, after row 4 was accepted): PASS 32 (rows 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 20, 21, 22, 24, 25, 26, 27, 30, 31, 32, 33, 34, 35, 36, 37), PARTIAL 2 (rows 12, 19), NOT TESTED 3 (rows 23, 28, 29) (37 rows in all). Before row 4: PASS 31, PARTIAL 3. Before the batch: PASS 6, PARTIAL 12, NOT TESTED 19.
+Counts (2026-12-18, after row 23 passed): PASS 33 (rows 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31, 32, 33, 34, 35, 36, 37), PARTIAL 2 (rows 12, 19), NOT TESTED 2 (rows 28, 29) (37 rows in all). Before row 23: PASS 32, NOT TESTED 3. Before row 4: PASS 31, PARTIAL 3. Before the batch: PASS 6, PARTIAL 12, NOT TESTED 19.
 
 ### Still to run in game to complete T045
 
-The ordered list that stood here was cleared on 2026-12-18 by the batch statements (see "Checklist batch results, 2026-12-18"). What remains, in order (row 4 removed 2026-12-18, accepted as PASS):
+The ordered list that stood here was cleared on 2026-12-18 by the batch statements (see "Checklist batch results, 2026-12-18"). What remains, in order (rows 4 and 23 removed 2026-12-18, both PASS):
 
 1. **Row 12**: stack count and bracket colour of an item looted in combat, and that after combat ends it sits in its category's place with no error (optional: `/bagger debug` after the fight, and a `/reload` in combat for the T026 pool gap).
 2. **Row 19**: a character with 0 money (`0` copper) and a six-figure-gold character (only 32 gold seen).
-3. **Row 23**: open the window with the bag key, then open a vendor and leave: the window stays open.
-4. **Row 28**: click `G` in combat: highlight changes at once, no "action blocked", layout changes after combat.
-5. **Row 29**: full inventory with the button off, then on: fits at the default scale, `/bagger debug` last refresh under 50 ms (only the button-off case, 3.69 ms, was read).
-6. **R14 items** (audit, not quickstart rows): which function opens the default keyring window (R14-window) and whether `BAG_UPDATE` fires with bag `-1` on key changes and growth (R14-event; §3 listener line).
+3. **Row 28**: click `G` in combat: highlight changes at once, no "action blocked", layout changes after combat.
+4. **Row 29**: full inventory with the button off, then on: fits at the default scale, `/bagger debug` last refresh under 50 ms (only the button-off case, 3.69 ms, was read).
+5. **R14 items** (audit, not quickstart rows): which function opens the default keyring window (R14-window) and whether `BAG_UPDATE` fires with bag `-1` on key changes and growth (R14-event; §3 listener line).
 
 ## Anywhere rows, first results, 2026-12-17
 
@@ -1342,3 +1343,26 @@ a pass.": **"Yes, accept it"**.
   issue #35 stays open.
 - **T045: not complete.** Blocked by rows 12, 19, 23, 28, 29, plus the R14 items.
 - No task ticked and no issue closed (#54, #48, #50, #45, #35 stay open).
+
+## Row 23 passed and T026 completed, 2026-12-18
+
+Docs only; no code changed. The user's words in chat on 2026-12-18, answering "Row 23: close the
+Bagger window, open it with the bag key, then open a vendor window and leave the vendor: did the
+Bagger window stay open? It should, because you opened it yourself": **"Stayed open"**.
+
+- **Row 23: PASS.** Covers the `openedByGame=false` path: a window the player opened stays open when
+  the game's `Close*` calls arrive on leaving the vendor (FR-002a). With row 22 ("works": the game's
+  own opening and closing at vendor, mail, bank, AH, trade) both halves of FR-002a are verified.
+- **Limits:** the user did not itemise which vendor or whether other windows were tried; no screenshot.
+- **T041 audit: R5-game-open PARTIAL -> VERIFIED.** Totals: 29 VERIFIED, 0 FAILED, 1 PARTIAL
+  (R9-render), 2 OPEN (R14-window, R14-event); 32 rows. T041 stays unticked.
+- **T045 counts (37 rows): PASS 33** (rows 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 20,
+  21, 22, 23, 24, 25, 26, 27, 30, 31, 32, 33, 34, 35, 36, 37), **PARTIAL 2** (rows 12, 19),
+  **NOT TESTED 2** (rows 28, 29). Before: PASS 32, NOT TESTED 3.
+- **T026: COMPLETE.** Rows 1-4, 11, 13, 15-18, 21-24 are all PASS in the T045 table. The line's other
+  requirement, `/bagger debug` agreeing with T015a, is met by the 2026-12-18 outputs recorded above:
+  build 71542 (earlier 71427, a recorded difference), interface unchanged 16001, Compat booleans
+  identical (`HasContainerAPI=true HasInstantInfo=false HasQuestInfo=true HasBagFamily=true`).
+  Ticked in `tasks.md`; issue #35 closes with the PR.
+- **Still blocked:** T036 by row 12; T039 by row 19; T041 by R14-window, R14-event and R9-render;
+  T045 by rows 12, 19, 28, 29 and the R14 items. Issues #54, #48, #50, #45 stay open.
