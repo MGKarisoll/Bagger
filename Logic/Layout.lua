@@ -1,6 +1,8 @@
 -- Section grouping and window layout maths.
 -- Pure logic: no WoW API calls. See specs/001-combined-bag-categories/data-model.md § Layout and
 -- § CategorySection, contracts/modules.md § ns.Layout.
+-- Block rule: a section with `block = true` (the KEYRING section) always starts on its own row with
+-- groupGap above it, even when groups are not separated; Compute and ColumnsFor both account for it.
 local _, ns = ...
 
 local Layout = {}

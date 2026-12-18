@@ -48,7 +48,7 @@ No setup phase: the project, tooling and test harness exist from feature 001.
 
 - [X] T004 [US1] In `Logic/Layout.lua` `Layout.Group` build the final `KEYRING` section from slots with `keyring == true` (`data-model.md` BagSlot.keyring, CategorySection.block) per `contracts/layout-and-legend.md`: keys in bag order then empty keyring slots, `block = true`, removed from category and EMPTY sections, omitted when empty, pinned items still go to PINNED. Makes T002 pass. Depends on T001, T002
 - [X] T005 [US1] In `Logic/Layout.lua` make `Layout.Compute` lay out a section with `block == true` on a new row with `groupGap` above it in both modes (CategorySection.block in `data-model.md`; close the flat grid's last row first, no gap when first content), update the width calculation, and add the optional `blockSlots` argument to `Layout.ColumnsFor` (called by `Compute` with the block size). Makes T003 pass. Depends on T003, T004
-- [ ] T006 [US1] Read `UI/Frame.lua` `layoutAll` against `contracts/layout-and-legend.md` § Unchanged and confirm the `positions[i]` indexing needs no change with a trailing block section; change `UI/Frame.lua` only if it does, and update the header comments of `Logic/Layout.lua` to name the block rule. Depends on T005
+- [X] T006 [US1] Read `UI/Frame.lua` `layoutAll` against `contracts/layout-and-legend.md` § Unchanged and confirm the `positions[i]` indexing needs no change with a trailing block section; change `UI/Frame.lua` only if it does, and update the header comments of `Logic/Layout.lua` to name the block rule. Depends on T005
 
 **Checkpoint**: US1 works on its own: `busted` green, quickstart K1-K5 and K11 are ready for the in-game run.
 
