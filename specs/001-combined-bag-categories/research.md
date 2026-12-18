@@ -693,8 +693,8 @@ open ("In progress") until the user has run the rows listed at the end.
 
 ### Quickstart §4 rows (rows 1-37; no later rows exist)
 
-Status values are copied from the earlier sections. PASS: 0. PARTIAL: 12 (rows 1, 2, 4, 5, 14, 19, 25,
-26, 30, 31, 33, 34). NOT TESTED: 25 (the rest). No row has a recorded in-game PASS. Rows 2, 14, 19 and 25
+Status values are copied from the earlier sections. PASS: 0. PARTIAL: 13 (rows 1, 2, 4, 5, 14, 19, 25,
+26, 27, 30, 31, 33, 34). NOT TESTED: 24 (the rest). No row has a recorded in-game PASS. Rows 2, 14, 19 and 25
 were updated on 2026-12-17 from the first anywhere results; rows 26, 31, 33 and 34 on 2026-12-18 from
 the row 26/27 screenshot (see "Row 26 and 27 evidence, 2026-12-18"); the rest carry over unchanged.
 
@@ -726,7 +726,7 @@ the row 26/27 screenshot (see "Row 26 and 27 evidence, 2026-12-18"); the rest ca
 | 24 | Specialty bag: dimmed empties, footer excludes them | NOT TESTED | T026, T060 re-run: only the keyring case seen (row 34) |
 | 25 | Fresh character: no names, continuous grid, `G` button | PARTIAL | 2026-12-17 screenshot: no category names, no "Пусто" text, one continuous 9-column grid, a `Г` button left of `?`; the not-highlighted state is not provable from the screenshot |
 | 26 | `G` button: groups on rows, highlight, tooltip | PARTIAL | 2026-12-18 screenshot: separated layout visible (each group and the empty slots on their own rows with a small gap); the `Г` button appears active (red). Tooltip and toggle-off (second click) not reported |
-| 27 | Separate groups kept after `/reload`, per character | NOT TESTED | 2026-12-18: nothing about `/reload` or another character was reported |
+| 27 | Separate groups kept after `/reload`, per character | PARTIAL | 2026-12-18 user statement 'Stayed on' (groups on, after `/reload`): the choice persisted on the tested character (`BaggerDB.chars[key].separateGroups`, FR-017). Other character (starts off, keeps its own choice) NOT TESTED |
 | 28 | `G` button in combat | NOT TESTED | no evidence in any section |
 | 29 | Full inventory, button off and on: fits, refresh < 50 ms | NOT TESTED | T042: NOT MEASURED |
 | 30 | Hearthstone first slot, flat layout | PARTIAL | T060: an icon that looks like the Hearthstone is first; not confirmed, absence from Miscellaneous and bracket colour unchecked |
@@ -741,7 +741,7 @@ the row 26/27 screenshot (see "Row 26 and 27 evidence, 2026-12-18"); the rest ca
 ### Still to run in game to complete T045
 
 Run the rows in this order (grouped to limit travel); each expected result is the one in
-quickstart §4. Report anything that differs, with the exact message. Rows 1, 2, 4, 5, 26, 30, 31, 33 and 34
+quickstart §4. Report anything that differs, with the exact message. Rows 1, 2, 4, 5, 26, 27, 30, 31, 33 and 34
 are PARTIAL and need the full version.
 
 1. **Anywhere, no setup** (also run the §3 `BAG_UPDATE` listener line from the T041 audit; the `GetContainerItemCooldown` and `MoneyFrame_SetType`/`BaggerMoneyFrame` lines were run 2026-12-17):
@@ -753,7 +753,7 @@ are PARTIAL and need the full version.
    - Row 9: click `?`: six categories with colours, then the dimmed specialty-slot row.
    - Row 10: empty one category, then loot one: the group takes no room, then reappears in order.
    - Rows 17, 18, 20: swap a bag (slot count matches); move the window, `/reload`, log on another character (position kept per character); fresh login with an uncached item (Miscellaneous, recoloured when info arrives). Row 19: 0 money (`0` copper) and a six-figure-gold character (the 32-gold display was readable).
-   - Rows 25-26-27: row 25 is PARTIAL (names absent, grid continuous, button present); still to see: `G`/`Г` button not highlighted on a fresh state (`BaggerDB = nil` + `/reload`); row 26 is PARTIAL (separated layout and an active-looking button seen 2026-12-18); still to see: the tooltip "Раздельные группы: вкл", a second click returning to the continuous grid with tooltip "выкл"; row 27 (untested): `/reload` keeps the choice, another character keeps its own.
+   - Rows 25-26-27: row 25 is PARTIAL (names absent, grid continuous, button present); still to see: `G`/`Г` button not highlighted on a fresh state (`BaggerDB = nil` + `/reload`); row 26 is PARTIAL (separated layout and an active-looking button seen 2026-12-18); still to see: the tooltip "Раздельные группы: вкл", a second click returning to the continuous grid with tooltip "выкл"; row 27 is PARTIAL (`/reload` keeps the choice: user said 'Stayed on' 2026-12-18); still to see: log on a second character and confirm the toggle starts off, switch it on, `/reload`, log back to the first character and confirm each keeps its own choice.
 2. **At a vendor**: row 14: right-click sells, a purchase works, money updates to match the default UI (the display itself renders).
 3. **At a mailbox, bank, auction house and trade**: row 15: attach, trade and bank drag work like the default bags. Row 16 (any place): shift-click inserts a link; split dialog works. Rows 22 and 23: with the window closed, open each of vendor, mail, bank, AH and trade, then leave: Bagger opens with no default bag frame and closes on leaving; opened with the bag key first, it stays open after leaving. If row 22 fails, stop and report (bare `OpenAllBags()` question).
 4. **In combat**: rows 11, 12, 13, 28: right-click a potion/food (used, no "action blocked"); loot (icon, count, colour update; re-layout after combat); open the bags (window opens, items usable); click `G` (highlight changes at once, no "action blocked", layout changes after combat). Also a `/reload` in combat if possible (pool gap noted in T026).
@@ -831,8 +831,16 @@ their own rows with a small gap).
 Counts after this: T045 PASS 0, PARTIAL 12 (rows 1, 2, 4, 5, 14, 19, 25, 26, 30, 31, 33, 34),
 NOT TESTED 25.
 
+**Update 2026-12-18 (row 27, user's words in chat)**: asked whether, with separate groups on, the choice
+stayed on after `/reload`, the user answered "Stayed on". Row 27 -> **PARTIAL**: the choice persisted
+across `/reload` on the tested character (persists via `BaggerDB.chars[key].separateGroups`, FR-017).
+The other-character behaviour (starts off, keeps its own choice) was NOT reported and is NOT TESTED.
+Counts now: T045 PASS 0, PARTIAL 13 (rows 1, 2, 4, 5, 14, 19, 25, 26, 27, 30, 31, 33, 34), NOT TESTED 24.
+No task is ticked and no issue closed.
+
 **Still to report for rows 26 and 27**
 1. Row 26: hover the `Г` button with groups on and report the tooltip text; click it again and report
    whether the window returns to the continuous grid, the button highlight and the tooltip ("выкл").
-2. Row 27: turn groups on, `/reload`, and report whether the separated layout is kept; then log on
-   another character and report whether it has its own (default off) choice.
+2. Row 27: the `/reload` part is reported ('Stayed on'). Still to report: log on a second character and
+   confirm the toggle starts off, switch it on, `/reload`, log back to the first character and confirm
+   each keeps its own choice.
