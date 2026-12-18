@@ -57,6 +57,21 @@ describe("ns.Legend.Rows", function()
         assert.same(base, ns.Legend.Rows(ns.Categories, nil))
     end)
 
+    -- 002 T011: no keyring -> exactly the six 001 rows, none text-only.
+    it("has no keyring row when hasKeyring is false or nil", function()
+        for _, arg in ipairs({ "nil", "false" }) do
+            local rows = arg == "nil" and ns.Legend.Rows(ns.Categories, nil)
+                or ns.Legend.Rows(ns.Categories, false)
+            local keys = {}
+            for i, row in ipairs(rows) do
+                keys[i] = row.key
+                assert.is_not_nil(row.color, arg)
+                assert.not_equal("KEYRING_SECTION", row.labelKey, arg)
+            end
+            assert.same({ "QUEST", "EQUIPMENT", "CONSUMABLE", "CRAFTING", "MISC", "JUNK" }, keys, arg)
+        end
+    end)
+
     it("Toggle does nothing without BaggerFrame", function()
         assert.has_no.errors(function()
             ns.Legend:Toggle()

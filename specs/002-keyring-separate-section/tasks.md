@@ -75,7 +75,7 @@ No setup phase: the project, tooling and test harness exist from feature 001.
 
 **Independent Test**: A client with no keyring shows no extra row, gap or legend entry (quickstart K1 variant, SC-004).
 
-- [ ] T011 [US3] In `tests/unit/layout_spec.lua` and `tests/unit/legend_spec.lua` add regression cases: with no keyring slots `Group`, `Compute` and `ColumnsFor` return exactly the 001 results in both modes, and `Legend.Rows` has no keyring row; fix any difference found in `Logic/Layout.lua` or `UI/Legend.lua`. Depends on T005, T009
+- [X] T011 [US3] In `tests/unit/layout_spec.lua` and `tests/unit/legend_spec.lua` add regression cases: with no keyring slots `Group`, `Compute` and `ColumnsFor` return exactly the 001 results in both modes, and `Legend.Rows` has no keyring row; fix any difference found in `Logic/Layout.lua` or `UI/Legend.lua`. Depends on T005, T009
 
 **Checkpoint**: All stories pass their unit tests.
 
