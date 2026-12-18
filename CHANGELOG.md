@@ -5,7 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- Keyring slots are shown as their own final block in the bag window, instead of being mixed into
+  Miscellaneous or Empty.
+- Legend: a text-only "Keyring" row (no colour swatch) describing that block.
+
+### Notes
+
+- Not yet verified in game; the in-game checks for this feature are still pending.
 
 ## [0.1.1] - 2026-12-18
 
