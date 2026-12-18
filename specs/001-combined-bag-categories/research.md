@@ -448,7 +448,7 @@ refresh has not been reported yet.
 | 1 | Login, `/reload` | PASS | 2026-12-18 batch, user statement via row 21 only: "ok" (h) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: Window loads after the fixes; the user reported no further Lua errors. |
 | 2 | Bag key, open-all key, bag slots | PASS | 2026-12-18 batch, user statement "ok" (c) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: Opening via `/bagger` shown. Bag key, open-all key and bag-slot clicks not reported. |
 | 3 | Escape / bag key closes | NOT TESTED | |
-| 4 | Fill every slot; `/bagger debug` | PARTIAL | 42 items + 26 empty shown, footer 26/68, fits on screen. Not a full inventory; refresh time after success not reported. |
+| 4 | Fill every slot; `/bagger debug` | PASS | 2026-12-18: footer `0/76` on a full inventory (free = 0/N), the window fits on screen, last full refresh 3.69 ms (< 50 ms, user-confirmed full inventory), and the user accepted that the 84 visible slots are 76 ordinary + 8 keyring slots ("Yes, accept it"). Limit: "every item shown once" rests on the slot reconciliation and that acceptance, not on an item-by-item check (see "Row 4 accepted as PASS, 2026-12-18"). Earlier: 42 items + 26 empty shown, footer 26/68, fits on screen. |
 | 11 | Use potion/food in combat | PASS | 2026-12-18 (ruRU client 1.60.1 build 71542, addon on current main): user statements only, no screenshot. After the `/bagger debug` reading in combat ("In combat, no errors"), asked whether right-clicking a potion or food used it with any "action blocked" or Lua error, the user answered "Both worked": the item was used, no error. Limits: the exact item, the number of tries and the fight were not described. |
 | 13 | Open bags in combat | PASS | 2026-12-18 (ruRU client 1.60.1 build 71542, addon on current main): user statements only, no screenshot. Asked whether the Bagger window opened and the items were usable, the user answered "Both worked". Limits as row 11. The combat `/reload` risk above (pool empty after a `/reload` in combat) was not run and stays open. |
 | 15 | Mail, trade, bank | NOT TESTED | |
@@ -460,7 +460,7 @@ refresh has not been reported yet.
 | 23 | Bag key, then vendor and leave | NOT TESTED | |
 | 24 | Specialty bag empty slots dimmed; count | NOT TESTED | |
 
-**Still to run in game** (updated 2026-12-18): row 4 (each item of the full inventory compared with the bag contents / the 84-vs-76 slot reconciliation) and row 23. Rows 1, 2, 3, 15, 16, 17, 18, 21, 22, 24 passed on the 2026-12-18 batch statements. **Blocking T026: row 4 (PARTIAL), row 23 (NOT TESTED).**
+**Still to run in game** (updated 2026-12-18): row 23 only. Rows 1, 2, 3, 4, 15, 16, 17, 18, 21, 22, 24 are PASS (row 4 on the user's acceptance of the keyring slot reconciliation; the others on the 2026-12-18 batch statements). **Blocking T026: row 23 (NOT TESTED).**
 
 ## T036 US2 in-game results, 2026-12-17 (PARTIAL; updated 2026-12-18)
 
@@ -770,7 +770,7 @@ open ("In progress") until the user has run the rows listed at the end.
 
 ### Quickstart §4 rows (rows 1-37; no later rows exist)
 
-Status values are copied from the earlier sections, then updated on 2026-12-18 from the batch statements ("Checklist batch results, 2026-12-18"). PASS: 31 (counts line below). PARTIAL: 3 (rows 4, 12, 19). NOT TESTED: 3 (rows 23, 28, 29). The older notes below this sentence describe the state before the batch. Rows 9 and 25 got tooltip-screenshot notes on 2026-12-18 (see "Tooltip screenshots, 2026-12-18"). Rows 2, 14, 19 and 25
+Status values are copied from the earlier sections, then updated on 2026-12-18 from the batch statements ("Checklist batch results, 2026-12-18"). PASS: 32 (counts line below). PARTIAL: 2 (rows 12, 19). NOT TESTED: 3 (rows 23, 28, 29). The older notes below this sentence describe the state before the batch. Rows 9 and 25 got tooltip-screenshot notes on 2026-12-18 (see "Tooltip screenshots, 2026-12-18"). Rows 2, 14, 19 and 25
 were updated on 2026-12-17 from the first anywhere results; rows 26, 31, 33 and 34 on 2026-12-18 from
 the row 26/27 screenshot (see "Row 26 and 27 evidence, 2026-12-18"); rows 4 and 34 again on 2026-12-18
 from the full-inventory screenshot and debug output (see "Full inventory results, 2026-12-18"); the rest carry over unchanged.
@@ -780,7 +780,7 @@ from the full-inventory screenshot and debug output (see "Full inventory results
 | 1 | Login, `/reload`: no Lua errors, window closed | PASS | 2026-12-18 batch, user statement via row 21 only: "ok" (h) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T026: loads after the fixes, no further Lua errors reported |
 | 2 | Bag key, open-all key, bag slots: one Bagger window | PASS | 2026-12-18 batch, user statement "ok" (c) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T026: opened via `/bagger` only; 2026-12-17 screenshot: no default bag frame next to the window; the key presses and slot clicks were not reported |
 | 3 | Escape / bag key closes the window | PASS | 2026-12-18 batch, user statement "ok" (c) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T026 |
-| 4 | Fill every slot, `/bagger debug`: fits, free 0/N, refresh < 50 ms | PARTIAL | T026: 42 items + 26 empty shown, footer 26/68, fits on screen; not full. 2026-12-18: `last full refresh: 14.69 ms` with 26 of 76 free (about 50 occupied): under 50 ms but not a full inventory, so not closed. 12:46: `7.45 ms` (after a `/reload`, inventory state not stated): also under 50 ms, also not a full inventory. 2026-12-18 13:05:11, full inventory (user: "Yes, it was full"), footer `0/76`: `last full refresh: 3.69 ms` (one reading), window fits on screen (screenshot), free = 0/76: all three parts met. Stays PARTIAL only because the screenshot shows 84 slots, not 76: 76 general-purpose + 8 keyring slots (5 keys + 3 empty) = 84 fits, but which slots are keyring items was not checked, and no item was compared with the bag contents, so "every item shown once" is not proven (see "Full inventory results, 2026-12-18") |
+| 4 | Fill every slot, `/bagger debug`: fits, free 0/N, refresh < 50 ms | PASS | T026: 42 items + 26 empty shown, footer 26/68, fits on screen; not full. 2026-12-18: `last full refresh: 14.69 ms` with 26 of 76 free (about 50 occupied): under 50 ms but not a full inventory, so not closed. 12:46: `7.45 ms` (after a `/reload`, inventory state not stated): also under 50 ms, also not a full inventory. 2026-12-18 13:05:11, full inventory (user: "Yes, it was full"), footer `0/76`: `last full refresh: 3.69 ms` (one reading), window fits on screen (screenshot), free = 0/76: all three parts met. Was PARTIAL only because the screenshot shows 84 slots, not 76: 76 general-purpose + 8 keyring slots (5 keys + 3 empty) = 84. 2026-12-18, user's words in chat, asked "Do you accept the keyring explanation for the 84 slots (76 ordinary plus the keyring's 8)?": "Yes, accept it" -> PASS. Limit: "every item shown once" rests on this slot reconciliation and the user's acceptance, not on an item-by-item comparison with the bag contents (see "Full inventory results, 2026-12-18" and "Row 4 accepted as PASS, 2026-12-18") |
 | 5 | 3+ items of each category, right group and bracket colour, 95% | PASS | 2026-12-18 batch, user statement "ok" (d) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T036: grouping and bracket colours visible in screenshots; items not counted, class/subclass unchecked (T060 re-run: NOT TESTED) |
 | 6 | Grey weapon lands in Junk | PASS | 2026-12-18 batch, user statement "ok" (d) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T036: no grey items in the bags |
 | 7 | Quest-starter item of a non-quest class | PASS | 2026-12-18 batch, user statement "ok" (d) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T036, T041 audit (R4-behaviour OPEN) |
@@ -815,19 +815,18 @@ from the full-inventory screenshot and debug output (see "Full inventory results
 | 36 | Right-click a key, in and out of combat | PASS | 2026-12-18 batch, user statement "ok" (g) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T060 (R14-setid OPEN) |
 | 37 | `/bagger debug` prints keyring bag ID and slot count | PASS | 2026-12-18 12:29:27: `Bagger keyring bag: -1, slots: 8` (bag ID -1, `GetKeyRingSize()` 8, not 32) |
 
-Counts (2026-12-18, after the checklist batch): PASS 31 (rows 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 20, 21, 22, 24, 25, 26, 27, 30, 31, 32, 33, 34, 35, 36, 37), PARTIAL 3 (rows 4, 12, 19), NOT TESTED 3 (rows 23, 28, 29) (37 rows in all). Before the batch: PASS 6, PARTIAL 12, NOT TESTED 19.
+Counts (2026-12-18, after row 4 was accepted): PASS 32 (rows 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 20, 21, 22, 24, 25, 26, 27, 30, 31, 32, 33, 34, 35, 36, 37), PARTIAL 2 (rows 12, 19), NOT TESTED 3 (rows 23, 28, 29) (37 rows in all). Before row 4: PASS 31, PARTIAL 3. Before the batch: PASS 6, PARTIAL 12, NOT TESTED 19.
 
 ### Still to run in game to complete T045
 
-The ordered list that stood here was cleared on 2026-12-18 by the batch statements (see "Checklist batch results, 2026-12-18"). What remains, in order:
+The ordered list that stood here was cleared on 2026-12-18 by the batch statements (see "Checklist batch results, 2026-12-18"). What remains, in order (row 4 removed 2026-12-18, accepted as PASS):
 
-1. **Row 4**: each item of the full inventory compared with the bag contents, or the 84-vs-76 slot total reconciled by counting the keyring items (the user has not accepted the explanation of PR #163).
-2. **Row 12**: stack count and bracket colour of an item looted in combat, and that after combat ends it sits in its category's place with no error (optional: `/bagger debug` after the fight, and a `/reload` in combat for the T026 pool gap).
-3. **Row 19**: a character with 0 money (`0` copper) and a six-figure-gold character (only 32 gold seen).
-4. **Row 23**: open the window with the bag key, then open a vendor and leave: the window stays open.
-5. **Row 28**: click `G` in combat: highlight changes at once, no "action blocked", layout changes after combat.
-6. **Row 29**: full inventory with the button off, then on: fits at the default scale, `/bagger debug` last refresh under 50 ms (only the button-off case, 3.69 ms, was read).
-7. **R14 items** (audit, not quickstart rows): which function opens the default keyring window (R14-window) and whether `BAG_UPDATE` fires with bag `-1` on key changes and growth (R14-event; §3 listener line).
+1. **Row 12**: stack count and bracket colour of an item looted in combat, and that after combat ends it sits in its category's place with no error (optional: `/bagger debug` after the fight, and a `/reload` in combat for the T026 pool gap).
+2. **Row 19**: a character with 0 money (`0` copper) and a six-figure-gold character (only 32 gold seen).
+3. **Row 23**: open the window with the bag key, then open a vendor and leave: the window stays open.
+4. **Row 28**: click `G` in combat: highlight changes at once, no "action blocked", layout changes after combat.
+5. **Row 29**: full inventory with the button off, then on: fits at the default scale, `/bagger debug` last refresh under 50 ms (only the button-off case, 3.69 ms, was read).
+6. **R14 items** (audit, not quickstart rows): which function opens the default keyring window (R14-window) and whether `BAG_UPDATE` fires with bag `-1` on key changes and growth (R14-event; §3 listener line).
 
 ## Anywhere rows, first results, 2026-12-17
 
@@ -1322,3 +1321,24 @@ statement, with the limits spelled out. Nothing was upgraded beyond what a state
 - **T039: not complete.** Blocked by row 19 (PARTIAL).
 - **T041: not complete.** Blocked by R14-window, R14-event (OPEN), R5-game-open and R9-render (PARTIAL).
 - **T045: not complete.** Blocked by rows 4, 12, 19, 23, 28, 29, plus the R14 items above.
+
+## Row 4 accepted as PASS, 2026-12-18
+
+Docs only; no code changed. The user's words in chat on 2026-12-18, answering "Row 4: Do you accept
+the keyring explanation for the 84 slots (76 ordinary plus the keyring's 8)? Say yes and it becomes
+a pass.": **"Yes, accept it"**.
+
+- **Row 4: PASS.** Evidence: footer `0/76` on a full inventory (free = 0/N), the window fits on
+  screen, last full refresh 3.69 ms (< 50 ms; one reading, user-confirmed full inventory), and the
+  user's acceptance that the 84 visible slots are 76 ordinary + 8 keyring slots.
+- **Limit:** the "every item shown once" criterion rests on the slot reconciliation and the user's
+  acceptance, not on an item-by-item comparison with the bag contents. That comparison was not done.
+- **T045 counts (37 rows): PASS 32** (rows 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 20,
+  21, 22, 24, 25, 26, 27, 30, 31, 32, 33, 34, 35, 36, 37), **PARTIAL 2** (rows 12, 19), **NOT TESTED 3**
+  (rows 23, 28, 29). Before: PASS 31, PARTIAL 3.
+- **T026: not complete.** Its list (rows 1-4, 11, 13, 15-18, 21-24) is now all PASS except **row 23**
+  (NOT TESTED: "open the window with the bag key, then open a vendor and leave: it stays open"; the
+  user's earlier statement "works" does not cover it). Row 23 alone blocks T026: it stays unticked and
+  issue #35 stays open.
+- **T045: not complete.** Blocked by rows 12, 19, 23, 28, 29, plus the R14 items.
+- No task ticked and no issue closed (#54, #48, #50, #45, #35 stay open).
