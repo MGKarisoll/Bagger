@@ -784,7 +784,7 @@ describe("ns.Layout", function()
     -- Slots carry BagSlot.keyring (set by Inventory since T001); Layout.Group lands in T004.
     describe("Group keyring section (002)", function()
         -- enabled by T004: set to true when Layout.Group builds KEYRING (un-pends every case below).
-        local T004_DONE = false
+        local T004_DONE = true
         local case = T004_DONE and it or pending
 
         local function item(bag, slot, itemID, keyring)
