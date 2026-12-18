@@ -291,8 +291,10 @@ before the related task is marked done.
     ContainerFrame diagnostic only.
 - **Still VERIFY IN-GAME (carried into T060)**:
   - How the game opens the default keyring window (bag bar keyring button, key binding, which
-    function: `ToggleKeyRing` does not exist). Until known, Bagger hides the default
-    `ContainerFrameN` whose bag ID is the keyring bag whenever it is shown (see below).
+    function: `ToggleKeyRing` does not exist). **Update 2026-12-18 (VERIFIED, R14-window)**: the
+    open-all-bags key `B` opens it together with the bags, and Bagger hides it (user's words; see
+    "Keyring window result (R14-window), 2026-12-18"). Bagger hides the default `ContainerFrameN`
+    whose bag ID is the keyring bag whenever it is shown (see below).
   - Whether `BAG_UPDATE` fires with bag `-1` when a key is added or removed, and when the keyring
     grows (a new key past the current size): if not, record the actual event here.
     **Update 2026-12-18**: `BAG_UPDATE -1` fires on this client (in a multi-bag burst); the stand-alone
@@ -383,7 +385,7 @@ evidence: 1.60.1, build 71427 (until 2026-12-17), build 71542 from the 2026-12-1
 | R14-size | Keyring size reported by Bagger (bag `-1`, 8 slots, not 32) | VERIFIED | `/bagger debug` 2026-12-18: `keyring bag: -1, slots: 8` (T059/T060 row 37 output). Also R14-facts. |
 | R14-togglekeyring | `ToggleKeyRing` is absent and Bagger reports it | VERIFIED | `/bagger debug` 2026-12-18: `hooks missing on this build: ToggleKeyRing`. Expected: the function does not exist on this client (R14). |
 | R6-slotframe | Bagger-owned slot frame shown on every button | VERIFIED | 2026-12-18 12:46:41 (current main, 2fe2b4e): `slot frame: normal texture none, Bagger frame shown true (BaggerItemButton224)`: the template's normal texture is cleared and the Bagger frame is shown on a button bound to a slot. Together with the 2026-12-18 screenshot (every slot has the same thin frame, no template blue frame). The earlier `shown false` line (unbound `BaggerItemButton1`) was the diagnostic bug fixed in commit 5027c96. |
-| R14-window | How the game opens the default keyring window; Bagger hides it | OPEN | `ToggleKeyRing` does not exist; the opening function is unknown. Close: the function that opens it must be named (quickstart row 35 was reported "ok" 2026-12-18 but the function was not named), plus the `ContainerFrame2` line in §3 run with the window open. |
+| R14-window | How the game opens the default keyring window; Bagger hides it | VERIFIED | 2026-12-18, user's own words in chat (ruRU client 1.60.1, build 71542), asked which key or button opens the default keyring window and whether Bagger keeps it hidden: "`B` opens all bags", then, asked whether `B` also opens the keyring: "`B` opens the keyring too, Bagger hides it". So the open-all-bags key opens the default keyring window together with the bags, and Bagger hides it (the Bagger window is shown instead). Limits: no screenshot; whether a separate keyring button or key binding exists, and whether the default window flashes briefly before being hidden, were not reported; only the `B` route was named. See "Keyring window result (R14-window), 2026-12-18". |
 | R14-event | `BAG_UPDATE` fires with bag `-1` on a key change and on growth | PARTIAL | 2026-12-18 listener (see "BAG_UPDATE keyring listener, 2026-12-18"): `BAG_UPDATE -1` printed (x4) in one burst with bags 3 and 0, then one `BAG_UPDATE_DELAYED`. So the event does fire for bag `-1` on this client. Not isolated: the burst also moved items in bags 0 and 3 and the user did not say which step caused it, so a stand-alone key add/remove and keyring growth (`GetKeyRingSize()` growing) are not shown. Close: add or remove a single key with nothing else moving and report whether `BAG_UPDATE -1` prints. |
 | R14-setid | `SetID(-1)` works on an item-button holder | VERIFIED | 2026-12-18 user: "ok" for the keyring checks (rows 35, 36: a key can be used); see "Checklist batch results, 2026-12-18". Limits: whether it was used at a lock or only right-clicked, and in or out of combat, were not itemised. |
 
@@ -402,7 +404,9 @@ in all (counts after the 2026-12-18 12:46 `/bagger debug` output) (the first aud
 
 **Update 2026-12-18 (row 19)**: R9-render PARTIAL -> VERIFIED. **Totals now: 30 VERIFIED, 0 FAILED, 1 PARTIAL (R14-event), 1 OPEN (R14-window); 32 rows in all.**
 
-**Still to close**: R14-window (name the function that opens the default keyring window; quickstart row 35 plus the `ContainerFrame2` line in §3); R14-event (add or remove a single key with nothing else moving and report whether `BAG_UPDATE -1` prints).
+**Update 2026-12-18 (R14-window)**: R14-window OPEN -> VERIFIED (the `B` open-all-bags key opens the default keyring window with the bags; Bagger hides it). **Totals now: 31 VERIFIED, 0 FAILED, 1 PARTIAL (R14-event), 0 OPEN; 32 rows in all.**
+
+**Still to close**: R14-event (add or remove a single key with nothing else moving and report whether `BAG_UPDATE -1` prints).
 
 **In-game rows that closed the OPEN items before the batch**: 11, 13 (R6-combat); 4, 29 (R7-timing).
 
@@ -513,7 +517,7 @@ brackets (PR #105, issue #104); empty slots were invisible when the template art
 
 ## T060 pinned Hearthstone and keyring in-game results, 2026-12-17 (COMPLETE 2026-12-18)
 
-**T060 is COMPLETE (2026-12-18)**: rows 30-37 and the re-runs 5, 9, 24, 25, 26 are all PASS after the user's batch statements (see "Checklist batch results, 2026-12-18"; the limits are listed there). The table below shows each row's current status with its earlier evidence. The two R14 items still open (which function opens the default keyring window; `BAG_UPDATE` for bag `-1`) are follow-ups, not failures; no item FAILED. The text that follows was written before the batch.
+**T060 is COMPLETE (2026-12-18)**: rows 30-37 and the re-runs 5, 9, 24, 25, 26 are all PASS after the user's batch statements (see "Checklist batch results, 2026-12-18"; the limits are listed there). The table below shows each row's current status with its earlier evidence. The R14 item still open (`BAG_UPDATE` for bag `-1`, isolated case; the window question was closed 2026-12-18 by the `B` route) is a follow-up, not a failure; no item FAILED. The text that follows was written before the batch.
 
 **Offline** (main at 03ea8ff, after PRs #131-#139): `luacheck .` reports 0 warnings / 0 errors in
 26 files; `busted` reports 225 successes / 0 failures / 0 errors. The CHANGELOG entries added by
@@ -547,7 +551,7 @@ API slot count 32 but `GetKeyRingSize()` = 8, bag family 0, `ToggleKeyRing` does
 | 32 | Move the Hearthstone, `/reload` | NOT TESTED | |
 | 33 | Keys after the carried items, Miscellaneous bracket | PASS | 2026-12-18 batch, user statement "ok" (g) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: Five keys sit after all carried items, in bag order, with brackets visible (b, f). The bracket colour was not confirmed to be the Miscellaneous colour. 2026-12-18 (separated layout): keys at the end of the Miscellaneous group; colour still unconfirmed. |
 | 34 | Empty keyring slots dimmed and last; footer excludes them; 0/N when general slots are full | PASS | 3 empty keyring slots look dimmed and are last in the Empty area (c); footer 25/76 does not count the keyring (d). 2026-12-18: again dimmer and last, footer 26/76; slot-frame screenshot: dimming now distinguishable. 2026-12-18 full-inventory screenshot: footer `0/76`, last three slots darker and last (see "Full inventory results, 2026-12-18"); the 0/N case is now seen. Limit: the "dimmed" judgement is visual. |
-| 35 | Keyring key/button opens `BaggerFrame`, no default keyring window | NOT TESTED | |
+| 35 | Keyring key/button opens `BaggerFrame`, no default keyring window | PASS | 2026-12-18 batch "ok"; the control is the open-all-bags key `B`, which opens the default keyring window with the bags and Bagger hides it (user's words, see "Keyring window result (R14-window), 2026-12-18") |
 | 36 | Right-click a key, in and out of combat | NOT TESTED | |
 | 37 | `/bagger debug` prints keyring bag ID and size | PASS | 2026-12-18 12:29:27: `Bagger keyring bag: -1, slots: 8` (see "/bagger debug output, 2026-12-18") |
 | 5 (re-run) | 3+ items of each category, brackets | PASS | 2026-12-18 batch, user statement "ok" (d) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: Brackets visible (f), but no per-category count. |
@@ -556,15 +560,16 @@ API slot count 32 but `GetKeyRingSize()` = 8, bag family 0, `ToggleKeyRing` does
 | 25 (re-run) | Fresh character: no names, continuous grid, `G` button | NOT TESTED | |
 | 26 (re-run) | `G` button toggles groups, tooltip | PASS | 2026-12-18, see "Row 26 and 27 evidence": separated layout (screenshot), ON tooltip "Раздельные группы: вкл" and OFF tooltip "Раздельные группы: выкл", click back to the continuous grid (user words); the highlight after turning off is mouse-over only (user: "Only on hover"). Limit: the highlight staying while ON is judged from the screenshot (button drawn red/active), not from a user statement |
 
-**Still VERIFY IN-GAME (R14), open after the 2026-12-18 batch: only the first two bullets (follow-ups, not failures); the third was closed by rows 35/36 "ok" (R14-setid).**
-- How the game opens the default keyring window (bag bar button, key binding, which function;
-  `ToggleKeyRing` does not exist), and that Bagger hides it (row 35).
+**Still VERIFY IN-GAME (R14), open after the 2026-12-18 batch: only the second bullet (a follow-up, not a failure); the third was closed by rows 35/36 "ok" (R14-setid), the first by the `B` route (R14-window, 2026-12-18).**
+- ~~How the game opens the default keyring window (bag bar button, key binding, which function;
+  `ToggleKeyRing` does not exist), and that Bagger hides it (row 35).~~ Closed 2026-12-18: `B` (open all bags)
+  opens it with the bags; Bagger hides it.
 - Whether `BAG_UPDATE` fires with bag `-1` when a key is added or removed, and when the keyring
   grows past its current size. (2026-12-18: it fires with bag `-1` in a multi-bag burst; the stand-alone
   key case and growth are still not isolated, R14-event PARTIAL.)
 - Whether `SetID(-1)` works on an item button holder: right-click on a key (row 36).
 
-**Still to run in game**: nothing for T060 (all rows PASS 2026-12-18). Follow-ups: R14-window and R14-event.
+**Still to run in game**: nothing for T060 (all rows PASS 2026-12-18). Follow-up: R14-event (R14-window closed 2026-12-18).
 
 ## T039 US3 gold display in-game results, 2026-12-17 (COMPLETE 2026-12-18)
 
@@ -827,7 +832,7 @@ from the full-inventory screenshot and debug output (see "Full inventory results
 | 32 | Move the Hearthstone, `/reload`: still first | PASS | 2026-12-18 batch, user statement "ok" (g) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T060 |
 | 33 | Keys after carried items, Miscellaneous bracket | PASS | 2026-12-18 batch, user statement "ok" (g) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T060: five keys after all carried items in bag order, brackets visible; Miscellaneous colour not confirmed. 2026-12-18 (separated layout): keys at the end of the Miscellaneous group, after its other items; bracket colour still not confirmed |
 | 34 | Empty keyring slots dimmed and last; footer excludes them; 0/N | PASS | T060: 3 empty keyring slots dimmed and last, footer 25/76; 2026-12-18: again dimmer and last, footer 26/76; slot-frame screenshot: dimming distinguishable. 2026-12-18 full-inventory screenshot (`19.png`): footer `0/76`, no ordinary empty slot left, the last three slots (end of the last row) are visibly darker, last, and not counted; user confirmed the inventory was full. Limit: the "dimmed" judgement is visual |
-| 35 | Keyring key/button opens `BaggerFrame`, no default keyring window | PASS | 2026-12-18 batch, user statement "ok" (g) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T060 (R14-window OPEN) |
+| 35 | Keyring key/button opens `BaggerFrame`, no default keyring window | PASS | 2026-12-18 batch, user statement "ok" (g) (see "Checklist batch results, 2026-12-18"; limits there). The control is the open-all-bags key `B` (opens the default keyring window with the bags; Bagger hides it; user's words 2026-12-18, see "Keyring window result (R14-window), 2026-12-18"). Earlier: T060 (R14-window OPEN) |
 | 36 | Right-click a key, in and out of combat | PASS | 2026-12-18 batch, user statement "ok" (g) (see "Checklist batch results, 2026-12-18"; limits there). Earlier: T060 (R14-setid OPEN) |
 | 37 | `/bagger debug` prints keyring bag ID and slot count | PASS | 2026-12-18 12:29:27: `Bagger keyring bag: -1, slots: 8` (bag ID -1, `GetKeyRingSize()` 8, not 32) |
 
@@ -838,7 +843,7 @@ Counts (2026-12-18, after row 29 passed): PASS 37 (rows 1-37, all), PARTIAL 0, N
 The ordered list that stood here was cleared on 2026-12-18 by the batch statements (see "Checklist batch results, 2026-12-18"). Nothing remains for T045: rows 4, 12, 19, 23, 28 and 29 were removed 2026-12-18, all PASS. The R14 items are T041's follow-ups, not rows of §4.
 
 1. **Row 29**: full inventory with the button off, then on: fits at the default scale, `/bagger debug` last refresh under 50 ms (only the button-off case, 3.69 ms, was read).
-2. **R14 items** (audit, not quickstart rows): which function opens the default keyring window (R14-window) and whether `BAG_UPDATE` fires with bag `-1` on a stand-alone key change and on growth (R14-event, PARTIAL since 2026-12-18: fires in a multi-bag burst; remaining step: add or remove a single key with nothing else moving and report whether `BAG_UPDATE -1` prints).
+2. **R14 item** (audit, not a quickstart row; R14-window closed 2026-12-18): whether `BAG_UPDATE` fires with bag `-1` on a stand-alone key change and on growth (R14-event, PARTIAL since 2026-12-18: fires in a multi-bag burst; remaining step: add or remove a single key with nothing else moving and report whether `BAG_UPDATE -1` prints).
 
 ## Anywhere rows, first results, 2026-12-17
 
@@ -1465,3 +1470,17 @@ The PR #149 run predates later code changes, so the checks were repeated on `mai
 
 - **T045: COMPLETE.** Criteria: §1 met by the re-run (luacheck 0 warnings, busted green), all 37 rows of §4 PASS (row 21 with other addons disabled, SC-005, PASS on the batch statement), FR-006 grep has no matches. Ticked in `tasks.md`; issue #54 closes with its PR.
 - **T041: not complete.** The two R14 audit items (R14-window: the function or control that opens the default keyring window; R14-event: isolated key add/remove and keyring growth) are research follow-ups owned by T041 (#50), **not rows of quickstart §4**. Issue #50 stays open.
+
+## Keyring window result (R14-window), 2026-12-18
+
+Docs only; no code changed. Client 1.60.1, build 71542, ruRU.
+
+**Evidence:** the user's own words in chat, asked "which key or button opens the default keyring window, and does Bagger keep it hidden?": first "`B` opens all bags"; then, asked whether `B` also opens the keyring: "`B` opens the keyring too, Bagger hides it".
+
+**Result: R14-window OPEN -> VERIFIED.** On this client the open-all-bags key (`B`) opens the default keyring window together with the bags (the game's own open-all path), and Bagger hides the default keyring window (the Bagger window is shown instead). Row 35 stays PASS; the control it did not name is `B`.
+
+**Mechanism (code reading, not an in-game result):** `ToggleKeyRing` does not exist on this client (R14-togglekeyring), so it is not hooked. `B` calls the game's open-all path; `ToggleAllBags` is in `Hooks.HOOK_NAMES` with the "toggle" action (`Logic/Hooks.lua`), so `UI/Frame.lua` `onHook` toggles `BaggerFrame` and then runs `closeDefaultContainers()`. That hide step calls `Hooks.ShouldHideDefault` with `ns.Compat.KeyringBag()` (-1 here) and hides the `ContainerFrameN` whose bag ID is the keyring bag (`ContainerFrame2`, per the earlier diagnostic). Frames shown after the hook ran are caught by the `OnShow` hook added in `watchDefaultContainers()` (immediate re-check plus one on the next frame via `C_Timer.After(0)`). Which of these two paths hid the window in the user's run was not observed.
+
+**Limits:** no screenshot; whether a separate keyring button or key binding exists was not reported; whether the default window flashes briefly before being hidden was not reported; only the `B` route was named.
+
+**T041 audit (32 rows): 31 VERIFIED, 0 FAILED, 1 PARTIAL (R14-event), 0 OPEN.** Before: 30 / 0 / 1 / 1. T041 stays unticked and issue #50 stays open: R14-event is PARTIAL (a stand-alone key add/remove and keyring growth were not isolated). Remaining choice for the user: accept R14-event as PARTIAL-with-limit and close T041, or run the single isolated key add/remove test first.
