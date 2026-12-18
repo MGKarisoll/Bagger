@@ -42,7 +42,7 @@ No setup phase: the project, tooling and test harness exist from feature 001.
 ### Tests for User Story 1
 
 - [X] T002 [US1] In `tests/unit/layout_spec.lua` add `Layout.Group` cases (must fail first): keyring slots appear only in a final `KEYRING` section (`data-model.md` CategorySection.block is `true`), keys before empty keyring slots, after `EMPTY`; `EMPTY` and category sections hold no keyring slot; no `KEYRING` section without keyring slots; a pinned item in the keyring is in `PINNED` only
-- [ ] T003 [US1] In `tests/unit/layout_spec.lua` add `Layout.Compute` and `Layout.ColumnsFor` cases (must fail first): the block starts on a new row with `groupGap` in flat and in separate mode, with identical offsets inside the block in both modes, starts at column 1 and is not padded to a full row, gets no gap when it is the first visible content, width covers the block; `ColumnsFor(total, separate, blockSlots)` includes the block's rows and extra group and equals the 001 result when `blockSlots` is 0 or omitted. Depends on T002 (same file)
+- [X] T003 [US1] In `tests/unit/layout_spec.lua` add `Layout.Compute` and `Layout.ColumnsFor` cases (must fail first): the block starts on a new row with `groupGap` in flat and in separate mode, with identical offsets inside the block in both modes, starts at column 1 and is not padded to a full row, gets no gap when it is the first visible content, width covers the block; `ColumnsFor(total, separate, blockSlots)` includes the block's rows and extra group and equals the 001 result when `blockSlots` is 0 or omitted. Depends on T002 (same file)
 
 ### Implementation for User Story 1
 

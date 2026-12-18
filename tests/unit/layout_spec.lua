@@ -881,4 +881,166 @@ describe("ns.Layout", function()
             assert.are.same({ "PINNED" }, keys(sections))
         end)
     end)
+
+    -- 002 T003: block sections (the KEYRING section) in Layout.Compute / Layout.ColumnsFor.
+    -- Source: specs/002-keyring-separate-section/contracts/layout-and-legend.md.
+    describe("block sections (002)", function()
+        -- enabled by T005: set to true when Compute/ColumnsFor honour block == true / blockSlots
+        -- (un-pends every case below that needs the block layout).
+        local T005_DONE = false
+        local case = T005_DONE and it or pending
+
+        local D
+        before_each(function()
+            D = L.DEFAULTS
+        end)
+
+        local function block(n, firstSlot)
+            local sec = section("KEYRING", n, firstSlot or 100)
+            sec.block = true
+            return sec
+        end
+
+        local function both(fn)
+            for _, separate in ipairs({ false, true }) do
+                fn(separate, "separate=" .. tostring(separate))
+            end
+        end
+
+        case("starts the block on a new row with groupGap above it, in flat and separate mode", function()
+            both(function(separate, msg)
+                local r = L.Compute({ section("QUEST", 3), block(2) },
+                    { columns = 8, separateGroups = separate })
+                assert.are.equal(D.padding, r.positions[4].x, msg)
+                assert.are.equal(D.padding + D.cell + D.groupGap, r.positions[4].y, msg)
+                assert.are.equal(D.padding + D.cell + D.groupGap, r.positions[5].y, msg)
+                assert.are.equal(r.positions[4].x + D.cell + D.gap, r.positions[5].x, msg)
+            end)
+        end)
+
+        case("closes the flat grid's last row first, even when it is full or wrapped", function()
+            local r = L.Compute({ section("QUEST", 10), block(1) }, { columns = 8 })
+            -- 10 slots take two rows; the block sits groupGap below the second row.
+            assert.are.equal(D.padding + 2 * D.cell + D.gap + D.groupGap, r.positions[11].y)
+            assert.are.equal(D.padding, r.positions[11].x)
+        end)
+
+        case("keeps the block's internal offsets identical in flat and separate mode", function()
+            local function offsets(separate)
+                local r = L.Compute({ section("QUEST", 3), section("MISC", 6, 10), block(11) },
+                    { columns = 8, separateGroups = separate })
+                local first, out = r.positions[10], {}
+                for i = 10, 20 do
+                    out[#out + 1] = { x = r.positions[i].x - first.x, y = r.positions[i].y - first.y }
+                end
+                return out, first.x
+            end
+            local flat, flatX = offsets(false)
+            local sep, sepX = offsets(true)
+            assert.are.same(flat, sep)
+            assert.are.equal(D.padding, flatX)
+            assert.are.equal(D.padding, sepX)
+        end)
+
+        case("wraps a long block at the column count from column 1", function()
+            both(function(separate, msg)
+                local r = L.Compute({ section("QUEST", 2), block(10) },
+                    { columns = 8, separateGroups = separate })
+                assert.are.equal(D.padding, r.positions[3].x, msg)
+                assert.are.equal(D.padding, r.positions[11].x, msg)
+                assert.are.equal(r.positions[3].y + D.cell + D.gap, r.positions[11].y, msg)
+            end)
+        end)
+
+        case("does not pad the block to a full row: the height ends with its last row", function()
+            both(function(separate, msg)
+                -- 9 slots (2 rows at 8 columns) + 3 block slots (1 row): 3 rows, 2 groups.
+                local r = L.Compute({ section("QUEST", 9), block(3) },
+                    { columns = 8, separateGroups = separate })
+                assert.are.equal(expectedHeight(D, 3, 2), r.height, msg)
+                assert.is_nil(r.positions[13], msg)
+            end)
+        end)
+
+        case("adds no gap when the block is the first visible content", function()
+            both(function(separate, msg)
+                for _, sections in ipairs({ { block(3) }, { section("QUEST", 0), block(3) } }) do
+                    local r = L.Compute(sections, { columns = 8, separateGroups = separate })
+                    assert.are.same({ x = D.padding, y = D.padding }, r.positions[1], msg)
+                    assert.are.equal(expectedHeight(D, 1, 1), r.height, msg)
+                end
+            end)
+        end)
+
+        case("makes the width cover the block", function()
+            both(function(separate, msg)
+                local r = L.Compute({ section("QUEST", 3), block(8) },
+                    { columns = 8, separateGroups = separate })
+                assert.are.equal(2 * D.padding + 8 * D.cell + 7 * D.gap, r.width, msg)
+                local narrow = L.Compute({ section("QUEST", 3), block(2) },
+                    { columns = 8, separateGroups = separate })
+                assert.are.equal(2 * D.padding + 3 * D.cell + 2 * D.gap, narrow.width, msg)
+            end)
+        end)
+
+        case("sizes the columns from ColumnsFor with the block size when columns is not given", function()
+            both(function(separate, msg)
+                local cols = L.ColumnsFor(25, separate, 20)
+                local r = L.Compute({ section("QUEST", 5), block(20) }, { separateGroups = separate })
+                local used = math.min(20, cols)
+                assert.are.equal(2 * D.padding + used * D.cell + (used - 1) * D.gap, r.width, msg)
+            end)
+        end)
+
+        it("lays out a section without block exactly as before", function()
+            both(function(separate, msg)
+                local a, b = section("QUEST", 3), section("MISC", 7, 10)
+                b.block = false
+                assert.are.same(
+                    L.Compute({ section("QUEST", 3), section("MISC", 7, 10) },
+                        { columns = 8, separateGroups = separate }),
+                    L.Compute({ a, b }, { columns = 8, separateGroups = separate }), msg)
+            end)
+        end)
+
+        describe("ColumnsFor with blockSlots", function()
+            it("equals the 001 result when blockSlots is 0 or omitted", function()
+                both(function(separate, msg)
+                    for _, n in ipairs({ 0, 1, 16, 60, 100, 180, 220, 500 }) do
+                        local base = L.ColumnsFor(n, separate)
+                        assert.are.equal(base, L.ColumnsFor(n, separate, 0), msg .. " n=" .. n)
+                        assert.are.equal(base, L.ColumnsFor(n, separate, nil), msg .. " n=" .. n)
+                    end
+                end)
+            end)
+
+            case("includes the block's rows and extra group (flat: smallest columns that fit)", function()
+                local function worstHeight(n, b, columns)
+                    return expectedHeight(D, math.ceil((n - b) / columns) + math.ceil(b / columns),
+                        b > 0 and 2 or 1)
+                end
+                for _, n in ipairs({ 40, 100, 150, 180 }) do
+                    for _, b in ipairs({ 1, 4, 20 }) do
+                        local c = L.ColumnsFor(n, false, b)
+                        assert.is_true(worstHeight(n, b, c) <= D.maxHeight or c == 25, "fits n=" .. n)
+                        if c > 8 then
+                            assert.is_true(worstHeight(n, b, c - 1) > D.maxHeight, "minimal n=" .. n)
+                        end
+                    end
+                end
+            end)
+
+            case("never needs fewer columns than without a block and stays within 8..25", function()
+                both(function(separate, msg)
+                    for _, n in ipairs({ 20, 60, 100, 140, 180, 220 }) do
+                        for _, b in ipairs({ 1, 4, 16 }) do
+                            local c = L.ColumnsFor(n, separate, b)
+                            assert.is_true(c >= L.ColumnsFor(n, separate), msg .. " n=" .. n .. " b=" .. b)
+                            assert.is_true(c >= 8 and c <= 25, msg .. " n=" .. n .. " b=" .. b)
+                        end
+                    end
+                end)
+            end)
+        end)
+    end)
 end)
