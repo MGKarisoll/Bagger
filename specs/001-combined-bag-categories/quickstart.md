@@ -88,7 +88,7 @@ paths, any bag functions that could not be hooked and the last full refresh time
 checks above are only available as `/run` lines. It also prints `empty slot art: <name>`, the
 texture chosen for empty slots (open the bags first); report it if empty slots look wrong
 (`solid` means no client art worked and a plain dark square is drawn). It also prints
-`slot frame: normal texture <path|none>, Bagger frame shown <bool>` for `BaggerItemButton1`; every slot should
+`slot frame: normal texture <path|none>, Bagger frame shown <bool>` for a button that is bound to a slot (its name is appended; open the bags first, otherwise it reads `no bound button yet`); every slot should
 show the same thin Bagger frame and no blue template frame. If a blue frame persists, report that line.
 
 ## 4. In-game test checklist (constitution gate; maps to spec scenarios)
