@@ -1,0 +1,19 @@
+CHANGELOG.md
+  s_3d02c38aa20517::t_1d74f280a80504 13-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "86c943003fe736497a1de9be2b746ea1a1850ef2",
+  "prompts": {},
+  "sessions": {
+    "s_3d02c38aa20517": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6b61e61f-ea27-4be7-8ee6-515a9668dbe6",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
