@@ -40,7 +40,7 @@ describe("ns.Legend.Rows", function()
 
     -- 002 T008: text-only KEYRING row after the categories.
     -- enabled by T009: set to true when Legend.Rows takes the hasKeyring argument.
-    local T009_DONE = false
+    local T009_DONE = true
     local case = T009_DONE and it or pending
 
     case("appends a text-only KEYRING row last when hasKeyring is true", function()
@@ -48,7 +48,7 @@ describe("ns.Legend.Rows", function()
         local last = rows[#rows]
         assert.same({ key = "KEYRING", labelKey = "KEYRING_SECTION" }, last)
         assert.is_nil(last.color)
-        assert.equal(#ns.Categories + 1, #rows)
+        assert.equal(#ns.Categories.list + 1, #rows)
     end)
 
     it("equals the 001 rows when hasKeyring is false or nil", function()
