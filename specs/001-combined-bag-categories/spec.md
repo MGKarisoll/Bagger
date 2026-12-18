@@ -277,6 +277,10 @@ and confirm the displayed amount changes to match the default UI.
   missing (research R14). An occupied keyring slot (keys) is
   classified like any item (class 13 Key is Miscellaneous), and every item interaction of FR-003,
   including use by right-click, works from it.
+  > **Superseded in part by feature 002** (`specs/002-keyring-separate-section/spec.md`): the
+  > keyring's placement (after the bag slots, inside the Miscellaneous group or the Empty area) and
+  > the Miscellaneous classification of its keys no longer apply; the keyring is now its own
+  > separate block. The rest of FR-019 (real size, empty slots never counted, item interaction) stands.
 - **FR-020**: The default keyring window MUST NOT stay open next to Bagger: wherever the game opens it,
   Bagger hides it as it does the default bag frames (the default keyring window is hidden whenever it
   is shown, since the function the game uses to open it is not known; `ToggleKeyRing` does not exist on
