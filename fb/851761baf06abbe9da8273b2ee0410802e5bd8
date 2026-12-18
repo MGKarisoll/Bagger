@@ -1,0 +1,19 @@
+specs/001-combined-bag-categories/research.md
+  s_90f94f3978c0e5::t_537da6bbdd39b4 489,535,696-697,711,727,744,753,756,884-905
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fb851761baf06abbe9da8273b2ee0410802e5bd8",
+  "prompts": {},
+  "sessions": {
+    "s_90f94f3978c0e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cef873b3-5b33-482b-b02e-edd0fd78d630",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
