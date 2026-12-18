@@ -35,9 +35,14 @@ local function height(rows, groups)
     return 2 * D.padding + rows * D.cell + (rows - groups) * D.gap + (groups - 1) * D.groupGap
 end
 
--- Smallest column count (8..maxColumns) whose worst-case height fits maxHeight.
-function Layout.ColumnsFor(totalSlots, separateGroups)
+-- Smallest column count (8..maxColumns) whose worst-case height fits maxHeight. `blockSlots`
+-- (optional, default 0) is how many of `totalSlots` sit in a block section (a section that always
+-- starts on its own row): the worst case then also counts those rows and one extra group, and is
+-- never smaller than the case without a block.
+function Layout.ColumnsFor(totalSlots, separateGroups, blockSlots)
     local n = math.max(0, totalSlots or 0)
+    local b = math.min(n, math.max(0, blockSlots or 0))
+    local other = n - b
     for columns = MIN_COLUMNS, MAX_COLUMNS do
         local rows, groups
         if separateGroups then
@@ -48,7 +53,21 @@ function Layout.ColumnsFor(totalSlots, separateGroups)
             groups = 1
             rows = math.ceil(n / columns)
         end
-        if height(rows, groups) <= D.maxHeight then
+        local worst = height(rows, groups)
+        if b > 0 then
+            local brows, bgroups
+            if separateGroups then
+                bgroups = math.min(other, WORST_SECTIONS) + 1
+                brows = math.min(other, WORST_SECTIONS - 1)
+                    + math.ceil(math.max(0, other - (WORST_SECTIONS - 1)) / columns)
+            else
+                bgroups = other > 0 and 2 or 1
+                brows = math.ceil(other / columns)
+            end
+            brows = brows + math.ceil(b / columns)
+            worst = math.max(worst, height(brows, bgroups))
+        end
+        if worst <= D.maxHeight then
             return columns
         end
     end
@@ -58,7 +77,9 @@ end
 -- Positions are offsets from the window's top-left corner, growing right and down.
 -- Flat (default): all visible slots flow as one grid, wrapping at `columns`, with no row break or
 -- gap between sections. opts.separateGroups: each visible section starts a new row, groupGap below
--- the previous section. There are no headers (FR-014, FR-017).
+-- the previous section. A section with `block == true` (KEYRING) always starts on a new row,
+-- groupGap below whatever precedes it (nothing if it is the first content), in both modes: the
+-- flat grid's last row is closed first. There are no headers (FR-014, FR-017).
 function Layout.Compute(sections, opts)
     opts = opts or {}
     local cell = opts.cell or D.cell
@@ -68,44 +89,56 @@ function Layout.Compute(sections, opts)
     local maxHeight = opts.maxHeight or D.maxHeight
     local separate = opts.separateGroups == true
 
-    local total = 0
+    local total, blockTotal = 0, 0
     for _, section in ipairs(sections) do
         if section.visible ~= false then
             total = total + #section.slots
+            if section.block == true then
+                blockTotal = blockTotal + #section.slots
+            end
         end
     end
-    local columns = opts.columns or Layout.ColumnsFor(total, separate)
+    local columns = opts.columns or Layout.ColumnsFor(total, separate, blockTotal)
 
     local positions = {}
     local step = cell + gap
     local y = padding
     local index, usedColumns, shown = 0, 0, 0
+    local flatCount = 0 -- slots in the current flat run (not yet closed)
+    local function closeFlat()
+        if flatCount > 0 then
+            y = y + math.ceil(flatCount / columns) * step - gap
+            usedColumns = math.max(usedColumns, math.min(flatCount, columns))
+            flatCount = 0
+        end
+    end
     for _, section in ipairs(sections) do
         local count = section.visible ~= false and #section.slots or 0
         if count > 0 then
-            if separate then
+            local own = separate or section.block == true
+            if own then
+                closeFlat()
                 if shown > 0 then
                     y = y + groupGap
                 end
-                shown = shown + 1
             end
+            shown = shown + 1
             for i = 1, count do
                 -- Flat mode keeps one running index across sections, so rows wrap continuously.
-                local n = separate and i or (index + i)
+                local n = own and i or (flatCount + i)
                 local col, row = (n - 1) % columns, math.floor((n - 1) / columns)
                 positions[index + i] = { x = padding + col * step, y = y + row * step }
             end
             index = index + count
-            if separate then
+            if own then
                 y = y + math.ceil(count / columns) * step - gap
                 usedColumns = math.max(usedColumns, math.min(count, columns))
+            else
+                flatCount = flatCount + count
             end
         end
     end
-    if not separate and index > 0 then
-        y = y + math.ceil(index / columns) * step - gap
-        usedColumns = math.min(index, columns)
-    end
+    closeFlat()
 
     local width = 2 * padding + usedColumns * cell + math.max(0, usedColumns - 1) * gap
     local totalHeight = y + padding
