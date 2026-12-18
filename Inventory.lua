@@ -6,7 +6,7 @@ local _, ns = ...
 local Inventory = {}
 ns.Inventory = Inventory
 
--- slots[bag][slot] = BagSlot { bag, slot, specialty, facts, category, pending, classifiedItemID,
+-- slots[bag][slot] = BagSlot { bag, slot, specialty, keyring, facts, category, pending, classifiedItemID,
 -- button }
 Inventory.slots = {}
 
@@ -75,7 +75,8 @@ function Inventory.ScanBag(bag)
     local compat = ns.Compat
     local size = compat.GetNumSlots(bag)
     -- The keyring reports family 0 on this client but is always a specialty bag (R14).
-    local specialty = bag == keyringBag() or compat.GetBagFamily(bag) ~= 0
+    local isKeyring = bag == keyringBag()
+    local specialty = isKeyring or compat.GetBagFamily(bag) ~= 0
     local list = Inventory.slots[bag]
     if not list then
         list = {}
@@ -88,6 +89,7 @@ function Inventory.ScanBag(bag)
             list[slot] = rec
         end
         rec.specialty = specialty
+        rec.keyring = isKeyring
         rec.facts = compat.GetSlotFacts(bag, slot)
         classify(rec)
     end

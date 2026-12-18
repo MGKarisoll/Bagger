@@ -27,7 +27,7 @@ No setup phase: the project, tooling and test harness exist from feature 001.
 
 **Purpose**: Mark which BagSlot records belong to the keyring. Every user story depends on it.
 
-- [ ] T001 Tag keyring slots: in `Inventory.lua` `ScanBag` set `rec.keyring = (bag == ns.Compat.KeyringBag())` next to `specialty` (`data-model.md` BagSlot.keyring: true only for the keyring bag, boolean on every record, set on every scan); add the matching cases to `tests/unit/inventory_spec.lua` first (keyring records `keyring == true` and `specialty == true`, carried bags `keyring == false`, no keyring client gives all `false`)
+- [X] T001 Tag keyring slots: in `Inventory.lua` `ScanBag` set `rec.keyring = (bag == ns.Compat.KeyringBag())` next to `specialty` (`data-model.md` BagSlot.keyring: true only for the keyring bag, boolean on every record, set on every scan); add the matching cases to `tests/unit/inventory_spec.lua` first (keyring records `keyring == true` and `specialty == true`, carried bags `keyring == false`, no keyring client gives all `false`)
 
 **Checkpoint**: `luacheck .` and `busted` pass; records carry the flag.
 
