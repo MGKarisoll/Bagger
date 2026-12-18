@@ -49,5 +49,4 @@ Not yet verified in game (rows marked open in `specs/001-combined-bag-categories
 - The money display renders in game (2026-12-17), but its update after a vendor transaction, zero money
   (`0c`) and six-figure gold are not yet confirmed.
 - The 50 ms refresh batching after bag changes.
-- Item slot frame art from the game template appears on some slots only (cosmetic; makes dimmed specialty slots hard to tell apart).
 - The bag key, open-all key and bag-slot clicks, and a completely full inventory.
