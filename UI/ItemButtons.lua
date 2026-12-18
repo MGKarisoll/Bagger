@@ -53,6 +53,8 @@ local function createButton(bag)
     -- _G[name .. "IconTexture"]; the name is required by the game, not a Bagger global.
     local button = CreateFrame("Button", "BaggerItemButton" .. count, holderFor(bag), TEMPLATE)
     button:Hide()
+    ItemButtons.SuppressTemplateArt(button)
+    ItemButtons.HookShow(button)
     return button
 end
 
@@ -206,10 +208,123 @@ local function backgroundOf(button)
     return bg
 end
 
+-- Bagger-owned slot frame: four 1 px edge textures on BORDER (above the empty-slot art on
+-- BACKGROUND, below Bagger's icon on ARTWORK 7), fixed neutral colour, created lazily once per
+-- button and always shown, so every slot (empty or occupied) has the same frame. Layering, bottom
+-- to top: art < frame < icon < brackets (OVERLAY 5) < specialty overlay (OVERLAY 6) < count
+-- (OVERLAY 7). Plain textures, safe in combat. UNVERIFIED IN GAME.
+local FRAME_COLOR = { 0.35, 0.40, 0.50, 1 }
+local FRAME_THICKNESS = 1 -- px
+ItemButtons.FRAME_COLOR = FRAME_COLOR
+local FRAME_EDGES = {
+    { "TOPLEFT", "TOPRIGHT", true }, -- top
+    { "BOTTOMLEFT", "BOTTOMRIGHT", true }, -- bottom
+    { "TOPLEFT", "BOTTOMLEFT", false }, -- left
+    { "TOPRIGHT", "BOTTOMRIGHT", false }, -- right
+}
+
+local function frameOf(button)
+    local edges = button.baggerFrame
+    if not edges and button.CreateTexture then
+        edges = {}
+        for i, def in ipairs(FRAME_EDGES) do
+            local edge = button:CreateTexture(nil, "BORDER")
+            edge:SetPoint(def[1], button, def[1], 0, 0)
+            edge:SetPoint(def[2], button, def[2], 0, 0)
+            if def[3] then
+                edge:SetHeight(FRAME_THICKNESS)
+            else
+                edge:SetWidth(FRAME_THICKNESS)
+            end
+            solid(edge, FRAME_COLOR[1], FRAME_COLOR[2], FRAME_COLOR[3], FRAME_COLOR[4])
+            edge:Show()
+            edges[i] = edge
+        end
+        -- IsShown makes button.baggerFrame:IsShown() usable in the /run diagnostic.
+        edges.IsShown = function(self)
+            return self[1] ~= nil and self[1]:IsShown()
+        end
+        button.baggerFrame = edges
+    end
+    return edges
+end
+
+-- The template's own frame art is suppressed so it never adds an inconsistent second frame. The
+-- culprit is not known (normal texture and/or decorative glow fields), so every candidate is
+-- cleared, each inside pcall, with every piece optional. Textures only: safe in combat. The
+-- standard mouse-over `Highlight` and `Cooldown` are left alone.
+local DECORATIVE_FIELDS = {
+    "NewItemTexture", "flash", "BattlepayItemTexture", "JunkIcon", "UpgradeIcon", "BagIndicator",
+    "ExtendedSlot",
+}
+
+local function hideTexture(tex)
+    if type(tex) ~= "table" then
+        return
+    end
+    if tex.SetAlpha then
+        tex:SetAlpha(0)
+    end
+    if tex.Hide then
+        tex:Hide()
+    end
+end
+
+local function clearNormal(button)
+    local nt = button.GetNormalTexture and button:GetNormalTexture()
+    if nt then
+        if nt.SetTexture then
+            nt:SetTexture(nil)
+        end
+        hideTexture(nt)
+    end
+    if button.SetNormalTexture then
+        button:SetNormalTexture(nil)
+    end
+end
+
+function ItemButtons.SuppressTemplateArt(button)
+    pcall(clearNormal, button)
+    for _, key in ipairs(DECORATIVE_FIELDS) do
+        pcall(hideTexture, button[key])
+    end
+end
+
+-- Re-applies the suppression whenever the button is shown (the template may set its art again
+-- when it updates). HookScript adds to, never replaces, the template's handler. Once per button.
+function ItemButtons.HookShow(button)
+    if button.baggerShowHooked or type(button.HookScript) ~= "function" then
+        return
+    end
+    if pcall(button.HookScript, button, "OnShow", ItemButtons.SuppressTemplateArt) then
+        button.baggerShowHooked = true
+    end
+end
+
+-- One line for /bagger debug and quickstart §3: the normal texture (path/atlas, or none) and
+-- whether the Bagger frame is shown, so a persisting blue frame can be traced to its source.
+function ItemButtons.DiagnosticLine(button)
+    if not button then
+        return "slot frame: no BaggerItemButton1 yet"
+    end
+    local nt = button.GetNormalTexture and button:GetNormalTexture()
+    local src = "none"
+    if nt then
+        local ok, v = pcall(function()
+            return (nt.GetTexture and nt:GetTexture()) or (nt.GetAtlas and nt:GetAtlas())
+        end)
+        if ok and v then
+            src = tostring(v)
+        end
+    end
+    local f = button.baggerFrame
+    return "slot frame: normal texture " .. src .. ", Bagger frame shown " .. tostring(f and f:IsShown() or false)
+end
+
 local function overlayOf(button)
     local overlay = button.baggerOverlay
     if not overlay then
-        overlay = button:CreateTexture(nil, "OVERLAY")
+        overlay = button:CreateTexture(nil, "OVERLAY", nil, 6)
         overlay:SetAllPoints(button)
         solid(overlay, 0, 0, 0, 0.55)
         overlay:Hide()
@@ -455,7 +570,9 @@ end
 -- safe in combat.
 function ItemButtons.Update(button, rec)
     local facts = rec.facts
+    ItemButtons.SuppressTemplateArt(button)
     backgroundOf(button)
+    frameOf(button)
     setIcon(button, facts and facts.texture or nil, facts and facts.locked)
     setCount(button, facts and facts.count or 0)
     setQuality(button, facts and facts.quality or nil)

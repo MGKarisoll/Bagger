@@ -18,6 +18,7 @@ local function texture(name)
     function t.SetColorTexture(self, r, g, b, a) self.color = { r, g, b, a } end
     function t.Show(self) self.shown = true end
     function t.Hide(self) self.shown = false end
+    function t.IsShown(self) return self.shown end
     return t
 end
 
@@ -471,6 +472,109 @@ describe("ItemButtons", function()
             local bad = { byKey = { QUEST = { color = { r = 1 } } } }
             assert.has_no.errors(function() setup(bad).Update(b, recFor("QUEST", item)) end)
             assert.equals(0, #bracketArms(b))
+        end)
+    end)
+    describe("own slot frame and template art suppression", function()
+        local function framed(b)
+            local n = 0
+            for _, t in ipairs(b.allTex or {}) do
+                if t.layerName == "BORDER" then n = n + 1 end
+            end
+            return n
+        end
+        local function withTemplateArt(b)
+            local nt = texture("nt")
+            nt.tex = "Interface\\Buttons\\UI-Quickslot2"
+            b.nt = nt
+            function b.GetNormalTexture(self) return self.nt end
+            function b.SetNormalTexture(self, v)
+                self.setNormal = (v == nil) and "nil" or v
+                if v == nil then self.nt = nil end
+            end
+            function nt.SetAlpha(self, a) self.alpha = a end
+            return nt
+        end
+
+        it("creates the frame once per button and keeps it shown for empty and occupied slots", function()
+            local b = button()
+            ItemButtons.Update(b, { bag = 0, slot = 1 })
+            assert.equals(4, framed(b))
+            ItemButtons.Update(b, rec)
+            ItemButtons.Update(b, { bag = 0, slot = 1, specialty = true })
+            ItemButtons.Clear(b)
+            assert.equals(4, framed(b))
+            assert.is_true(b.baggerFrame:IsShown())
+            assert.same(ItemButtons.FRAME_COLOR, b.baggerFrame[1].color)
+        end)
+
+        it("clears the normal texture on create-time suppression and on every Update", function()
+            local b = button()
+            local nt = withTemplateArt(b)
+            ItemButtons.SuppressTemplateArt(b)
+            assert.is_nil(nt.tex)
+            assert.is_false(nt.shown)
+            assert.equals("nil", b.setNormal)
+            nt.tex, nt.shown, b.nt, b.setNormal = "x", true, nt, nil
+            ItemButtons.Update(b, rec)
+            assert.is_nil(nt.tex)
+            assert.is_false(nt.shown)
+            assert.equals("nil", b.setNormal)
+        end)
+
+        it("hides the known decorative textures but leaves Highlight and Cooldown alone", function()
+            local b = button()
+            for _, k in ipairs({ "NewItemTexture", "flash", "JunkIcon", "Highlight", "Cooldown" }) do
+                b[k] = texture(k)
+                b[k].SetAlpha = function(self, a) self.alpha = a end
+            end
+            ItemButtons.Update(b, rec)
+            for _, k in ipairs({ "NewItemTexture", "flash", "JunkIcon" }) do
+                assert.is_false(b[k].shown)
+                assert.equals(0, b[k].alpha)
+            end
+            assert.is_true(b.Highlight.shown)
+            assert.is_true(b.Cooldown.shown)
+        end)
+
+        it("never raises when pieces are missing or throw", function()
+            local b = button()
+            assert.has_no.errors(function() ItemButtons.Update(b, rec) end)
+            b.GetNormalTexture = function() error("boom") end
+            b.NewItemTexture = {}
+            b.flash = "not a texture"
+            assert.has_no.errors(function() ItemButtons.Update(b, rec) end)
+            assert.has_no.errors(function() ItemButtons.HookShow(b) end)
+        end)
+
+        it("hooks OnShow once when HookScript exists", function()
+            local b = button()
+            local calls = 0
+            function b.HookScript(_, ev, fn)
+                calls = calls + 1
+                assert.equals("OnShow", ev)
+                assert.equals(ItemButtons.SuppressTemplateArt, fn)
+            end
+            ItemButtons.HookShow(b)
+            ItemButtons.HookShow(b)
+            assert.equals(1, calls)
+        end)
+
+        it("keeps the specialty overlay above the frame and brackets", function()
+            local b = button()
+            ItemButtons.Update(b, { bag = 0, slot = 1, specialty = true })
+            assert.same({ "OVERLAY", nil, 6 }, b.lastOverlay.layer)
+            assert.is_true(b.lastOverlay.shown)
+            assert.is_true(b.baggerFrame:IsShown())
+        end)
+
+        it("reports a diagnostic line", function()
+            local b = button()
+            ItemButtons.Update(b, rec)
+            assert.matches("normal texture none", ItemButtons.DiagnosticLine(b))
+            assert.matches("frame shown true", ItemButtons.DiagnosticLine(b))
+            withTemplateArt(b)
+            assert.matches("UI%-Quickslot2", ItemButtons.DiagnosticLine(b))
+            assert.matches("no BaggerItemButton1", ItemButtons.DiagnosticLine(nil))
         end)
     end)
 end)

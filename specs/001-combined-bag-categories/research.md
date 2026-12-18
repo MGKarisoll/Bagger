@@ -124,6 +124,15 @@ before the related task is marked done.
   rejected: it does not handle split, drag or vendor-sell for free, so it would reimplement the
   default behaviour.
 
+- **Slot frame decision (issue #158)**: the template's blue frame art appeared on some buttons only (irregular,
+  empty slots included), which made empty slots look like dimmed specialty slots. The source is unknown
+  (probably the template's NormalTexture and/or decorative glows such as `NewItemTexture`/`flash`), so Bagger
+  draws its own 1 px neutral frame (0.35, 0.40, 0.50) on BORDER on every slot, and suppresses the template's
+  art (normal texture, `NewItemTexture`, `flash`, `BattlepayItemTexture`, `JunkIcon`, `UpgradeIcon`,
+  `BagIndicator`, `ExtendedSlot`; `Highlight` and `Cooldown` untouched) on creation, on `OnShow` (HookScript) and
+  in every `ItemButtons.Update`, all inside `pcall`. Layering: art < frame < icon < brackets < specialty overlay <
+  count. **UNVERIFIED IN GAME**; `/bagger debug` prints `slot frame: normal texture <path|none>, Bagger frame shown <bool>`.
+
 - **Verified in game (2026-12-17)**: `CreateFrame("Button", nil, UIParent, "ContainerFrameItemButtonTemplate")` succeeds. `IsProtected()` returns `false false`, so `BaggerFrame` `Show`/`Hide` is safe in combat and no Complexity Tracking entry is needed. The `IsProtected` safety net in `ns.UI` stays as a guard. **Still to verify in game:** the parent-ID click/drag convention (needs the addon, T017/T026).
 
 ## R7. Update batching (Principle IV, FR-004)
@@ -175,6 +184,8 @@ before the related task is marked done.
   with the template's frame art; brackets sit on the slot's outer corners, above the frame art
   (OVERLAY sub-level 5), and stay clear of the icon centre, count and cooldown. Arm length is 3x the thickness (6 px at 2 px thickness; changed from 11 px on 2026-12-17). Length and
   thickness are the constants `BRACKET_LENGTH` / `BRACKET_THICKNESS` in `UI/ItemButtons.lua`.
+- **Update 2026-12-18 (R6, issue #158)**: the "template's frame art" the brackets sat above is now suppressed;
+  Bagger's own 1 px slot frame (BORDER) is the only frame, below the brackets.
 
 ## R9. Money display (FR-015, FR-016)
 
@@ -417,7 +428,9 @@ refresh has not been reported yet.
   unknown, possibly transient. The keyring was a separate default window and out of scope when this was
   written (carried bags 0..`ns.Compat.MaxBag()` only); the user later asked for it to be shown in
   the combined window (R14).
-- Template art: every button, including empty slots, shows the template's blue frame; two icons
+- Slot art inconsistency: later screenshots showed the blue frame on some buttons only, empty slots
+  included, so specialty dimming could not be judged. Decision (R6, issue #158): a Bagger-owned frame on
+  every slot and the template's frame art suppressed; to be re-checked in game. Earlier observation: every button, including empty slots, shows the template's blue frame; two icons
   show no frame. Cosmetic, not a blocker; the category marking arrives with T033 (since replaced by corner brackets, see R8).
 - Risk (known gap from T025 review): `ItemButtons.Init` returns early in combat, so after a
   `/reload` in combat the pool stays empty until a later out-of-combat refresh. Relevant to row 13

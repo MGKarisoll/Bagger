@@ -34,6 +34,7 @@ T039, T060, T045) are incomplete. See "Known issues" below.
 
 ### Fixed
 
+- Every item slot now has the same Bagger-drawn frame; the template's inconsistent blue frame art is suppressed (needs in-game check).
 - Item buttons now show their stack count, icon and the client's empty-slot art.
 - Default bag frames, including the reagent bag frame, no longer stay open next to Bagger.
 - Files missing from the `.toc` load list were added (placeholders resolved).
