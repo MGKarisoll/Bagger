@@ -48,7 +48,7 @@ Not yet verified in game (rows marked open in `specs/001-combined-bag-categories
 - Right-click use of keys in the keyring section, in and out of combat.
 - The money display renders in game (2026-12-17), but its update after a vendor transaction, zero money
   (`0c`) and six-figure gold are not yet confirmed.
-- The 50 ms refresh time after a burst of bag changes (looting) and in combat; on a full inventory
-  it read 3.69 ms (2026-12-18, one reading).
+- The 50 ms refresh time in combat; on a full inventory it read 3.69 ms and after a loot burst
+  6.17 ms (2026-12-18, one reading each).
 - The bag key, open-all key and bag-slot clicks, and that every item of a full inventory is shown
   exactly once (checked by slot count only; the empty keyring slots stay dimmed and uncounted at 0/76).

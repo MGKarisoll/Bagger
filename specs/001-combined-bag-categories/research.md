@@ -369,7 +369,7 @@ evidence: 1.60.1, build 71427 (until 2026-12-17), build 71542 from the 2026-12-1
 | R6-combat | Window open and item use in combat | OPEN | Not tested; also the combat-`/reload` pool gap noted in T026. Close: quickstart rows 11, 13 (and 12 for a loot while in combat). |
 | R7-events | `BAG_UPDATE_DELAYED`, `GET_ITEM_INFO_RECEIVED`, `QUEST_ACCEPTED`, `QUEST_REMOVED` register; `C_Timer.After`, `debugprofilestop` exist | VERIFIED | All registered without error, both functions exist (T015a). |
 | R7-helpers | Item-button helpers | VERIFIED | `SetItemButtonTexture/Count/Desaturated/Quality` and `CooldownFrame_Set` exist; `ContainerFrame_UpdateCooldown` is missing, and the code never calls it (grep: no use), cooldowns go through `Compat.GetCooldown` and `CooldownFrame_Set` (T015a). |
-| R7-timing | Last full refresh under 50 ms | PARTIAL | 2026-12-18: `14.69 ms` (12:29) and `7.45 ms` (12:46, right after a `/reload`), neither on a full inventory; `3.04 ms` (12:52, inventory state unstated). **Full inventory (0/76, user: "Yes, it was full"): `3.69 ms` (13:05:11, one reading): the "under 50 ms on a full inventory" part is VERIFIED.** Still open: burst-loot and in-combat readings. |
+| R7-timing | Last full refresh under 50 ms | PARTIAL | 2026-12-18: `14.69 ms` (12:29) and `7.45 ms` (12:46, right after a `/reload`), neither on a full inventory; `3.04 ms` (12:52, inventory state unstated). **Full inventory (0/76, user: "Yes, it was full"): `3.69 ms` (13:05:11, one reading): the "under 50 ms on a full inventory" part is VERIFIED.** **Burst-loot: `6.17 ms` (13:23:21, one reading, taken right after looting several items quickly): the "under 50 ms after a burst" part is VERIFIED** (item count and burst duration not stated). Still open: the in-combat reading. |
 | R8 | Brackets (a decision, not a VERIFY item) | VERIFIED | Brackets visible in screenshots (T036, T060). |
 | R9-template | `SmallMoneyFrameTemplate` frame can be created; `MoneyFrame_Update` exists | VERIFIED | Both true (T015a). |
 | R9-setType | `MoneyFrame_SetType` exists | VERIFIED | `print(type(MoneyFrame_SetType), type(MoneyFrame_Update), BaggerMoneyFrame ~= nil, BaggerMoneyFrame and BaggerMoneyFrame:IsShown())` -> `function function true true` (2026-12-17 20:58:18). The call in `UI/Money.lua` stays guarded. |
@@ -393,7 +393,7 @@ R6-click, R6-combat, R13-specialty, R14-window, R14-event, R14-setid); 32 rows
 in all (counts after the 2026-12-18 12:46 `/bagger debug` output) (the first audit counted 14 VERIFIED, 0 FAILED, 14 OPEN; 2026-12-17: 16 VERIFIED, 1 PARTIAL, 11 OPEN, 28 rows). T041 stays unticked in `tasks.md` until the PARTIAL and OPEN rows are closed.
 
 **In-game rows that close the OPEN items**: 2, 3 (R5-takeover); 22, 23 (R5-game-open); 11, 15, 16, 36
-(R6-click, R14-setid); 11, 12, 13 (R6-combat); 4, 29 (R7-timing: burst-loot and combat readings remain); 5, 6, 7 (R3-classes,
+(R6-click, R14-setid); 11, 12, 13 (R6-combat); 4, 29 (R7-timing: the combat reading remains); 5, 6, 7 (R3-classes,
 R4-behaviour); 14, 19 (R9-render, rest); 24 (R13-specialty); 35 (R14-window); plus the §3
 line for the `BAG_UPDATE` listener (R14-event). The `GetContainerItemCooldown` and
 `MoneyFrame_SetType`/`BaggerMoneyFrame` lines were run on 2026-12-17.
@@ -625,8 +625,10 @@ measured**: the first `/bagger debug` output read `last full refresh: n/a`; on 2
 14.69 ms (12:29), 7.45 ms (12:46, after a `/reload`) and 3.04 ms (12:52, inventory state not stated)
 were read, none on a confirmed full inventory, and then **3.69 ms (13:05:11) on a full inventory
 (0/76), one reading** (see "Full inventory results, 2026-12-18"). The "under 50 ms on a full
-inventory" criterion is therefore **met by one reading**; the burst-loot and in-combat readings are
-still open, so T042 stays unticked in `tasks.md` (issue #51 open).
+inventory" criterion is therefore **met by one reading**. A burst-loot reading of **6.17 ms
+(13:23:21)** followed (see "Burst-loot reading, 2026-12-18"), so the burst-loot criterion is **met by
+one reading** too. The in-combat reading is still open, so T042 stays unticked in `tasks.md` (issue
+#51 open).
 
 ### Static audit
 
@@ -683,16 +685,41 @@ steady-state reading either. Both values (14.69 ms at 12:29, 7.45 ms at 12:46) a
 closes the criterion. A third value, `3.04 ms` at 12:52:10, was sent in chat with the inventory
 state unstated; it is context only. The full-inventory reading came later the same day: see "Full
 inventory results, 2026-12-18" (3.69 ms, user-confirmed full inventory). Still to measure: a
-burst-loot reading and an in-combat reading.
+in-combat reading (the burst-loot reading, 6.17 ms, is recorded below).
 
-To close T042 the user must (the full-inventory step was done 2026-12-18: 3.69 ms, one reading, not
-three):
+### Burst-loot reading, 2026-12-18
 
-1. Loot in a burst (several `BAG_UPDATE` events, e.g. a multi-item corpse or `Loot all`) and read
-   `/bagger debug` again (under 50 ms).
-2. Repeat during combat: items picked up mid-combat must update icons/counts without errors, and
+`/bagger debug` pasted by the user at 13:23:21 (client time), ruRU client 1.60.1 build 71542,
+addon on current main:
+
+```
+Bagger client 1.60.1 (build 71542, Dec 16 2026), interface 16001
+Bagger Compat: HasContainerAPI=true HasInstantInfo=false HasQuestInfo=true HasBagFamily=true
+Bagger keyring bag: -1, slots: 8
+Bagger hooks missing on this build: ToggleKeyRing
+Bagger empty slot art: bags-item-slot64
+Bagger slot frame: normal texture none, Bagger frame shown true (BaggerItemButton224)
+Bagger last full refresh: 6.17 ms
+```
+
+The user answered "1" to "which reading is this?" (1 burst-loot right after looting several items
+quickly / 2 in combat / 3 after combat / 4 neither).
+
+**Recorded: the burst-loot reading is 6.17 ms (under the 50 ms limit), one reading, taken right after
+looting several items quickly. T042's burst-loot criterion is MET by this one reading.** Limits: the
+item count and the burst duration were not stated, so the burst is unquantified, and the number of
+`BAG_UPDATE` events in it was not measured. The value is the *last* full refresh, i.e. the flush
+after the burst's `BAG_UPDATE_DELAYED`, which is consistent with the batching found in the static
+audit (one refresh per burst), but that is not proven by this single number. The other readings
+(14.69, 7.45, 3.04, 3.69 ms) are context. **Still open for T042: the in-combat reading.** T042
+stays unticked, issue #51 open; row 4 stays as recorded.
+
+To close T042 the user must (the full-inventory step was done 2026-12-18: 3.69 ms, one reading; the
+burst-loot step 6.17 ms, one reading):
+
+1. Repeat during combat: items picked up mid-combat must update icons/counts without errors, and
    the next `/bagger debug` after combat ends shows the deferred re-layout's time.
-3. Report the numbers (or any hitch seen) and the build line from `/bagger debug`; they are then
+2. Report the numbers (or any hitch seen) and the build line from `/bagger debug`; they are then
    recorded here and `T042` can be ticked.
 
 ## T045 full quickstart validation, 2026-12-17 (PARTIAL)
@@ -759,7 +786,7 @@ from the full-inventory screenshot and debug output (see "Full inventory results
 | 26 | `G` button: groups on rows, highlight, tooltip | PASS | 2026-12-18 screenshot: separated layout (each group and the empty slots on their own rows with a small gap); the `Г` button appears active (red). User's words 2026-12-18: ON tooltip "Раздельные группы: вкл"; toggle-off: continuous grid returns, tooltip "Раздельные группы: выкл"; with the mouse away the button is lit "Only on hover" (the normal mouse-over highlight, no locked highlight left). Limit: the highlight staying while ON is judged from the screenshot appearance, not from a user statement |
 | 27 | Separate groups kept after `/reload`, per character | PARTIAL | 2026-12-18 user statement 'Stayed on' (groups on, after `/reload`): the choice persisted on the tested character (`BaggerDB.chars[key].separateGroups`, FR-017). Other character (starts off, keeps its own choice) NOT TESTED |
 | 28 | `G` button in combat | NOT TESTED | no evidence in any section |
-| 29 | Full inventory, button off and on: fits, refresh < 50 ms | NOT TESTED | T042: only the 14.69 ms and 7.45 ms values (2026-12-18), neither on a full inventory; the button off/on full-inventory case was not run |
+| 29 | Full inventory, button off and on: fits, refresh < 50 ms | NOT TESTED | T042: 3.69 ms on a full inventory (button off, one reading) and 6.17 ms after a loot burst (2026-12-18); the button off/on full-inventory case was not run |
 | 30 | Hearthstone first slot, flat layout | PARTIAL | T060: an icon that looks like the Hearthstone is first; not confirmed, absence from Miscellaneous and bracket colour unchecked |
 | 31 | Hearthstone, separate groups on | PARTIAL | 2026-12-18 screenshot: with separate groups on, the Hearthstone sits alone on the first row and the first category group starts on the next row. Its bracket colour is not confirmed as Miscellaneous; moving it is row 32 (untested) |
 | 32 | Move the Hearthstone, `/reload`: still first | NOT TESTED | T060 |
@@ -792,7 +819,7 @@ are PARTIAL and need the full version.
 5. **With a specialty bag**: row 24: empty slots dimmed and last in the Empty area, footer excludes them and reads 0/N once the general slots are full, an item put into a dimmed slot looks normal (the keyring case of this was seen 2026-12-18, row 34; a real specialty bag is still needed).
 6. **With a keyring**: rows 33, 35, 36 (rows 34 and 37 passed 2026-12-18): keys after the carried items with the Miscellaneous bracket; the keyring key/button opens `BaggerFrame` and no default keyring window (note which function/button opens it); right-click a key in and out of combat uses it; (`/bagger debug` printed keyring bag `-1`, 8 slots on 2026-12-18.)
 7. **With the Hearthstone**: rows 30, 31, 32: first slot in the flat layout, then Quest follows without a break, not repeated in Miscellaneous, Miscellaneous bracket colour; with separate groups on it sits alone at the start of the first row (seen 2026-12-18; bracket colour still to confirm); moved to another bag or the last slot and `/reload`, it is still first and nothing else reorders.
-8. **Full inventory, button off and on, plus burst-loot and combat readings**: row 29 (and T042): with the full inventory (reached 2026-12-18: 0/76, 3.69 ms, one reading, button off) open the window with the button on: the window fits at the default scale, `/bagger debug` last refresh under 50 ms. Row 4 still needs each item compared with the bag contents (or the slot total reconciled by counting the keyring items). T042 still needs a burst-loot reading and an in-combat reading.
+8. **Full inventory, button off and on, plus the combat reading**: row 29 (and T042): with the full inventory (reached 2026-12-18: 0/76, 3.69 ms, one reading, button off) open the window with the button on: the window fits at the default scale, `/bagger debug` last refresh under 50 ms. Row 4 still needs each item compared with the bag contents (or the slot total reconciled by counting the keyring items). T042 still needs an in-combat reading (burst-loot done: 6.17 ms, 2026-12-18).
 9. **Other addons disabled**: row 21 (SC-005): disable every other addon, then repeat rows 1-4: Bagger works standalone, no Lua errors.
 
 ## Anywhere rows, first results, 2026-12-17
@@ -1166,3 +1193,17 @@ taken at the full inventory, 0/76?": "Yes, it was full".**
 25, 27, 30, 31, 33), NOT TESTED 22 (37 rows); T041 audit 20 VERIFIED, 0 FAILED, 2 PARTIAL (R9-render,
 R7-timing), 10 OPEN (32 rows). No task ticked, no issue closed (#54, #48, #129, #51, #50, #45 stay
 open).
+
+## Burst-loot result, 2026-12-18 (summary)
+
+- **T042: the burst-loot criterion is MET by one reading (6.17 ms, 13:23:21, right after looting
+  several items quickly).** Item count and burst duration not stated; the value is the last full
+  refresh (the flush after the burst's `BAG_UPDATE_DELAYED`); `BAG_UPDATE` events were not counted.
+  Still open: the in-combat reading (during combat the layout is deferred and `last full refresh` may
+  keep its old value; run `/bagger debug` again after combat ends). T042 stays unticked, issue #51
+  open.
+- **T041 audit R7-timing stays PARTIAL** (full-inventory and burst-loot parts VERIFIED; the combat
+  reading is missing).
+- **T045**: no row changes state; counts unchanged: PASS 4 (rows 9, 26, 34, 37), PARTIAL 11, NOT
+  TESTED 22 (37 rows); T041 audit 20 VERIFIED, 0 FAILED, 2 PARTIAL, 10 OPEN. No task ticked, no issue
+  closed (#54, #48, #129, #51, #50, #45 stay open).
