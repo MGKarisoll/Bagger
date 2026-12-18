@@ -13,7 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Notes
 
-- Not yet verified in game; the in-game checks for this feature are still pending.
+- Verified in game on WoW Forever (ruRU) on 2026-12-19: checks K1-K12 all passed.
 
 ## [0.1.1] - 2026-12-18
 
