@@ -38,6 +38,25 @@ describe("ns.Legend.Rows", function()
         assert.not_equal(0, ns.Categories.byKey.QUEST.color.r)
     end)
 
+    -- 002 T008: text-only KEYRING row after the categories.
+    -- enabled by T009: set to true when Legend.Rows takes the hasKeyring argument.
+    local T009_DONE = false
+    local case = T009_DONE and it or pending
+
+    case("appends a text-only KEYRING row last when hasKeyring is true", function()
+        local rows = ns.Legend.Rows(ns.Categories, true)
+        local last = rows[#rows]
+        assert.same({ key = "KEYRING", labelKey = "KEYRING_SECTION" }, last)
+        assert.is_nil(last.color)
+        assert.equal(#ns.Categories + 1, #rows)
+    end)
+
+    it("equals the 001 rows when hasKeyring is false or nil", function()
+        local base = ns.Legend.Rows(ns.Categories)
+        assert.same(base, ns.Legend.Rows(ns.Categories, false))
+        assert.same(base, ns.Legend.Rows(ns.Categories, nil))
+    end)
+
     it("Toggle does nothing without BaggerFrame", function()
         assert.has_no.errors(function()
             ns.Legend:Toggle()
