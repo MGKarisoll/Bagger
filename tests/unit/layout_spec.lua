@@ -778,4 +778,107 @@ describe("ns.Layout", function()
             assert.are.same({ "0:1", "-1:2" }, ids(find(sections, "MISC")))
         end)
     end)
+
+    -- 002 T002: keyring as a separate, final KEYRING block section.
+    -- Source: specs/002-keyring-separate-section/data-model.md and contracts/layout-and-legend.md.
+    -- Slots carry BagSlot.keyring (set by Inventory since T001); Layout.Group lands in T004.
+    describe("Group keyring section (002)", function()
+        -- enabled by T004: set to true when Layout.Group builds KEYRING (un-pends every case below).
+        local T004_DONE = false
+        local case = T004_DONE and it or pending
+
+        local function item(bag, slot, itemID, keyring)
+            return {
+                bag = bag, slot = slot, specialty = keyring or false, keyring = keyring or false,
+                facts = { itemID = itemID }, category = "MISC", pending = false,
+            }
+        end
+
+        local function empty(bag, slot, keyring, specialty)
+            return {
+                bag = bag, slot = slot, specialty = keyring or specialty or false,
+                keyring = keyring or false,
+            }
+        end
+
+        local function keys(sections)
+            local out = {}
+            for i, s in ipairs(sections) do
+                out[i] = s.key
+            end
+            return out
+        end
+
+        local function find(sections, key)
+            for _, s in ipairs(sections) do
+                if s.key == key then
+                    return s
+                end
+            end
+        end
+
+        local function ids(sec)
+            local out = {}
+            for i, s in ipairs(sec.slots) do
+                out[i] = s.bag .. ":" .. s.slot
+            end
+            return out
+        end
+
+        case("puts keyring slots only in a final KEYRING block section", function()
+            local sections = L.Group({
+                item(0, 1, 100), empty(0, 2),
+                item(-2, 1, 9001, true), empty(-2, 2, true),
+            })
+            assert.are.same({ "MISC", "EMPTY", "KEYRING" }, keys(sections))
+            local k = find(sections, "KEYRING")
+            assert.is_true(k.block)
+            assert.is_true(k.visible)
+        end)
+
+        case("lists keys before empty keyring slots, after EMPTY", function()
+            local sections = L.Group({
+                empty(-2, 1, true), item(-2, 2, 9001, true),
+                empty(-2, 3, true), item(-2, 4, 9002, true),
+                empty(0, 1),
+            })
+            assert.are.equal("KEYRING", sections[#sections].key)
+            assert.are.equal("EMPTY", sections[#sections - 1].key)
+            assert.are.same({ "-2:2", "-2:4", "-2:1", "-2:3" }, ids(find(sections, "KEYRING")))
+        end)
+
+        case("keeps keyring slots out of EMPTY and the category sections", function()
+            local sections = L.Group({
+                item(0, 1, 100), empty(0, 2), empty(1, 1, false, true),
+                item(-2, 1, 9001, true), empty(-2, 2, true),
+            })
+            assert.are.same({ "0:2", "1:1" }, ids(find(sections, "EMPTY")))
+            assert.are.same({ "0:1" }, ids(find(sections, "MISC")))
+        end)
+
+        case("emits no KEYRING section without keyring slots", function()
+            local sections = L.Group({ item(0, 1, 100), empty(0, 2), empty(1, 1, false, true) })
+            assert.is_nil(find(sections, "KEYRING"))
+            assert.is_nil(find(L.Group({}), "KEYRING"))
+        end)
+
+        case("emits KEYRING alone when the keyring is the only content", function()
+            local sections = L.Group({ empty(-2, 1, true) })
+            assert.are.same({ "KEYRING" }, keys(sections))
+        end)
+
+        case("leaves a pinned item from the keyring in PINNED only", function()
+            local sections = L.Group({
+                item(0, 1, 100), item(-2, 1, 6948, true), item(-2, 2, 9001, true),
+            })
+            assert.are.same({ "PINNED", "MISC", "KEYRING" }, keys(sections))
+            assert.are.same({ "-2:1" }, ids(find(sections, "PINNED")))
+            assert.are.same({ "-2:2" }, ids(find(sections, "KEYRING")))
+        end)
+
+        case("omits KEYRING when its only item is pinned", function()
+            local sections = L.Group({ item(-2, 1, 6948, true) })
+            assert.are.same({ "PINNED" }, keys(sections))
+        end)
+    end)
 end)
