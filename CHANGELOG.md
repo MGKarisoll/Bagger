@@ -50,7 +50,6 @@ specialty bag, keyring and Hearthstone, standalone run; no screenshots, limits r
   stack count and bracket colour, and that it sits in its category's place once combat ends.
 - Row 19: the money display with zero money (`0c`) and with six-figure gold (it updates after
   selling and buying, user 2026-12-18, "gold is changing").
-- Row 23: a window opened with the bag key stays open after leaving a vendor (not explicitly covered).
 - Rows 28 and 29: the `G` button clicked in combat, and a full inventory with the button off and on
   (3.69 ms was read on a full inventory with the button off, 6.17 ms after a loot burst).
 - Which function opens the default keyring window and whether `BAG_UPDATE` fires with bag `-1` on key
