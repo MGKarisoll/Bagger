@@ -308,3 +308,26 @@ means checked against the code or the 001 research in this repository.
   use); hooking `UseContainerItem` or watching spell-cast events to catch every use (rejected:
   more surface, Principle II prefers no hooks, and the user accepted the limit).
 
+## Gate results
+
+In-game results of the gates in [quickstart.md](./quickstart.md) §3, as the user reported them.
+
+### G1 - pickup and cursor functions exist (T001): PASSED, 2026-12-19
+
+Client line (15:28:08):
+
+```text
+function: 0000023DE32E01E0 nil function: 0000023EA058CB20 function: 0000023EA058CE68 function: 0000023EA058CA08
+```
+
+| Value | Result | Decision |
+|-------|--------|----------|
+| `C_Container.PickupContainerItem` | function | `ns.Compat.PickupItem` resolves to this form; it is the active path |
+| `PickupContainerItem` (global) | nil | the legacy fallback stays in `Compat` as a feature check but is not used on this client |
+| `CursorHasItem` | function | `ns.Compat.CursorBusy` uses it |
+| `GetCursorInfo` | function | available as the fallback |
+| `ClearCursor` | function | the refused-drop recovery of R13 can be built (its behaviour is still gate G8) |
+
+Nothing is missing, so nothing has to be raised before T007. R1 is confirmed for the "exists"
+part; "callable several times after one click" is gate G2.
+
