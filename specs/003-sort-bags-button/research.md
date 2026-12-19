@@ -1,0 +1,310 @@
+# Research: Sort Bags Button
+
+No NEEDS CLARIFICATION items remain in the plan. Several decisions depend on client behaviour that
+cannot be checked here; they are marked **VERIFY IN-GAME** and listed as gates G1-G9 in
+[quickstart.md](./quickstart.md) §3. R10-R12 were added after the clarification session of
+2026-12-19 (spec § Clarifications). R13-R15 were added by the second planning pass (2026-12-19),
+which re-checked the first draft against the spec, the constitution and the code; they close gaps
+the draft left (a refused drop, the window's order inside a group, a player's item use). Where a
+later decision amends an earlier one, the earlier text has been updated in place. "Verified" below
+means checked against the code or the 001 research in this repository.
+
+## R1 - Moving items from addon code (gate for the whole feature)
+
+- **Decision**: Move items with the container "pickup" function, called twice per move (pick up the
+  source slot, then pick up the destination slot, which drops or swaps). It is reached only through
+  `ns.Compat.PickupItem(bag, slot)`: `C_Container.PickupContainerItem` when present, else the global
+  `PickupContainerItem`; `nil` when neither exists (then the button reports that sorting is
+  unavailable and nothing else changes). **VERIFY IN-GAME (G1, G2)**
+- **Rationale**: On Classic-style clients this function is not protected and may be called outside a
+  hardware event, which is how existing bag sorters work. `C_Container` exists on this client
+  (001 R2, verified), so the `C_Container` path is expected to be the active one. Principle I
+  requires the feature check and the gate.
+- **Alternatives considered**: the game's built-in sort (`C_Container.SortBags` / `SortBags`) was
+  rejected by the user's clarification (Bagger's own order is wanted). Asking for one click per move
+  is the fallback only if G2 fails; it would change the spec (see spec Assumptions), so a failed G2
+  goes back to the user before any implementation.
+
+## R2 - Pacing: event-driven, one move at a time
+
+- **Decision**: After each move the run waits until (a) `ns.Inventory` has flushed a bag update
+  that came after the move and (b) neither slot of the move is locked; then it plans the next move
+  from the fresh scan. The two conditions may arrive in either order (the client does not promise
+  whether the unlock or `BAG_UPDATE_DELAYED` comes first), so the run remembers that it has seen
+  the flush and goes on at whichever event completes the pair. `ns.Inventory` forwards two
+  notifications to the sorter (after its own work): "bags settled" at the end of a
+  `Inventory.Flush` that rescanned at least one bag, and "lock changed" from `ITEM_LOCK_CHANGED`.
+  A single `C_Timer.After(3, ...)` watchdog per wait (ignored when the run or step has moved on)
+  ends a run whose move never settles or whose next slot stays locked. No `OnUpdate`.
+- **Rationale**: Principle III (one step at a time, respect `ITEM_LOCK_CHANGED`), Principle IV
+  (event-driven, no polling). Reusing the Inventory flush means the sorter always plans from the
+  same scanned data the window shows (spec FR-014) and there is no second scan. `C_Timer.After`
+  and `BAG_UPDATE_DELAYED` exist on this client (001 R7, verified).
+- **Alternatives considered**: a fixed delay between moves (rejected: either too slow or races the
+  server); several disjoint moves per update from the start (not the default: Principle III says
+  one step at a time; allowed later under the condition in R8); a separate event frame for the sorter listening to the bag events
+  itself (rejected: handler order between frames is not defined, so the sorter could plan from a
+  stale scan).
+
+## R3 - Planner: stateless, recomputed after every move
+
+- **Decision**: `ns.Sort.NextMoves(slots, maxMoves)` (pure; one move by default, R8; regions and
+  the stow step are added by R10) looks at the current slots and
+  returns the next move, or nothing when the bags are sorted:
+  1. **Merge**: if an item has two or more partial stacks (`count < maxStack`), move the smaller
+     partial onto the larger one.
+  2. **Place**: otherwise compute the target order (R4) over the general-purpose slots in bag
+     order. At the first slot whose content differs from its target, pick the slot further on that
+     holds the wanted stack and exchange the two.
+  The run keeps no list of planned moves; every step is planned from what is in the bags now.
+- **Rationale**: Loot, a quest reward or a slow server cannot invalidate a stored plan (spec edge
+  cases). Each merge empties a stack or fills one, and each exchange fixes at least one slot for
+  good, so the number of moves is bounded (at most partial stacks + stowable items + occupied
+  slots; the run's step limit of 3 x sortable slots is far above it). A full inventory needs no
+  free slot because an exchange is a swap.
+- **Alternatives considered**: computing the full move list once (rejected: stale as soon as
+  anything else changes); minimum-move cycle sort with a stored permutation (rejected: same
+  staleness, little gain).
+- **Stack identity**: two slots hold "the same content" when item ID and count are equal. The link
+  is not compared, so a move is never spent swapping two identical stacks.
+- **Same item, different counts**: exchanging a full stack with a partial stack of the same item
+  is done by dropping the larger onto the smaller; the game fills the smaller and returns the rest,
+  which gives the same result as a swap (so does a plain swap, if that is what the client does).
+  **VERIFY IN-GAME (G6)**. If the game refuses or does nothing, the run ends with `STUCK` (R13,
+  R6) instead of looping.
+
+## R4 - Sort order (spec FR-006, FR-007)
+
+- **Decision**: Compare two occupied slots by, in order:
+  1. pinned rank (`ns.Layout.PINNED_ITEMS`; pinned before everything else),
+  2. category display order (`ns.Categories`, the slot's existing `category`),
+  3. quality, higher first,
+  4. class ID, then subclass ID, ascending,
+  5. item ID, ascending,
+  6. count, larger first,
+  7. current bag order (only to give `table.sort`, which is not stable, a total order; it decides
+     nothing visible because slots that tie on 1-6 hold the same content).
+  Empty slots come last. No name or localized string is used. Steps 3-6 are spec FR-007 rules 1-5
+  (class ID and subclass ID are its "item type" and "item subtype").
+- **Missing attributes**: nothing is guessed (spec edge case). A slot whose quality, class ID,
+  subclass ID or maximum stack size is unknown makes the bags "not ready" (R5) and no move is
+  planned.
+- **Same ID, different instance**: two items with one item ID and one count (for example two
+  random-suffix pieces of gear) count as the same content, as the spec's "identical stacks" do, so
+  no move is spent exchanging them (spec FR-007b).
+- **Pinned items** (spec FR-007c): the pinned rank leads, so they are first in pinned-list order;
+  copies of one pinned item tie on steps 2-5 and fall through to "larger stack first".
+- **Rationale**: Matches the window's existing order so the bags and the window agree; numeric IDs
+  only (the client is ruRU, CLAUDE.md). Item ID as the last item key keeps identical items together.
+- **Alternatives considered**: item level or equip slot inside Equipment (rejected for now: more
+  facts to read for a small gain, YAGNI); name order (rejected: locale-dependent).
+
+## R5 - New item fact: maximum stack size
+
+- **Decision**: `ns.Compat.GetSlotFacts` adds `maxStack`: the 8th return of `GetItemInfo` for the
+  slot's link or item ID, `nil` when the item data is not loaded. The same single `GetItemInfo`
+  call also supplies the class and subclass IDs (as today) and, only when the container API gave
+  no quality or a negative one, the quality (3rd return). An occupied sortable slot is **ready**
+  when `facts.quality`, `facts.classID`, `facts.subclassID` and `facts.maxStack` are all numbers;
+  otherwise the run stops with a message (spec edge cases "quality or kind is not known yet",
+  "details not yet loaded"). Readiness is tested on the facts, not on `slot.pending`: a quest item
+  is classified without a class ID and would otherwise pass. **VERIFY IN-GAME (G5)**
+- **Rationale**: `GetItemInfoInstant` is missing on this client and `GetItemInfo` is already the
+  active path for class IDs (001 R3, verified); the same call already runs once per slot per scan,
+  so reading one more return value costs nothing.
+- **Alternatives considered**: `GetItemStackCount`/`C_Item` helpers (rejected: not known to exist
+  here); merging without knowing the maximum by trial and error (rejected: wasted moves).
+
+## R6 - When a run stops (spec FR-011, FR-012)
+
+- **Decision**: A run ends as done (the `done` action: `NextMoves` returns nothing; no message)
+  or with a stop reason. Every stop reason except `CANCELLED` prints one localized line. The names
+  are those of data-model.md § Sort run.
+
+  | Reason | Trigger |
+  |--------|---------|
+  | `CANCELLED` | a click on the button during a run (R11); no message |
+  | `COMBAT` | click while `InCombatLockdown()`; also any later check that finds the player in combat |
+  | `COMBAT_STARTED` | `PLAYER_REGEN_DISABLED` during a run; its own message (spec US3-2, FR-012) |
+  | `CURSOR` | the cursor holds something at the click or before a move (`CursorHasItem`, else `GetCursorInfo`) |
+  | `PLAYER` | a lock event for a bag slot that is not part of the run's current move, or a lock event without a bag slot (equipped gear) |
+  | `CHANGED` | after a move settled, a sortable slot outside the move holds something else than when the move was issued: the player used an item, or loot arrived (R15) |
+  | `WINDOW` | `BaggerFrame` is hidden |
+  | `INTERACTION` | `MERCHANT_SHOW/CLOSED`, `BANKFRAME_OPENED/CLOSED`, `MAIL_SHOW/CLOSED`, `TRADE_SHOW/CLOSED` |
+  | `NOT_READY` | an occupied sortable slot lacks quality, class ID, subclass ID or `maxStack` (R5) |
+  | `TIMEOUT` | the watchdog fired: the move did not settle, or a needed slot stayed locked, for 3 s |
+  | `STUCK` | the game refused a drop that was not a move into a specialty bag (R13); a move settled, its slots are unlocked and look exactly as before; or the step limit (3 x sortable slots) was reached |
+  | `UNAVAILABLE` | `ns.Compat.PickupItem` is nil |
+
+  A stopped run never resumes; the next click starts a new run from the current bags. The sorter
+  never clears a cursor the player filled, so an item the player holds stays on the cursor (the
+  one narrow use of `ClearCursor` is R13).
+- **Order of checks after a settle**: stop conditions first; then "a slot of the move is still
+  locked" means wait; only then "nothing changed" means stuck. A bag update caused by something
+  else can arrive while the move's slots are still locked and unchanged, and must not be read as
+  "stuck".
+- **Rationale**: Principle III ("stop cleanly when interrupted", "never leave items in an unknown
+  state"): a move is two calls made in the same frame, followed by the cursor check of R13, so
+  the cursor is never left holding an item by Bagger; stopping only ever happens between moves.
+- **Events**: the interaction events are registered with `pcall`, like the optional events in
+  `Inventory.RegisterEvents`; a rejected name is skipped. **VERIFY IN-GAME (G4)**
+- **Alternatives considered**: pausing in combat and resuming afterwards (rejected: spec FR-004,
+  no unattended resume).
+
+## R7 - The button and its icon (spec FR-001 to FR-003, FR-013)
+
+- **Decision**: A 20x20 title-bar button left of the "separate groups" button. Art: the atlas
+  `bags-button-autosort-up` (the default clean-up button) through `SetNormalAtlas`, when
+  `ns.Compat.HasAtlas` says the client has both; otherwise the **fallback art**, which is fixed in
+  the code from the result of gate G3: the icon texture `Interface\Icons\INV_Pet_Broom` if G3
+  shows a broom, else the existing text title button with `ns.L.SORT_BUTTON` ("S" / "С"). Until
+  G3 is run the fallback is the text button, which always renders. Tooltip `ns.L.SORT`. While a
+  run is active the button looks busy and a click cancels the run (R11): an icon button has its
+  icon desaturated and its highlight locked; the text button has its highlight locked only.
+  **VERIFY IN-GAME (G3)**
+- **Why the fallback is chosen at design time**: setting a texture path that does not exist does
+  not fail, so the code cannot notice a missing broom icon and would show an empty button
+  (FR-002). The atlas, in contrast, can be looked up before use.
+- **Routing**: the atlas lookup (`C_Texture.GetAtlasInfo`) is a newer-client API, so it sits in
+  `ns.Compat.HasAtlas(name)` like every other feature check (CLAUDE.md hard rule 1).
+- **Rationale**: The user asked for the default button's icon; atlas names differ between client
+  families, so two fallbacks keep FR-002's "still visible and clickable". The button is an ordinary
+  (non-secure) button, so enabling/disabling it is allowed at any time (Principle II).
+- **Alternatives considered**: copying the art into the addon (rejected: not ours to ship, and
+  unnecessary).
+
+## R8 - Speed (spec SC-003, FR-010; clarified 2026-12-19: speed wins)
+
+- **Decision**: The planner is `ns.Sort.NextMoves(slots, maxMoves)`: it returns up to `maxMoves`
+  moves that share no slot. The driver passes `ns.Sort.BATCH`, which is **1** at first (one move
+  per settled update, R2). Measure a full shuffled inventory in game with the procedure of
+  quickstart S12 (3 runs, the slowest counts). If it misses 15 seconds: run gate G9, confirm the
+  Complexity Tracking entry in plan.md with the measured numbers, raise `BATCH` to 4 and
+  re-measure; if that still misses, raise it to 8 (the maximum, spec FR-010) and re-measure. If 8
+  still misses, stop raising and take the numbers back to the user.
+- **Rationale**: Each move needs a server answer, so a badly shuffled full inventory can need
+  close to one round trip per occupied slot. The user decided that the 15-second target outranks
+  strict one-at-a-time moving. Building the batch shape in from the start makes the later change a
+  constant, not a redesign, and keeps the default inside Principle III.
+- **Safety of a batch**: moves in a batch touch different slots, every move is still a pickup pair
+  issued in one frame, and the run still waits until all their slots are unlocked and the bags have
+  settled before planning again; the no-progress check applies to the batch as a whole.
+  Whether the client accepts a second pickup pair while the first pair's slots are still locked
+  is not covered by G2 (its pairs are a second apart). **VERIFY IN-GAME (G9)**, only if `BATCH` is
+  to be raised.
+- **Alternatives considered**: relaxing SC-003 (rejected by the user); batching from day one
+  (rejected: an unneeded constitution deviation if the measurement passes).
+
+## R9 - Effect on earlier documents and checks
+
+- 001 FR-006 and the README say Bagger never moves items; 001's offline grep check expects no
+  `PickupContainerItem` anywhere. This feature supersedes that for the sort only: the pickup call
+  may appear in `Compat.lua` and nowhere else, and the only caller of `ns.Compat.PickupItem` is the
+  sorter. The tasks include updating the README, a note in 001 `spec.md` and the narrowed grep.
+- 001 `data-model.md` § CategorySection says a category section is in bag order; R14 changes that
+  for slots in specialty bags, and 001's `layout_spec.lua` cases are extended to match.
+- Constitution Principle III already allows sorting under the conditions in R2 and R6; no
+  amendment is needed. CLAUDE.md hard rule 3 ("except from the player's click") is met: a run
+  starts only from the button's click (spec FR-004).
+
+## R10 - Specialty bags (spec FR-005a, FR-005b; clarified 2026-12-19)
+
+- **Decision**: Sorting works on **regions**: the general-purpose slots form one region; every
+  carried specialty bag (bag family not 0, keyring excluded) is a region of its own. Each slot
+  record carries its bag's family (`slot.family`, 0 for general-purpose) and each item its item
+  family (`facts.itemFamily`). A specialty bag accepts an item when the two family bit masks
+  overlap. The planner's order of work (amends R3):
+  1. **Merge** partial stacks inside a region, and from the general region onto a partial stack of
+     the same item in a specialty bag (never the other way).
+  2. **Stow**: an item in the general region that a specialty bag accepts moves to the first empty
+     slot of the first such bag in bag order.
+  3. **Place** inside each region, the general region first, then each specialty bag in bag order,
+     with the order of R4.
+- **Item family source**: `GetItemFamily(itemID or link)` through `ns.Compat` (feature-checked).
+  When it is missing or returns nil, `facts.itemFamily` is nil: nothing is stowed, and regions are
+  still sorted inside. The bag family is already read by `ns.Compat.GetBagFamily` (001 R13,
+  verified). **VERIFY IN-GAME (G7)**
+- **If the game refuses a move into a specialty bag** although the masks overlap (a stow, or a
+  merge from the general region onto a stack in a specialty bag), the item is put back (R13) and
+  the run remembers the pair (item ID, destination bag) as refused until it ends. `NextMoves` is
+  given that set and plans no further move of that item into that bag, so the item stays in the
+  general region and is placed there with the rest; the run goes on and prints nothing for it
+  (spec FR-005a, clarified 2026-12-19). The set is dropped when the run ends, so the next click
+  tries once more. G7 still checks the common case by hand before implementation.
+- **Rationale**: Bit masks are what the game itself uses to decide what a bag accepts, so no list of
+  item IDs or names is needed (the client is ruRU). Never moving out of a specialty bag makes the
+  stow step one-directional, so it cannot loop with the place step.
+- **Pure logic**: Lua 5.1 has no bit operators and `Logic/` may not call the client's `bit`
+  library, so the overlap test is a small arithmetic helper in `Logic/Sort.lua`, unit-tested.
+- **Alternatives considered**: a hard-coded table of ammo, shard and herb item IDs (rejected:
+  incomplete on a client with post-vanilla items); letting the game reject a wrong drop (rejected:
+  an error message per attempt and a wasted move).
+
+## R11 - Cancelling with a second click (spec FR-013; clarified 2026-12-19)
+
+- **Decision**: A click while a run is active stops it with reason `CANCELLED`, which prints
+  nothing. The button stays enabled during a run; it looks busy (icon desaturated, highlight
+  locked) and its tooltip is `ns.L.SORT_CANCEL`.
+- **Rationale**: The player asked for it; a stop between moves is already a safe state (R6).
+- **Alternatives considered**: a separate cancel button (rejected: more title-bar clutter).
+
+## R12 - Keyring
+
+- **Decision**: Keyring slots are in no region and are never passed to `PickupItem`.
+- **Rationale**: The clarification covers specialty bags; the game puts keys on the keyring by
+  itself, and feature 002 already shows it as its own block.
+
+## R13 - A drop the game refuses (Principle III: "never leave items in an unknown state")
+
+- **Decision**: Right after each pickup pair, in the same call, the sorter asks
+  `ns.Compat.CursorBusy()`. The cursor was empty before the pair (checked), so an item on it now is
+  the one the sorter just picked up and the game refused to drop. The sorter then calls
+  `ns.Compat.ClearCursor()` once, which puts that item back in its source slot, and issues no
+  further move of the batch. If the refused move went into a specialty bag, the run records it as
+  refused and carries on (R10); any other refused move stops the run with `STUCK`. `ClearCursor` is called nowhere else and never
+  when the cursor was busy before the pair. **VERIFY IN-GAME (G8; G2 also prints the cursor state
+  after a successful pair)**
+- **Rationale**: The first draft assumed a pair always leaves the cursor empty. A refused drop (a
+  bag that does not take the item after all, an unexpected stacking rule) leaves the picked-up item
+  on the cursor with its slot locked, which is exactly the unknown state Principle III forbids,
+  and with `BATCH > 1` the next pair would drop it somewhere unplanned. Because both calls and the
+  check run in one frame, the player cannot have put anything on the cursor in between.
+- **Alternatives considered**: leaving the item on the cursor and stopping (rejected: the player
+  did not pick it up); waiting for the watchdog (rejected: three seconds with an item on the
+  cursor).
+
+## R14 - The window's order inside a group (spec US4-6 and edge case "both kinds of bags")
+
+- **Decision**: `ns.Layout.Group` lists, inside each category section, the slots of
+  general-purpose bags first and then the slots of specialty bags, each part in bag order. The
+  PINNED, EMPTY and KEYRING sections are unchanged (EMPTY already does this).
+- **Rationale**: Today a category section is in plain bag order, so a specialty bag equipped
+  between two general-purpose bags puts its items in the middle of the group, and a sorted general
+  region would look broken in the window. The spec's edge case asks for exactly this order. With
+  no specialty bag, or one in the last bag slot, the window looks the same as before (spec
+  FR-007d). It is a few lines of pure logic with a unit test, and no item moves because of it.
+- **Confirmed by the user (2026-12-19)**: this order applies at all times, also between sorts;
+  spec FR-007d names it as the one change to the window's order.
+- **Alternatives considered**: sorting the window's sections by the sort key (rejected: spec
+  FR-007d, the window shows the bags as they are between sorts); leaving it (rejected: fails US4-6
+  for players with a specialty bag in a middle slot).
+
+## R15 - The player uses an item, or loot arrives, during a run (spec US3-3, edge case)
+
+- **Decision**: When a batch is issued, the run records the content (item ID and count) of every
+  sortable slot. When the move has settled, any slot outside the batch whose content differs stops
+  the run with `CHANGED` and one message. The record lives in two arrays owned by the run and
+  reused for every batch.
+- **Rationale**: A lock event shows a pick-up, but using a potion or receiving loot locks nothing,
+  so the first draft would have kept sorting after the player used an item, against US3-3. The
+  spec lets loot either be taken into account or stop the sort; stopping is the one rule that
+  covers both cases and never works against what the player just did. The planner is still
+  stateless (R3), so the next click sorts the new contents.
+- **Known limit, accepted by the user (2026-12-19)**: using an item that is not consumed (the
+  Hearthstone, a reusable trinket) locks nothing and changes no slot, so the run carries on. That
+  is harmless: nothing the sorter plans from has changed. The spec (US3-3, US3-4, FR-011) now says
+  the sort stops for actions that lock or change a bag slot.
+- **Alternatives considered**: carrying on and replanning (rejected: cannot tell loot from an item
+  use); hooking `UseContainerItem` or watching spell-cast events to catch every use (rejected:
+  more surface, Principle II prefers no hooks, and the user accepted the limit).
+
