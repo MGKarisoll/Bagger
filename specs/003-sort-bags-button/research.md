@@ -331,3 +331,27 @@ function: 0000023DE32E01E0 nil function: 0000023EA058CB20 function: 0000023EA058
 Nothing is missing, so nothing has to be raised before T007. R1 is confirmed for the "exists"
 part; "callable several times after one click" is gate G2.
 
+### G2 - several moves after one click (T002): PASSED, 2026-12-19
+
+Client line (15:28:38): an empty line, then both swaps.
+
+| Check | Result |
+|-------|--------|
+| Cursor right after the first pickup pair | empty. The `print(GetCursorInfo())` line was blank: on an empty cursor `GetCursorInfo()` returns no value at all, so `print` shows an empty line, not the word `nil` |
+| Backpack slots 1 and 2 | swapped |
+| Backpack slots 3 and 4 (issued one second later from a timer, outside the click) | swapped |
+| "Action blocked" or other error | none reported |
+
+The user's words were "Both pairs swapped". The exact timing of each swap and the absence of an
+error message were not stated separately; no error was mentioned.
+
+Decision: the client lets an addon issue a pickup pair from a timer callback, outside the
+hardware event of the click, so a run of several moves after one click can be built as specified
+(R1, R2; spec § Assumptions). The hard stop is lifted: Phase 2 may start. A pickup pair leaves the
+cursor empty, as R13 expects.
+
+Correction that follows from this result: wherever a gate expects `print(GetCursorInfo())` to
+"print `nil`" for an empty cursor (G2, G8, G9), the real output is an empty line. `quickstart.md`
+§3 is corrected accordingly. `ns.Compat.CursorBusy` is not affected: it tests
+`GetCursorInfo() ~= nil`, which is false for "no value".
+
