@@ -1,0 +1,33 @@
+specs/003-sort-bags-button/checklists/requirements.md
+  s_c370059d12e18e::t_7c7612be1c38c7 1-35
+specs/003-sort-bags-button/data-model.md
+  s_c370059d12e18e::t_d798281478f6c0 1-157
+specs/003-sort-bags-button/research.md
+  s_c370059d12e18e::t_0a3bb9cd53c17d 1-310
+specs/003-sort-bags-button/spec.md
+  s_c370059d12e18e::t_3b39d38f563393 1-295
+specs/003-sort-bags-button/tasks.md
+  s_c370059d12e18e::t_0f95c80fb551f8 1-255
+specs/003-sort-bags-button/contracts/sort.md
+  s_c370059d12e18e::t_a730d5f548de65 1-192
+specs/003-sort-bags-button/plan.md
+  s_c370059d12e18e::t_4194931d71edf7 1-233
+specs/003-sort-bags-button/quickstart.md
+  s_c370059d12e18e::t_312b0c138e062f 1-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "38e1d81d5098f850fe55a6e95fdaa7de7dc785e8",
+  "prompts": {},
+  "sessions": {
+    "s_c370059d12e18e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "48975a34-e3b0-4fa3-ad3b-b5244547296f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
