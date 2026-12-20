@@ -53,7 +53,7 @@ SC-006); both tiers have every metric.
 | `inset.left/right/top/bottom` | room the chrome takes inside the window; `top` includes the title bar, `bottom` the footer |
 | `overhang.left/right/top/bottom` | how far art reaches outside the window rectangle |
 | `titleHeight`, `footerHeight` | heights of the two bars inside the insets |
-| `buttonSize` | side of a title-bar button |
+| `buttonSize` | side of a title-bar button: 22 in both tiers; may be more than `titleHeight`, never more than the close button |
 | `buttonGap` | space between title-bar buttons |
 | `close` | offset of the close button from the window's top-right corner (x, y) and its size |
 | `medallion` | corner icon: size, offset from the window's top-left corner, and width of its gold rim |

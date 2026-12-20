@@ -329,7 +329,7 @@ Run by the user in game. What the screenshots show is Claude's reading, not the 
 
 `Logic/Theme.lua` holds the layout name, seven atlas names from G1 (the portrait corner is not used;
 the plain corner's name was not printed) and the metal metrics: inset 10 / 6 / 26 / 30 (the
-bottom with the 24-unit footer), body 4 units in on the left, title bar from 2 to 20, buttons 18,
+bottom with the 24-unit footer), body 4 units in on the left, title bar from 2 to 20, buttons 18 (22 since T030),
 medallion 42 at (-5, 9) with a rim of 2. The overhang is that of the visible art (0 / 1 / 5 / 2), not
 of the pieces' transparent margins that G2b printed. The close button's place is an estimate.
 Whether `C_Texture.GetAtlasInfo` knows the seven names was not tested (G1c was skipped): if

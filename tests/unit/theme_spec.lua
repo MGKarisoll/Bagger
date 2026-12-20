@@ -113,7 +113,19 @@ describe("Theme", function()
                 local m = Theme.METRICS[tier]
                 assert.is_true(m.titleTop + m.titleHeight <= m.inset.top, tier)
                 assert.is_true(m.footerHeight <= m.inset.bottom, tier)
-                assert.is_true(m.buttonSize <= m.titleHeight, tier)
+            end
+        end)
+
+        -- T030: the buttons may cover the border lines around the title strip, as the close button
+        -- does, but are never taller than it and never reach the item grid.
+        it("has title-bar buttons of 22 that fit beside the close button", function()
+            for _, tier in ipairs(TIERS) do
+                local m = Theme.METRICS[tier]
+                assert.equal(22, m.buttonSize, tier)
+                assert.is_true(m.buttonSize <= m.close.size, tier)
+                local middle = m.titleTop + m.titleHeight / 2
+                assert.is_true(middle - m.buttonSize / 2 >= 0, tier .. " top")
+                assert.is_true(middle + m.buttonSize / 2 <= m.inset.top, tier .. " bottom")
             end
         end)
 

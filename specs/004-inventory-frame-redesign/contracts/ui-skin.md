@@ -26,7 +26,7 @@ of those contracts are unchanged. Shapes: [data-model.md](../data-model.md).
 | Corner icon | Bag icon at the top-left corner, overlapping the border; round in a flat gold ring drawn by Bagger, 42 with an icon of 38 (`metal`), or square with a gold rim (`plain`); no mouse input | FR-003 |
 | Body | Near-black, slightly see-through; the grid is set in by the tier's insets plus the grid's own padding (8) | FR-004 |
 | Close button | Standard close button at the top right; closes the window | FR-005 |
-| Buttons | Right to left: close, legend `?`, groups, sort. Three identical squares: dark fill, 1 px gold rim, square highlight on hover | FR-006 |
+| Buttons | Right to left: close, legend `?`, groups, sort. Three identical squares of 22, as high as the visible close button (in `metal` they cover the border lines around the title strip): dark fill, 1 px gold rim, square highlight on hover | FR-006 |
 | Button states | Groups on and sort busy: highlight locked and the rim in the brighter gold; sort busy also desaturates its icon (as today) | FR-007 |
 | Tooltips | Unchanged texts and anchors | FR-007 |
 | Counter box | Free/total (`FREE_SLOTS`) in a box with dark fill and 1 px grey rim, bottom left, in the readout font | FR-008 |
@@ -61,7 +61,7 @@ the keyring row unchanged. Opens beside the window with a gap that keeps the two
 | `Skin.Tier()` | The session's tier; decides it on first call from `ns.Compat` and `ns.Theme.PickTier` |
 | `Skin.ApplyWindow(frame, opts)` | Builds border, title strip and body on `frame`, once (a second call returns the same result). `opts.portrait` (default false) adds the corner icon. Returns `chrome`: `{ tier, titleBar, medallion }`, where `titleBar` is a region to anchor title-bar content to. Falls back to `plain` if the metal apply fails. Creates only unnamed, non-secure, mouse-disabled children |
 | `Skin.MakeButton(parent)` | Square title-bar button (fill, rim, highlight), no face, no scripts except hiding the tooltip on leave |
-| `Skin.SetFace(button, face)` | `face.atlas`, `face.texture` or `face.text`; exactly one is used, in that order of preference |
+| `Skin.SetFace(button, face)` | `face.atlas`, `face.texture` or `face.text`; exactly one is used, in that order of preference. `face.outset` (optional) enlarges an icon whose art has an empty margin |
 | `Skin.SetOn(button, on)` | Locks or unlocks the highlight and switches the rim colour |
 | `Skin.MakeBox(parent)` | Counter box; returns a frame with `SetText(text)` that also resizes the box to the text |
 | `Skin.Font(kind)` | Font object name for `"title"`, `"readout"` or `"inactive"`, or nil |
