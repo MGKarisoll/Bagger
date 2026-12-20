@@ -1,0 +1,467 @@
+-- Spec for Sorter.lua (003, contracts/sort.md § ns.Sorter): the driver of a sort run, loaded with
+-- the real Logic/Sort.lua and stubs for everything that touches the client.
+local load = require("tests.helpers.load").load
+
+local GLOBALS = { "InCombatLockdown", "C_Timer", "BaggerFrame", "CreateFrame" }
+
+describe("Sorter", function()
+    local ns, Sorter, slots, run
+    local pickups, said, timers, held
+    local updates, clears, orderedCalls, cursorCalls
+    local combat, shown, cursorOverride, refuse, lockEvents
+    local saved = {}
+
+    local function find(bag, index)
+        for _, s in ipairs(slots) do
+            if s.bag == bag and s.slot == index then
+                return s
+            end
+        end
+        return nil
+    end
+
+    local function item(bag, index, category, itemID, o)
+        o = o or {}
+        return {
+            bag = bag, slot = index, category = category,
+            specialty = o.specialty and true or false, family = o.family or 0, keyring = false,
+            facts = {
+                itemID = itemID, count = o.count or 1, quality = 1, classID = 15, subclassID = 0,
+                maxStack = o.maxStack or 1, itemFamily = o.itemFamily, locked = false,
+            },
+        }
+    end
+
+    local function empty(bag, index, o)
+        o = o or {}
+        return { bag = bag, slot = index, specialty = o.specialty and true or false,
+            family = o.family or 0, keyring = false }
+    end
+
+    -- The game's side of a pickup pair: the first call puts the slot's item on the cursor and
+    -- locks the slot, the second drops it (an exchange, or a merge onto the same item).
+    local function gamePickup(bag, index)
+        pickups[#pickups + 1] = bag .. ":" .. index
+        local rec = find(bag, index)
+        if held == nil then
+            held = rec
+            rec.facts.locked = true
+            if lockEvents then
+                Sorter.OnLockChanged(bag, index)
+            end
+            return
+        end
+        if refuse then
+            return -- the drop is refused: the item stays on the cursor
+        end
+        local from, to = held, rec
+        held = nil
+        local f, t = from.facts, to.facts
+        if t and f.itemID == t.itemID and t.count < t.maxStack then
+            local n = math.min(f.count, t.maxStack - t.count)
+            t.count, f.count = t.count + n, f.count - n
+            if f.count == 0 then
+                from.facts, from.category = nil, nil
+            end
+        else
+            from.facts, to.facts = t, f
+            from.category, to.category = to.category, from.category
+        end
+        for _, s in ipairs({ from, to }) do
+            if s.facts then
+                s.facts.locked = true
+            end
+        end
+        if lockEvents then
+            Sorter.OnLockChanged(bag, index)
+        end
+    end
+
+    -- The server's answer: the slots unlock and the bags are rescanned.
+    local function settle()
+        for _, s in ipairs(slots) do
+            if s.facts then
+                s.facts.locked = false
+            end
+        end
+        Sorter.OnBagsSettled()
+    end
+
+    local function arrangement()
+        local out = {}
+        for i, s in ipairs(slots) do
+            out[i] = s.facts and s.facts.itemID or 0
+        end
+        return out
+    end
+
+    before_each(function()
+        for _, g in ipairs(GLOBALS) do
+            saved[g] = _G[g]
+        end
+        pickups, said, timers, held = {}, {}, {}, nil
+        updates, clears, orderedCalls, cursorCalls = 0, 0, 0, 0
+        combat, shown, cursorOverride, refuse, lockEvents = false, true, nil, false, false
+        slots = {
+            item(0, 1, "JUNK", 30), item(0, 2, "QUEST", 10), item(0, 3, "MISC", 40),
+            item(1, 1, "EQUIPMENT", 20), empty(1, 2),
+        }
+
+        ns = {}
+        load("Logic/Categories.lua", ns)
+        load("Logic/Layout.lua", ns)
+        load("Logic/Sort.lua", ns)
+        local newRun = ns.Sort.NewRun
+        ns.Sort.NewRun = function()
+            run = newRun()
+            return run
+        end
+        ns.Compat = {
+            PickupItem = gamePickup,
+            CursorBusy = function()
+                cursorCalls = cursorCalls + 1
+                if cursorOverride ~= nil then
+                    return cursorOverride
+                end
+                return held ~= nil
+            end,
+            ClearCursor = function()
+                clears = clears + 1
+                if held then
+                    held.facts.locked = false
+                    held = nil
+                end
+            end,
+        }
+        ns.Inventory = {
+            OrderedSlots = function(self)
+                assert.equal(ns.Inventory, self) -- colon call
+                orderedCalls = orderedCalls + 1
+                return slots
+            end,
+        }
+        ns.Core = { Say = function(msg) said[#said + 1] = msg end }
+        ns.L = setmetatable({}, { __index = function(_, key) return "L:" .. key end })
+        ns.UI = { UpdateSortButton = function() updates = updates + 1 end }
+        _G.InCombatLockdown = function() return combat end
+        _G.C_Timer = { After = function(seconds, fn) timers[#timers + 1] = { seconds = seconds, fn = fn } end }
+        _G.BaggerFrame = { IsShown = function() return shown end }
+        run = nil
+        Sorter = load("Sorter.lua", ns).Sorter
+    end)
+
+    after_each(function()
+        for _, g in ipairs(GLOBALS) do
+            _G[g] = saved[g]
+        end
+    end)
+
+    describe("Start", function()
+        it("performs a move as a pickup of the from slot, then the to slot, and nothing else", function()
+            Sorter.Start()
+            -- Slot 0:1 holds JUNK and wants the QUEST item of 0:2.
+            assert.same({ "0:2", "0:1" }, pickups)
+            assert.equal(0, clears)
+            assert.same({}, said)
+            assert.is_true(Sorter.IsActive())
+        end)
+
+        it("issues the next move only after the bags have settled, until done", function()
+            Sorter.Start()
+            assert.equal(2, #pickups)
+            for _ = 1, 10 do
+                if not Sorter.IsActive() then break end
+                local before = #pickups
+                settle()
+                assert.is_true(#pickups == before or #pickups == before + 2)
+            end
+            assert.is_false(Sorter.IsActive())
+            assert.same({ 10, 20, 40, 30, 0 }, arrangement())
+            assert.same({}, said) -- "done" prints nothing
+            assert.equal(0, clears)
+            assert.equal(0, #pickups % 2)
+        end)
+
+        it("performs every move of a batch in order", function()
+            ns.Sort.BATCH = 4
+            slots = { item(0, 1, "QUEST", 10), item(0, 2, "JUNK", 30), item(0, 3, "EQUIPMENT", 20),
+                item(0, 4, "JUNK", 31), item(0, 5, "EQUIPMENT", 21) }
+            Sorter.Start()
+            assert.is_true(#pickups >= 4)
+            assert.equal(0, #pickups % 2)
+            local seen = {}
+            for _, key in ipairs(pickups) do
+                assert.is_nil(seen[key])
+                seen[key] = true
+            end
+        end)
+
+        it("while a run is active cancels it and prints nothing", function()
+            Sorter.Start()
+            Sorter.Start()
+            assert.is_false(Sorter.IsActive())
+            assert.same({}, said)
+            assert.equal(2, #pickups) -- the cancelling click moved nothing
+            settle()
+            assert.equal(2, #pickups) -- and the run does not go on
+        end)
+
+        it("after a cancel starts a new run", function()
+            Sorter.Start()
+            Sorter.Start()
+            settle()
+            Sorter.Start()
+            assert.is_true(Sorter.IsActive())
+            assert.equal(4, #pickups)
+        end)
+
+        it("with nothing to move stays idle and prints nothing", function()
+            slots = { item(0, 1, "QUEST", 10), item(0, 2, "JUNK", 30), empty(0, 3) }
+            Sorter.Start()
+            assert.is_false(Sorter.IsActive())
+            assert.same({}, pickups)
+            assert.same({}, said)
+        end)
+
+        it("issues no pickup and reports UNAVAILABLE when PickupItem is nil", function()
+            ns.Compat.PickupItem = nil
+            Sorter.Start()
+            assert.same({}, pickups)
+            assert.same({ "L:SORT_STOP_UNAVAILABLE" }, said)
+            assert.is_false(Sorter.IsActive())
+        end)
+
+        it("does not start in combat, with a busy cursor or with the window hidden", function()
+            combat = true
+            Sorter.Start()
+            combat, cursorOverride = false, true
+            Sorter.Start()
+            cursorOverride, shown = nil, false
+            Sorter.Start()
+            assert.same({ "L:SORT_STOP_COMBAT", "L:SORT_STOP_CURSOR", "L:SORT_STOP_WINDOW" }, said)
+            assert.same({}, pickups)
+            assert.equal(0, clears) -- a cursor the player filled is never cleared
+            assert.is_false(Sorter.IsActive())
+        end)
+
+        it("treats a missing BaggerFrame as a hidden window", function()
+            _G.BaggerFrame = nil
+            Sorter.Start()
+            assert.same({ "L:SORT_STOP_WINDOW" }, said)
+        end)
+    end)
+
+    describe("Stop", function()
+        it("ends the active run and prints the reason's message exactly once", function()
+            Sorter.Start()
+            Sorter.Stop("WINDOW")
+            assert.is_false(Sorter.IsActive())
+            assert.same({ "L:SORT_STOP_WINDOW" }, said)
+            Sorter.Stop("WINDOW")
+            assert.same({ "L:SORT_STOP_WINDOW" }, said)
+        end)
+
+        it("prints nothing for CANCELLED", function()
+            Sorter.Start()
+            Sorter.Stop("CANCELLED")
+            assert.is_false(Sorter.IsActive())
+            assert.same({}, said)
+        end)
+
+        it("prints each other reason's own text", function()
+            for _, reason in ipairs({ "COMBAT", "COMBAT_STARTED", "CURSOR", "PLAYER", "CHANGED", "WINDOW",
+                "INTERACTION", "NOT_READY", "TIMEOUT", "STUCK", "UNAVAILABLE" }) do
+                said = {}
+                slots = { item(0, 1, "JUNK", 30), item(0, 2, "QUEST", 10) }
+                Sorter.Start()
+                assert.is_true(Sorter.IsActive())
+                Sorter.Stop(reason)
+                assert.same({ "L:SORT_STOP_" .. reason }, said)
+            end
+        end)
+
+        it("does nothing when idle, also before any run existed", function()
+            Sorter.Stop("WINDOW")
+            assert.same({}, said)
+            assert.equal(0, updates)
+            assert.equal(0, orderedCalls)
+            assert.is_nil(run)
+        end)
+
+        it("a stopped run never goes on", function()
+            Sorter.Start()
+            Sorter.Stop("INTERACTION")
+            settle()
+            Sorter.OnLockChanged(0, 1)
+            assert.equal(2, #pickups)
+            assert.is_false(Sorter.IsActive())
+        end)
+    end)
+
+    describe("IsActive", function()
+        it("is false before any run, true while waiting, false after the end", function()
+            assert.is_false(Sorter.IsActive())
+            Sorter.Start()
+            assert.is_true(Sorter.IsActive())
+            Sorter.Stop("WINDOW")
+            assert.is_false(Sorter.IsActive())
+        end)
+    end)
+
+    describe("while no run is active", function()
+        local function assertNothingBuilt()
+            assert.equal(0, orderedCalls)
+            assert.equal(0, cursorCalls)
+            assert.equal(0, updates)
+            assert.same({}, pickups)
+            assert.same({}, said)
+        end
+
+        it("OnBagsSettled and OnLockChanged return at once, before any run existed", function()
+            _G.InCombatLockdown = function() error("env must not be built") end
+            Sorter.OnBagsSettled()
+            Sorter.OnLockChanged(0, 1)
+            Sorter.OnLockChanged(16, nil)
+            assertNothingBuilt()
+        end)
+
+        it("and after a run has ended", function()
+            Sorter.Start()
+            Sorter.Stop("CANCELLED")
+            orderedCalls, cursorCalls, updates, pickups = 0, 0, 0, {}
+            _G.InCombatLockdown = function() error("env must not be built") end
+            Sorter.OnBagsSettled()
+            Sorter.OnLockChanged(0, 1)
+            assertNothingBuilt()
+        end)
+    end)
+
+    describe("OnLockChanged", function()
+        local seen
+
+        before_each(function()
+            Sorter.Start()
+            seen = {}
+            run.OnLock = function(_, _, _, bag, slot, locked)
+                seen[#seen + 1] = { bag = bag, slot = slot, locked = locked }
+                return { type = "wait" }
+            end
+        end)
+
+        it("passes the record's facts.locked", function()
+            find(0, 3).facts.locked = true
+            Sorter.OnLockChanged(0, 3)
+            find(0, 3).facts.locked = false
+            Sorter.OnLockChanged(0, 3)
+            assert.same({ { bag = 0, slot = 3, locked = true }, { bag = 0, slot = 3, locked = false } }, seen)
+        end)
+
+        it("passes false for an empty slot and for a slot it does not know", function()
+            Sorter.OnLockChanged(1, 2)
+            Sorter.OnLockChanged(3, 9)
+            assert.same({ { bag = 1, slot = 2, locked = false }, { bag = 3, slot = 9, locked = false } }, seen)
+        end)
+
+        it("accepts a nil slot (equipped gear)", function()
+            assert.has_no.errors(function() Sorter.OnLockChanged(16, nil) end)
+            assert.same({ { bag = 16, locked = false } }, seen)
+        end)
+    end)
+
+    it("does not take the lock events of its own pickups for a busy cursor or a player action", function()
+        -- The game raises ITEM_LOCK_CHANGED inside the pickup call, while the item is on the cursor.
+        lockEvents = true
+        Sorter.Start()
+        assert.is_true(Sorter.IsActive())
+        assert.same({}, said)
+        lockEvents = false
+        for _ = 1, 10 do
+            if not Sorter.IsActive() then break end
+            lockEvents = true
+            settle()
+            lockEvents = false
+        end
+        assert.same({ 10, 20, 40, 30, 0 }, arrangement())
+        assert.same({}, said)
+    end)
+
+    describe("env", function()
+        it("is read fresh on every call into the run", function()
+            local envs = {}
+            Sorter.Start()
+            run.OnSettled = function(_, _, env)
+                envs[#envs + 1] = env
+                return { type = "wait" }
+            end
+            run.OnLock = function(_, _, env)
+                envs[#envs + 1] = env
+                return { type = "wait" }
+            end
+            Sorter.OnBagsSettled()
+            combat = true
+            Sorter.OnBagsSettled()
+            combat, shown = false, false
+            Sorter.OnLockChanged(0, 1)
+            shown, cursorOverride = true, true
+            Sorter.OnBagsSettled()
+            cursorOverride = nil
+            ns.Compat.PickupItem = nil
+            Sorter.OnLockChanged(0, 1)
+            assert.same({
+                { inCombat = false, cursorBusy = false, canMove = true, windowShown = true },
+                { inCombat = true, cursorBusy = false, canMove = true, windowShown = true },
+                { inCombat = false, cursorBusy = false, canMove = true, windowShown = false },
+                { inCombat = false, cursorBusy = true, canMove = true, windowShown = true },
+                { inCombat = false, cursorBusy = false, canMove = false, windowShown = true },
+            }, envs)
+        end)
+
+        it("takes the slots from ns.Inventory:OrderedSlots() on every call", function()
+            Sorter.Start()
+            local n = orderedCalls
+            assert.is_true(n >= 1)
+            Sorter.OnBagsSettled()
+            assert.is_true(orderedCalls > n)
+        end)
+    end)
+
+    describe("ns.UI.UpdateSortButton", function()
+        it("is called after every state change", function()
+            Sorter.Start()
+            assert.equal(1, updates)
+            Sorter.Start() -- cancel
+            assert.equal(2, updates)
+            Sorter.Start()
+            assert.equal(3, updates)
+            Sorter.Stop("WINDOW")
+            assert.equal(4, updates)
+            combat = true
+            Sorter.Start() -- refused
+            assert.equal(5, updates)
+        end)
+
+        it("is called when a run ends by itself", function()
+            Sorter.Start()
+            local last
+            for _ = 1, 10 do
+                if not Sorter.IsActive() then break end
+                last = updates
+                settle()
+            end
+            assert.is_true(updates > last)
+        end)
+
+        it("may be absent", function()
+            ns.UI = nil
+            assert.has_no.errors(function()
+                Sorter.Start()
+                Sorter.Start()
+            end)
+            ns.UI = {}
+            assert.has_no.errors(function()
+                Sorter.Start()
+                Sorter.Stop("WINDOW")
+            end)
+        end)
+    end)
+end)
