@@ -329,7 +329,7 @@ Run by the user in game. What the screenshots show is Claude's reading, not the 
 
 `Logic/Theme.lua` holds the layout name, seven atlas names from G1 (the portrait corner is not used;
 the plain corner's name was not printed) and the metal metrics: inset 10 / 6 / 26 / 30 (the
-bottom with the 24-unit footer), body 4 units in on the left, title bar from 2 to 20, buttons 18 (22 since T030),
+bottom with the 24-unit footer), body 4 units in on the left, title bar from 2 to 20, buttons 18 (22 in T030, 16 since T032),
 medallion 42 at (-5, 9) with a rim of 2. The overhang is that of the visible art (0 / 1 / 5 / 2), not
 of the pieces' transparent margins that G2b printed. The close button's place is an estimate.
 Whether `C_Texture.GetAtlasInfo` knows the seven names was not tested (G1c was skipped): if
@@ -346,3 +346,12 @@ Whether `C_Texture.GetAtlasInfo` knows the seven names was not tested (G1c was s
   the file as `file` or `filename` and falls back to the gold ring.
 - The ring ends 37 below the window's top edge. `inset.top` is 30 instead of 26, so the first slot
   starts at 38. The legend shares the insets and gets the same 4 units under its title bar.
+
+### Title-bar buttons without a border (T032), 2026-12-20
+
+- The user asked to "remove border for title buttons" and for size 16 ("make buttons smaller", "use
+  16"), after 22 in T030. This replaces the gold rim and the brighter on / busy rim of R6: those
+  states are shown by the locked highlight alone, and the sort icon is still desaturated while busy.
+- The dark fill stays. The user was asked whether it should go and did not answer, so this is not
+  their decision; at 16 it lies inside the title strip. `Skin.MakeButton` draws it in three lines.
+- The sort atlas reaches 2 units beyond the button, the 3 of T030 in proportion to the size.

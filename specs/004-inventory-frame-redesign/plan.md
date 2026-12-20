@@ -8,7 +8,7 @@
 
 Restyle the bag window and the legend panel after the client's map and quest log window: a grey
 metallic border, a dark title bar, a round bag icon in the top-left corner, the standard red and
-gold close button, three identical gold-rimmed title-bar buttons, the free-slot count in a small
+gold close button, three identical title-bar buttons, the free-slot count in a small
 box, and the client's gold / white / grey text colours. Items, order, columns, colours, combat
 behaviour and the saved position do not change, and nothing new can be clicked or configured.
 

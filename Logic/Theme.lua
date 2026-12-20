@@ -11,8 +11,7 @@ Theme.COLORS = {
     body = { r = 0.04, g = 0.04, b = 0.05, a = 0.92 },
     titleBar = { r = 0.02, g = 0.02, b = 0.025, a = 0.95 }, -- plain tier only
     border = { r = 0.45, g = 0.45, b = 0.48, a = 1 },       -- plain tier only
-    rim = { r = 0.70, g = 0.54, b = 0.18, a = 1 },
-    rimOn = { r = 1.00, g = 0.86, b = 0.38, a = 1 },
+    rim = { r = 0.70, g = 0.54, b = 0.18, a = 1 },          -- gold, around the corner icon
     boxFill = { r = 0.01, g = 0.01, b = 0.01, a = 0.90 },
     boxRim = { r = 0.40, g = 0.40, b = 0.42, a = 1 },
 }
@@ -62,7 +61,7 @@ Theme.METRICS = {
         titleTop = 1, -- from the window's top edge down to the title bar
         titleHeight = 24,
         footerHeight = 24,
-        buttonSize = 22,
+        buttonSize = 16,
         buttonGap = 2,
         close = { x = -1, y = -1, size = 24 },              -- from the window's top-right corner
         medallion = { x = -6, y = 6, size = 32, rim = 1 },  -- from the window's top-left corner
@@ -80,7 +79,7 @@ Theme.METRICS = {
         titleTop = 2,
         titleHeight = 18,
         footerHeight = 24,
-        buttonSize = 22, -- covers the lines around the strip, as the close button does
+        buttonSize = 16,
         buttonGap = 2,
         close = { x = 0, y = 1, size = 24 },
         medallion = { x = -9, y = 13, size = 50, rim = 3 },

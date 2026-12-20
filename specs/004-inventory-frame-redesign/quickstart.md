@@ -76,9 +76,9 @@ Run with `/console scriptErrors 1` (or BugSack). Record the tier first: `/bagger
 | V3 | Compare with the map and quest log window | Border, title bar, corner icon, close button and body read as the same family (5 parts) | US1-2, SC-001 |
 | V4 | Look at the grid edges | Even margin left, right and bottom; no slot touches the border, title bar or footer | US1-3, FR-004 |
 | V5 | Click the close button; reopen; press Escape | Closes both times | US1-4, FR-005 |
-| V6 | Look at the title bar | Sort, groups, legend: same size, same rim, in a row left of the close button | US2-1, FR-006 |
+| V6 | Look at the title bar | Sort, groups, legend: same size, dark without a border, in a row left of the close button | US2-1, FR-006 |
 | V7 | Hover each button | Highlight and the same tooltip as before | US2-2, FR-007 |
-| V8 | Click the groups button twice | Layout switches both ways; the on state is visibly different (bright rim, highlight) | US2-3 |
+| V8 | Click the groups button twice | Layout switches both ways; the on state is visibly different (highlight stays on) | US2-3 |
 | V9 | Start a sort on shuffled bags | The sort button looks busy while it runs; a second click cancels | US2-4 |
 | V10 | Look at the footer | Free/total in a bordered box at the left, money at the right, both inside the border | US2-5, FR-008, FR-009 |
 | V11 | Open the legend | Same border and body as the window; title gold, rows white; swatch colours as before; keyring row present when the keyring exists | US3, FR-011 |

@@ -69,7 +69,7 @@ end
 -- missing texture path cannot be noticed at run time (research R7). The atlas lookup lives in
 -- ns.Compat.HasAtlas.
 local SORT_ATLAS = "bags-button-autosort-up"
-local SORT_ATLAS_OUTSET = 3 -- the atlas has an empty margin around the icon (004 T030)
+local SORT_ATLAS_OUTSET = 2 -- the atlas has an empty margin around the icon (004 T030, T032)
 local SORT_FALLBACK_TEXTURE = "Interface\\Icons\\INV_Pet_Broom"
 
 local function sortActive()
