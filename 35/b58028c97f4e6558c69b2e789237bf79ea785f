@@ -1,0 +1,27 @@
+specs/005-item-slot-redesign/contracts/item-slots.md
+  s_9a5af4a2683a45::t_137694a16dd84c 1-71
+specs/005-item-slot-redesign/data-model.md
+  s_9a5af4a2683a45::t_6a2f3fa92a9efd 1-83
+specs/005-item-slot-redesign/plan.md
+  s_9a5af4a2683a45::t_488302b08b5427 1-149
+specs/005-item-slot-redesign/quickstart.md
+  s_9a5af4a2683a45::t_5e87b0bcf199f8 1-183
+specs/005-item-slot-redesign/research.md
+  s_9a5af4a2683a45::t_a22cdb182d92f3 1-183
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "35b58028c97f4e6558c69b2e789237bf79ea785f",
+  "prompts": {},
+  "sessions": {
+    "s_9a5af4a2683a45": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d315192c-13ff-41fc-bd33-c07b7645648b",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
