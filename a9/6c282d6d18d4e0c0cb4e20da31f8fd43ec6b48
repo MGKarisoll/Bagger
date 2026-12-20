@@ -1,0 +1,19 @@
+specs/003-sort-bags-button/research.md
+  s_7f0d15cda71499::t_f520f267818132 380-414
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a96c282d6d18d4e0c0cb4e20da31f8fd43ec6b48",
+  "prompts": {},
+  "sessions": {
+    "s_7f0d15cda71499": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2fd157b3-d256-4eb0-98ce-6bd1f6a12349",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
