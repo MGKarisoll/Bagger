@@ -1,0 +1,21 @@
+UI/Skin.lua
+  s_49e7858639a015::t_0af88cf730e3e2 151-226
+specs/004-inventory-frame-redesign/tasks.md
+  s_49e7858639a015::t_f79526eb35de80 115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b534abe89fd3d99f331add23f2f96df6bee4fb3f",
+  "prompts": {},
+  "sessions": {
+    "s_49e7858639a015": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3c06b13a-bc7b-42c6-8608-b787b671dd2c",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
