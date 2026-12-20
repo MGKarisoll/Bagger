@@ -1,0 +1,21 @@
+Logic/Sort.lua
+  s_7f0d15cda71499::t_0cc05d7b2f3706 18-38,107,146,254-327,330,339-352,354,356,379-381,391-393,396,435,515,526,640-675,679-692
+specs/003-sort-bags-button/tasks.md
+  s_7f0d15cda71499::t_8bd6b8fa738081 145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a24f07e0322969d0d6f2f0c1c96a8e23c975ccf3",
+  "prompts": {},
+  "sessions": {
+    "s_7f0d15cda71499": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2fd157b3-d256-4eb0-98ce-6bd1f6a12349",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
