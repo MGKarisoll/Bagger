@@ -390,3 +390,114 @@ Notes:
   Bagger window shows items by category and the user cannot tell which square is which bag slot.
   `quickstart.md` §3 now carries these forms.
 - G9 is not part of T003; it is needed only if the S12 timing misses 15 seconds (T036).
+
+## Checklist results
+
+In-game results of `quickstart.md` §4 (T035). S4 failed on the first build and passed after T038; S15b, S15c and S20 were not run.
+
+### S1 to S6b: reported 2026-12-20
+
+Client: WoW Forever, ruRU, addon loaded from commit `03f45b4` (`003-sort-bags-button`).
+
+| Row | The user's report | Result |
+|-----|-------------------|--------|
+| S1 | "ok" | PASSED |
+| S2 | "ok" | PASSED |
+| S3 | "ok" | PASSED |
+| S4 | the game's message «В сумки для реагентов можно ложить только реагенты» (only reagents can be put into reagent bags); "nothing moves" | FAILED, cause not confirmed. Nothing moved, as expected, but the click made the sorter try a move that the game refused. See below |
+| S5 | "ok" | PASSED |
+| S6 | "ok" | PASSED |
+| S6a | "ok" | PASSED |
+| S6b | "it stays in the end of items list" | Read as PASSED, to be confirmed by the user: after a sort the first free slot follows the last item, so a new item lands at the end, and the window did not reorder |
+
+S4, what is known and what is not:
+
+- The message is the client's own error for a drop into a reagent bag. The sorter therefore issued
+  a pickup pair whose destination was a slot of a reagent bag, for an item that bag does not take.
+- The user carries a reagent bag. Gate G7 looked at bags 1 to 4 only and found family 0 for all
+  of them; `ns.Compat.MaxBag()` adds `NUM_REAGENTBAG_SLOTS`, so the reagent bag is most likely bag
+  5, which G7 never read. NOT VERIFIED.
+- Two explanations fit, and the code path differs:
+  1. Bag 5 reports family 0. It is then part of the general region, a place into it is refused
+     and the run ends with `SORT_STOP_STUCK`. The user did not mention a Bagger chat line.
+  2. Bag 5 reports a family other than 0 and `C_Item.GetItemFamily` gives a matching bit for an
+     item the client does not count as a reagent. The stow is refused, remembered for that run
+     only, and tried again on the next click (R10). No Bagger message is printed in this case.
+- Either way the rule "a bag accepts what its family mask says" (R10) is not enough for the
+  reagent bag on this client.
+
+S4, reading of 2026-12-20 (`/run print(NUM_BAG_SLOTS, NUM_REAGENTBAG_SLOTS) for b=1,5 do print(b,
+C_Container.GetContainerNumSlots(b), C_Container.GetContainerNumFreeSlots(b)) end`):
+
+| Printed | Meaning |
+|---------|---------|
+| `4 1` | `NUM_BAG_SLOTS` 4, `NUM_REAGENTBAG_SLOTS` 1: bag 5 is the reagent bag |
+| `1 14 7 0`, `2 14 4 0`, `3 12 8 0`, `4 12 11 0` | bags 1 to 4: slots, free slots, family 0 |
+| `5 8 4 0` | the reagent bag: 8 slots, 4 free, **family 0** |
+
+Explanation 1 is confirmed: the reagent bag reports family 0, so the sorter took its slots for
+general-purpose slots. Whether Bagger printed its own chat line was not answered.
+
+Second reading, 2026-12-20 (items in bags 0 to 4 with an item family other than 0: link, family,
+17th return of `GetItemInfo`):
+
+| Item | Family | Reagent flag |
+|------|--------|--------------|
+| Семя Жизни | 32 | `false` |
+| Сонная пыль | 64 | `true` |
+| Малая субстанция Пустоты | 64 | `true` |
+| Великая субстанция Пустоты | 64 | `true` |
+| Рунический золотой жезл | 64 | `false` |
+| Пыль провидения (two stacks) | 64 | `true` |
+
+The reagent flag exists on the client and differs from the item family, so the reagent bag goes
+by the flag (R10, amended).
+
+Fix: T038, merged into `003-sort-bags-button` on 2026-12-20 (unit-tested only). S4 and S15 to
+S15c are to be re-run on that build; S4 stays FAILED until then.
+
+### S7 to S21: reported 2026-12-20
+
+Same client and commit as above.
+
+| Row | The user's report | Result |
+|-----|-------------------|--------|
+| S7, S8, S9 | "ok" | PASSED |
+| S10, S10a, S10b | "ok" | PASSED |
+| S11 | "ok" | PASSED |
+| S12 | "ok" | PASSED WITHOUT NUMBERS: the three times, the latency and the stutter remark were not given, so SC-003 (15 seconds) rests on the user's "ok". T036 is not triggered |
+| S13, S14 | "ok" | PASSED |
+| S15, S15a, S15b, S15c | "skip" | NOT RUN. The S4 message shows that a reagent bag is carried, so these rows can be run; they are due after the S4 fix |
+| S16, S17, S18 | "ok" | PASSED |
+| S19 | `Bagger Compat: HasContainerAPI=true HasInstantInfo=false HasQuestInfo=true HasBagFamily=true HasPickup=true HasItemFamily=true` | PASSED: `HasPickup` and `HasItemFamily` are both true |
+| S20 | "skip for now" | NOT RUN (enUS client) |
+| S21 | "ok" | PASSED |
+
+Other lines of the S19 `/bagger debug` output: `client 1.60.1 (build 71542, Dec 16 2026),
+interface 16001`; `keyring bag: -1, slots: 8`; `hooks missing on this build: ToggleKeyRing`;
+`empty slot art: bags-item-slot64`; `last full refresh: 3.24 ms`.
+
+- The build is 71542 (Dec 16 2026). `CLAUDE.md` and constitution Principle I record build 71427
+  (Dec 10 2026): the client was updated after the gates G1 to G8 were run. The interface number
+  is unchanged (16001). The recorded build is not amended here (`/speckit-constitution`).
+
+Open after this report: S4 (failed, needs the reagent-bag readings), S15 to S15c (after the S4
+fix), S20 (skipped), the S12 numbers, and the user's confirmation of S6b.
+
+### Re-run after T038: reported 2026-12-20
+
+Client as above, addon loaded from commit `37f2177` (`003-sort-bags-button` with T038).
+
+| Row | The user's report | Result |
+|-----|-------------------|--------|
+| S4 | "ok" | PASSED (was FAILED on `03f45b4`) |
+| S15 | "ok" | PASSED, with the reagent bag as the specialty bag: the first stow seen in game |
+| S15a | "ok" | PASSED, with the reagent bag full |
+| S15b, S15c | not reported | NOT RUN: they need a specialty bag in a middle bag slot; the reagent bag is always the last bag. Unit-tested only (T028, T030) |
+
+Still not run or not confirmed: S15b, S15c, S20 (enUS), the S12 numbers, the user's confirmation
+of S6b. No family bag (quiver, soul bag, profession bag) was carried in any run, so stowing by
+item family is unit-tested only.
+
+Decision, 2026-12-20: the user closed T035 with S15b, S15c and S20 recorded as not run, S12
+without measured times and S6b as read above.
