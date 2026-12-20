@@ -1,0 +1,43 @@
+CHANGELOG.md
+  s_7f0d15cda71499::t_fee562e6248d5e 16-17,28-30
+Compat.lua
+  s_7f0d15cda71499::t_b17a463d362f49 23-33,204-206,208,212-213,222,251,270
+Inventory.lua
+  s_7f0d15cda71499::t_f9a5dbf2b0a705 9-10,81-84,99
+Logic/Sort.lua
+  s_7f0d15cda71499::t_64030cfb024287 137-138,140,163-164,181,291-296
+specs/003-sort-bags-button/contracts/sort.md
+  s_7f0d15cda71499::t_e43ebb7630c348 128-133
+specs/003-sort-bags-button/data-model.md
+  s_7f0d15cda71499::t_c5dd4652c219a2 14-15,23-24,27-28
+specs/003-sort-bags-button/quickstart.md
+  s_7f0d15cda71499::t_663faac33c3738 95,110
+specs/003-sort-bags-button/research.md
+  s_7f0d15cda71499::t_d883d1cecc247d 236-248
+tests/unit/compat_maxbag_spec.lua
+  s_7f0d15cda71499::t_422621acb41b52 24-59
+tests/unit/compat_pickup_spec.lua
+  s_7f0d15cda71499::t_cd58afb1ecab67 219-253
+tests/unit/inventory_spec.lua
+  s_7f0d15cda71499::t_aa65899b1705b3 545-594
+tests/unit/sort_spec.lua
+  s_7f0d15cda71499::t_b7db1dc344b19a 24,41,1882-2010
+specs/003-sort-bags-button/tasks.md
+  s_7f0d15cda71499::t_6c7466facac8e2 185-190,206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "89419f9f3d3248d17b306a6a071b5383ae54e802",
+  "prompts": {},
+  "sessions": {
+    "s_7f0d15cda71499": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2fd157b3-d256-4eb0-98ce-6bd1f6a12349",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
