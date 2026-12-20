@@ -233,6 +233,19 @@ means checked against the code or the 001 research in this repository.
   general region and is placed there with the rest; the run goes on and prints nothing for it
   (spec FR-005a, clarified 2026-12-19). The set is dropped when the run ends, so the next click
   tries once more. G7 still checks the common case by hand before implementation.
+- **Reagent bag (amended 2026-12-20, T038, after checklist row S4 failed)**: the client has a
+  reagent bag slot (`NUM_BAG_SLOTS` 4, `NUM_REAGENTBAG_SLOTS` 1, bag 5) and
+  `GetContainerNumFreeSlots(5)` reports family 0 for it, so the family rule took its slots for
+  general-purpose slots and the game refused the moves ("only reagents"). A reagent bag is now a
+  specialty bag told by its bag ID (`ns.Compat.IsReagentBag`), a region of its own. It accepts an
+  item when the client's crafting-reagent flag is `true` (17th return of `GetItemInfo`; gate G5
+  showed the return exists). Read in game 2026-12-20 for items in bags 0 to 4 (link, item family,
+  flag): two dusts and two essences `64 true`; a seed `32 false`; an enchanting rod `64 false`.
+  So the item family cannot stand in for the flag. NOT VERIFIED: that the game takes every item
+  with the flag into the reagent bag; a refused stow is skipped as for any specialty bag (below).
+  Side effect outside the sort: the reagent bag's slots now count as specialty slots in the
+  window too (dimmed when empty, left out of the free/total numbers, listed after the
+  general-purpose slots inside a group), as 001 FR-005 says for specialty bags.
 - **Rationale**: Bit masks are what the game itself uses to decide what a bag accepts, so no list of
   item IDs or names is needed (the client is ruRU). Never moving out of a specialty bag makes the
   stow step one-directional, so it cannot loop with the place step.

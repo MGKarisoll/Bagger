@@ -216,6 +216,41 @@ describe("Compat for sorting", function()
             assert.is_nil(facts.quality)
         end)
 
+        describe("isReagent", function()
+            -- 17th return of GetItemInfo (gate G5: `false` for the Hearthstone on this client).
+            local function withFlag(flag)
+                _G.GetItemInfo = function()
+                    return "name", "link", 1, 1, 1, "type", "subtype", 20, "loc", 1, 1, 7, 5, 1, 0, nil, flag
+                end
+            end
+
+            it("is true when the 17th return of GetItemInfo is true", function()
+                withFlag(true)
+                assert.is_true(Compat.GetSlotFacts(0, 1).isReagent)
+            end)
+
+            it("is false for false, nil and any other value", function()
+                withFlag(false)
+                assert.is_false(Compat.GetSlotFacts(0, 1).isReagent)
+                withFlag(nil)
+                assert.is_false(Compat.GetSlotFacts(0, 1).isReagent)
+                withFlag(1)
+                assert.is_false(Compat.GetSlotFacts(0, 1).isReagent)
+            end)
+
+            it("is false while the item is not loaded and without GetItemInfo", function()
+                info = nil
+                assert.is_false(Compat.GetSlotFacts(0, 1).isReagent)
+                _G.GetItemInfo = nil
+                assert.is_false(Compat.GetSlotFacts(0, 1).isReagent)
+            end)
+
+            it("does not add a GetItemInfo call", function()
+                Compat.GetSlotFacts(0, 1)
+                assert.equal(1, infoCalls)
+            end)
+        end)
+
         describe("itemFamily", function()
             it("comes from C_Item.GetItemFamily when it exists", function()
                 _G.C_Item = { GetItemFamily = function() return 4 end }

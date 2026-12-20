@@ -13,8 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   stack size, by numbers only, so the result is the same on ruRU and enUS and the same items always
   end in the same arrangement.
 - The sort combines partial stacks of the same item before it places anything.
-- The sort moves items into a specialty bag that accepts them (quiver, soul bag, profession bag)
-  while it has room, and sorts each specialty bag inside. Nothing is moved out of a specialty bag,
+- The sort moves items into a specialty bag that accepts them (quiver, soul bag, profession bag,
+  reagent bag) while it has room, and sorts each specialty bag inside. Nothing is moved out of a specialty bag,
   and the keyring is never touched. A move a specialty bag refuses is skipped for that sort.
 - A second click on the button during a sort cancels it; the button looks busy while a sort runs.
 - A sort does not start in combat and stops, with one chat message and without resuming, when
@@ -24,6 +24,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `/bagger debug` shows `HasPickup` and `HasItemFamily` among the Compat flags.
 
 ### Changed
+
+- The reagent bag is treated as a specialty bag: its empty slots are dimmed and are not counted in
+  the free/total numbers. The sort puts only reagents into it and takes nothing out of it.
 
 - Inside a category group the window now shows the items in general-purpose bags first and the
   items in specialty bags after them. This only changes the picture when a specialty bag sits in a

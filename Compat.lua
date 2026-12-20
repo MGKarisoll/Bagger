@@ -20,6 +20,17 @@ function Compat.MaxBag()
     return n
 end
 
+-- True for a reagent bag slot: the carried-bag IDs above NUM_BAG_SLOTS, on builds that have
+-- NUM_REAGENTBAG_SLOTS. Such a bag reports bag family 0 on this client (003 research, checklist
+-- S4), so it is told by its bag ID.
+function Compat.IsReagentBag(bag)
+    if type(bag) ~= "number" or type(NUM_REAGENTBAG_SLOTS) ~= "number" then
+        return false
+    end
+    local first = (type(NUM_BAG_SLOTS) == "number" and NUM_BAG_SLOTS or 4) + 1
+    return bag >= first and bag <= Compat.MaxBag()
+end
+
 local function containerFn(name)
     local c = C_Container
     if type(c) == "table" and type(c[name]) == "function" then
@@ -190,14 +201,16 @@ local function readQuestInfo(bag, slot)
 end
 
 -- One GetItemInfo call per occupied slot: quality (3rd return), maxStack (8th), classID and
--- subclassID (12th, 13th). The instant (client DB) lookup, where it exists, is preferred for the
--- class IDs. Every value is nil while the item is not loaded (the slot is then "pending", FR-011).
+-- subclassID (12th, 13th), the crafting-reagent flag (17th; `true` only counts). The instant
+-- (client DB) lookup, where it exists, is preferred for the class IDs. Every value is nil (the
+-- flag false) while the item is not loaded (the slot is then "pending", FR-011).
 local function readItemData(itemID, link)
-    local quality, maxStack, classID, subclassID
+    local quality, maxStack, classID, subclassID, reagent
     local info = legacyFn("GetItemInfo")
     if info then
         local _
-        _, _, quality, _, _, _, _, maxStack, _, _, _, classID, subclassID = info(link or itemID)
+        _, _, quality, _, _, _, _, maxStack, _, _, _, classID, subclassID, _, _, _, reagent =
+            info(link or itemID)
     end
     local instant = legacyFn("GetItemInfoInstant")
     if instant then
@@ -206,7 +219,7 @@ local function readItemData(itemID, link)
             classID, subclassID = c, sc
         end
     end
-    return classID, subclassID, maxStack, quality
+    return classID, subclassID, maxStack, quality, reagent == true
 end
 
 -- The item's bag-family bit mask, or nil when the client cannot tell (yet).
@@ -235,7 +248,7 @@ function Compat.GetSlotFacts(bag, slot)
     if itemID == nil and link == nil then
         return nil
     end
-    local classID, subclassID, maxStack, infoQuality = readItemData(itemID, link)
+    local classID, subclassID, maxStack, infoQuality, isReagent = readItemData(itemID, link)
     -- The container API's quality wins when it is a number >= 0 (research R5).
     if type(quality) ~= "number" or quality < 0 then
         quality = infoQuality
@@ -254,6 +267,7 @@ function Compat.GetSlotFacts(bag, slot)
         questID = questID,
         maxStack = maxStack,
         itemFamily = readItemFamily(itemID, link),
+        isReagent = isReagent,
     }
 end
 
