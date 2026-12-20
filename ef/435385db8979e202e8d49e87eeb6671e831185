@@ -1,0 +1,23 @@
+Locale/enUS.lua
+  s_7f0d15cda71499::t_525f79eb9d20cb 21-34
+Locale/ruRU.lua
+  s_7f0d15cda71499::t_45d72893de70de 23-36
+specs/003-sort-bags-button/tasks.md
+  s_7f0d15cda71499::t_fae30ceb2fa579 58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ef435385db8979e202e8d49e87eeb6671e831185",
+  "prompts": {},
+  "sessions": {
+    "s_7f0d15cda71499": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2fd157b3-d256-4eb0-98ce-6bd1f6a12349",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
