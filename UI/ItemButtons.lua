@@ -221,11 +221,10 @@ local function backgroundOf(button)
     return bg
 end
 
--- Bagger-owned slot frame: four 1 px edge textures on BORDER (above the empty-slot art on
--- BACKGROUND, below Bagger's icon on ARTWORK 7), fixed neutral colour, created lazily once per
--- button and always shown, so every slot (empty or occupied) has the same frame. Layering, bottom
--- to top: art < frame < icon < brackets (OVERLAY 5) < specialty overlay (OVERLAY 6) < count
--- (OVERLAY 7). Plain textures, safe in combat. UNVERIFIED IN GAME.
+-- The plain slot border: four 1 px edge textures on BORDER (above the background, below Bagger's
+-- icon on ARTWORK 7), fixed neutral colour. Created only when the look's border is plain, so a slot
+-- never shows them beside border art (Layering: background < border < icon < brackets
+-- (OVERLAY 5) < specialty overlay (OVERLAY 6) < count (OVERLAY 7)). UNVERIFIED IN GAME.
 local FRAME_COLOR = { 0.35, 0.40, 0.50, 1 }
 local FRAME_THICKNESS = 1 -- px
 ItemButtons.FRAME_COLOR = FRAME_COLOR
@@ -236,7 +235,7 @@ local FRAME_EDGES = {
     { "TOPRIGHT", "BOTTOMRIGHT", false }, -- right
 }
 
-local function frameOf(button)
+local function linesOf(button)
     local edges = button.baggerFrame
     if not edges and button.CreateTexture then
         edges = {}
@@ -260,6 +259,37 @@ local function frameOf(button)
         button.baggerFrame = edges
     end
     return edges
+end
+
+-- The slot border from the look: one art texture, nothing when the background art has it drawn in,
+-- or the plain lines. Call after backgroundOf, whose failing art can change the border.
+local function borderOf(button)
+    if not button.CreateTexture then
+        return
+    end
+    local art = ItemButtons.Look().border
+    if button.baggerBorderArt == art then
+        return
+    end
+    local tex = button.baggerBorder
+    if type(art) == "table" then
+        if not tex then
+            tex = button:CreateTexture(nil, "BORDER")
+            button.baggerBorder = tex
+        end
+        if applyPiece(tex, button, "border") then
+            tex:Show()
+            button.baggerBorderArt = art
+            return
+        end
+    end
+    if tex then
+        tex:Hide()
+    end
+    if look.border == ns.SlotLook.PLAIN then
+        linesOf(button)
+    end
+    button.baggerBorderArt = look.border
 end
 
 -- The template's own frame art is suppressed so it never adds an inconsistent second frame. The
@@ -315,7 +345,7 @@ function ItemButtons.HookShow(button)
 end
 
 -- One line for /bagger debug and quickstart §3: the normal texture (path/atlas, or none) and
--- whether the Bagger frame is shown, so a persisting blue frame can be traced to its source.
+-- whether Bagger's plain lines are shown, so a persisting blue frame can be traced to its source.
 function ItemButtons.DiagnosticLine(button)
     if not button then
         return "slot frame: no bound button yet"
@@ -331,7 +361,7 @@ function ItemButtons.DiagnosticLine(button)
         end
     end
     local f = button.baggerFrame
-    return "slot frame: normal texture " .. src .. ", Bagger frame shown " .. tostring(f and f:IsShown() or false)
+    return "slot frame: normal texture " .. src .. ", Bagger lines shown " .. tostring(f and f:IsShown() or false)
         .. ((button.GetName and button:GetName()) and (" (" .. button:GetName() .. ")") or "")
 end
 
@@ -586,7 +616,7 @@ function ItemButtons.Update(button, rec)
     local facts = rec.facts
     ItemButtons.SuppressTemplateArt(button)
     backgroundOf(button)
-    frameOf(button)
+    borderOf(button)
     setIcon(button, facts and facts.texture or nil, facts and facts.locked)
     setCount(button, facts and facts.count or 0)
     setQuality(button, facts and facts.quality or nil)
