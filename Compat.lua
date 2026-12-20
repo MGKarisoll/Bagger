@@ -141,6 +141,61 @@ function Compat.HasAtlas(name)
     return ok and info ~= nil and info ~= false
 end
 
+-- Frame art (004, contracts/ui-skin.md § ns.Compat): the game's nine-slice helper and the round
+-- portrait crop. Their names appear in this file only.
+
+local function applyLayoutFn()
+    local util = NineSliceUtil
+    if type(util) == "table" and type(util.ApplyLayoutByName) == "function" then
+        return util.ApplyLayoutByName
+    end
+    return nil
+end
+
+-- True when the game's frame helper exists and knows the layout `layoutName`. Never errors.
+function Compat.HasNineSlice(layoutName)
+    if type(layoutName) ~= "string" or not applyLayoutFn() then
+        return false
+    end
+    if type(NineSliceUtil.GetLayout) == "function" then
+        local ok, layout = pcall(NineSliceUtil.GetLayout, layoutName)
+        return ok and type(layout) == "table"
+    end
+    return type(NineSliceLayouts) == "table" and type(NineSliceLayouts[layoutName]) == "table"
+end
+
+-- Draws the layout's border pieces on `frame`. Returns true on success.
+function Compat.ApplyNineSlice(frame, layoutName)
+    local apply = applyLayoutFn()
+    if not apply then
+        return false
+    end
+    return (pcall(apply, frame, layoutName))
+end
+
+local PORTRAIT_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+
+local function addRoundMask(texture)
+    local mask = texture:GetParent():CreateMaskTexture()
+    mask:SetAllPoints(texture)
+    mask:SetTexture(PORTRAIT_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    texture:AddMaskTexture(mask)
+end
+
+-- Shows the image `path` round on `texture` with the first method the client has. Returns
+-- "portrait", "mask" or "square" (no round crop: the plain image).
+function Compat.SetPortrait(texture, path)
+    local setPortrait = legacyFn("SetPortraitToTexture")
+    if setPortrait and pcall(setPortrait, texture, path) then
+        return "portrait"
+    end
+    texture:SetTexture(path)
+    if pcall(addRoundMask, texture) then
+        return "mask"
+    end
+    return "square"
+end
+
 -- Slot count as the container API reports it (for the keyring that is its maximum, 32).
 local function apiNumSlots(bag)
     local f = resolve("GetContainerNumSlots", "GetContainerNumSlots")
