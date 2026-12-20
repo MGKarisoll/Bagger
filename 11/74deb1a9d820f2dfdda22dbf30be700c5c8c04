@@ -1,0 +1,23 @@
+specs/001-combined-bag-categories/data-model.md
+  s_7f0d15cda71499::t_bc964612b1fdbe 115-119
+specs/001-combined-bag-categories/spec.md
+  s_7f0d15cda71499::t_4e8a5ad0197152 214-217
+specs/003-sort-bags-button/tasks.md
+  s_7f0d15cda71499::t_3bd7e24b016d8a 177
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1174deb1a9d820f2dfdda22dbf30be700c5c8c04",
+  "prompts": {},
+  "sessions": {
+    "s_7f0d15cda71499": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2fd157b3-d256-4eb0-98ce-6bd1f6a12349",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
