@@ -1,0 +1,23 @@
+UI/ItemButtons.lua
+  s_6b6dca36911ac5::t_c4786ca1607ef3 238-254,258-259,303-369,376,643,672
+specs/005-item-slot-redesign/tasks.md
+  s_6b6dca36911ac5::t_18684440accc1a 114
+tests/unit/itembuttons_spec.lua
+  s_6b6dca36911ac5::t_ef80fe9ebf1bd9 322-468
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "66ce9bf717dc18abb4cb6dfa5a93e9ec92e9ef2e",
+  "prompts": {},
+  "sessions": {
+    "s_6b6dca36911ac5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "444cc114-ed79-4bed-bf5a-ec328dc8598f",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
