@@ -9,7 +9,7 @@ The look of all Bagger frames for this session (research R1, R2).
 
 | Value | Meaning |
 |-------|---------|
-| `metal` | The game's nine-piece metal frame and portrait ring |
+| `metal` | The game's nine-piece metal frame; the corner ring is drawn by Bagger |
 | `plain` | Bagger-drawn lines and strips in solid colours (fallback, always available) |
 
 - Decided once, the first time a frame is skinned, from `Capabilities`; never changes back to
@@ -20,8 +20,8 @@ The look of all Bagger frames for this session (research R1, R2).
 
 | Field | True when |
 |-------|-----------|
-| `windowLayout` | the game's frame helper exists and knows the portrait layout |
-| `panelLayout` | the helper knows the layout without a portrait (legend) |
+| `windowLayout` | the game's frame helper exists and knows the layout of the window |
+| `panelLayout` | the helper knows the layout of the legend (the same one since gate G2) |
 | `atlases` | every name in `Theme.METAL_ATLASES` is known to the client |
 
 Rule: `metal` only when all three are true; anything else, including a missing or non-table
@@ -56,7 +56,9 @@ SC-006); both tiers have every metric.
 | `buttonSize` | side of a title-bar button |
 | `buttonGap` | space between title-bar buttons |
 | `close` | offset of the close button from the window's top-right corner (x, y) and its size |
-| `medallion` | corner icon: size and offset from the window's top-left corner |
+| `medallion` | corner icon: size, offset from the window's top-left corner, and width of its gold rim |
+| `body.left/right/top/bottom` | distance of the dark body from the window's edges (the border art may start inside the window) |
+| `titleTop` | distance of the title bar from the window's top edge |
 | `margin` | space between chrome and content in the title bar and footer |
 
 Derived (pure functions):

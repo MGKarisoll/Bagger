@@ -26,34 +26,58 @@ Theme.FONTS = {
 
 Theme.ICON = "Interface\\Icons\\INV_Misc_Bag_08"
 
--- Candidate layout names of the game's frame art (research R1), unconfirmed until gate G1.
-Theme.WINDOW_LAYOUT = "PortraitFrameTemplate"
+-- Layout names of the game's frame art (gates G1, G2). The window uses the layout without a
+-- portrait too: its ring cannot be made smaller, so UI/Skin.lua draws one.
+Theme.WINDOW_LAYOUT = "ButtonFrameTemplateNoPortrait"
 Theme.PANEL_LAYOUT = "ButtonFrameTemplateNoPortrait"
 
--- Atlas names the metal tier needs. Empty until the results of gates G1 and G2 are entered
--- (T017); an empty list keeps the addon on the plain tier.
-Theme.METAL_ATLASES = {}
+-- Atlas names the metal tier needs, as gate G1 printed them. The top-left corner of this layout
+-- was not printed and is not listed. An empty list would keep the addon on the plain tier.
+Theme.METAL_ATLASES = {
+    "UI-Frame-Metal-CornerTopRight",
+    "UI-Frame-Metal-CornerBottomLeft",
+    "UI-Frame-Metal-CornerBottomRight",
+    "_UI-Frame-Metal-EdgeTop",
+    "_UI-Frame-Metal-EdgeBottom",
+    "!UI-Frame-Metal-EdgeLeft",
+    "!UI-Frame-Metal-EdgeRight",
+}
 
 -- Sizes in UI units (data-model.md § Metrics). Offsets: x to the right, y up, as in SetPoint.
-local function plainMetrics()
-    return {
+Theme.METRICS = {
+    plain = {
         -- 1 px line all around, plus the title bar and the footer.
         inset = { left = 1, right = 1, top = 25, bottom = 25 },
         -- Border art outside the window; the corner icon is not counted here.
         overhang = { left = 0, right = 0, top = 0, bottom = 0 },
+        -- Distance of the dark body from the window's edges.
+        body = { left = 0, right = 0, top = 0, bottom = 0 },
+        titleTop = 1, -- from the window's top edge down to the title bar
         titleHeight = 24,
         footerHeight = 24,
         buttonSize = 20,
         buttonGap = 2,
-        close = { x = -1, y = -1, size = 24 },     -- from the window's top-right corner
-        medallion = { x = -6, y = 6, size = 32 },  -- from the window's top-left corner
+        close = { x = -1, y = -1, size = 24 },              -- from the window's top-right corner
+        medallion = { x = -6, y = 6, size = 32, rim = 1 },  -- from the window's top-left corner
         margin = 8,
-    }
-end
-
-Theme.METRICS = {
-    plain = plainMetrics(),
-    metal = plainMetrics(), -- placeholders until gates G2 and G3 are entered (T017)
+    },
+    -- Measured on the test frame of gate G2, to about 1 unit (research "Gate results").
+    metal = {
+        -- The border art ends 10 / 6 / 26 / 6 units inside the window; the footer is added below.
+        inset = { left = 10, right = 6, top = 26, bottom = 30 },
+        -- Visible art only; the pieces also have transparent margins.
+        overhang = { left = 0, right = 1, top = 5, bottom = 2 },
+        -- The left border starts 4 units inside the window.
+        body = { left = 4, right = 0, top = 0, bottom = 0 },
+        titleTop = 2,
+        titleHeight = 18,
+        footerHeight = 24,
+        buttonSize = 18,
+        buttonGap = 2,
+        close = { x = 0, y = 1, size = 24 },
+        medallion = { x = -5, y = 9, size = 42, rim = 2 },
+        margin = 8,
+    },
 }
 
 -- "metal" when the client has all of the frame art, else "plain" (research R2).

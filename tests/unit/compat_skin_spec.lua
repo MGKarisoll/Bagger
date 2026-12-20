@@ -125,7 +125,7 @@ describe("Compat for the skin", function()
             assert.equal(ICON, texture.path)
             assert.equal(1, #parent.created)
             assert.equal(texture, parent.created[1].region)
-            assert.is_string(parent.created[1].path)
+            assert.equal(130924, parent.created[1].path) -- the game's own portrait mask (gate G3)
             assert.same({ parent.created[1] }, texture.masks)
         end)
 
@@ -144,6 +144,25 @@ describe("Compat for the skin", function()
             texture = newTexture({ CreateMaskTexture = function() error("boom") end })
             assert.equal("square", Compat.SetPortrait(texture, ICON))
             assert.equal(ICON, texture.path)
+        end)
+    end)
+
+    describe("MaskRound", function()
+        it("masks any texture and returns true", function()
+            local mask = {}
+            function mask.SetAllPoints(_, region) mask.region = region end
+            function mask.SetTexture(_, file) mask.file = file end
+            local texture = {}
+            function texture.GetParent() return { CreateMaskTexture = function() return mask end } end
+            function texture.AddMaskTexture(_, m) texture.mask = m end
+            assert.is_true(Compat.MaskRound(texture))
+            assert.equal(texture, mask.region)
+            assert.equal(130924, mask.file)
+            assert.equal(mask, texture.mask)
+        end)
+
+        it("returns false when the client cannot mask", function()
+            assert.is_false(Compat.MaskRound({ GetParent = function() return {} end }))
         end)
     end)
 

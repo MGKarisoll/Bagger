@@ -90,12 +90,13 @@ describe("Theme", function()
             for _, tier in ipairs(TIERS) do
                 local m = Theme.METRICS[tier]
                 assert.is_table(m, tier)
-                for _, group in ipairs({ "inset", "overhang" }) do
+                for _, group in ipairs({ "inset", "overhang", "body" }) do
                     for _, side in ipairs({ "left", "right", "top", "bottom" }) do
                         assert.is_number(m[group][side], tier .. "." .. group .. "." .. side)
                     end
                 end
-                for _, key in ipairs({ "titleHeight", "footerHeight", "buttonSize", "buttonGap", "margin" }) do
+                for _, key in ipairs({ "titleTop", "titleHeight", "footerHeight", "buttonSize",
+                    "buttonGap", "margin" }) do
                     assert.is_number(m[key], tier .. "." .. key)
                 end
                 for _, part in ipairs({ "close", "medallion" }) do
@@ -103,16 +104,32 @@ describe("Theme", function()
                         assert.is_number(m[part][key], tier .. "." .. part .. "." .. key)
                     end
                 end
+                assert.is_number(m.medallion.rim, tier .. ".medallion.rim")
             end
         end)
 
         it("fits the title bar and the footer inside the insets", function()
             for _, tier in ipairs(TIERS) do
                 local m = Theme.METRICS[tier]
-                assert.is_true(m.titleHeight <= m.inset.top, tier)
+                assert.is_true(m.titleTop + m.titleHeight <= m.inset.top, tier)
                 assert.is_true(m.footerHeight <= m.inset.bottom, tier)
                 assert.is_true(m.buttonSize <= m.titleHeight, tier)
             end
+        end)
+
+        -- SC-003: the corner icon hangs below the title bar, but not into the first item slot.
+        it("keeps the corner icon above the first row of slots", function()
+            local GRID_PADDING = 8 -- Layout.DEFAULTS.padding
+            for _, tier in ipairs(TIERS) do
+                local m = Theme.METRICS[tier]
+                assert.is_true(m.medallion.size - m.medallion.y <= m.inset.top + GRID_PADDING, tier)
+            end
+        end)
+
+        it("has the drawn ring of 42 around an icon of 38 in the metal tier", function()
+            local icon = Theme.METRICS.metal.medallion
+            assert.equal(42, icon.size)
+            assert.equal(38, icon.size - 2 * icon.rim)
         end)
     end)
 
@@ -132,7 +149,7 @@ describe("Theme", function()
             assert.is_string(Theme.ICON)
             assert.is_string(Theme.WINDOW_LAYOUT)
             assert.is_string(Theme.PANEL_LAYOUT)
-            assert.is_table(Theme.METAL_ATLASES) -- may be empty (gate G1 not run or failed)
+            assert.is_table(Theme.METAL_ATLASES) -- an empty list keeps the plain tier
             for key, name in pairs(Theme.METAL_ATLASES) do
                 assert.is_number(key)
                 assert.is_string(name)

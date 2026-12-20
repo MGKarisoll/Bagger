@@ -23,6 +23,10 @@ grey metallic border. Its parts:
 - **Text colours**: gold-yellow for titles and names, white for details, grey for inactive text.
 - **Secondary buttons**: square, dark, with a thin gold rim and a gold icon.
 
+**Decisions by the user after the in-game gates (2026-12-20)**: on this client the game's frame art
+is bronze-gold, not grey; "the bronze-gold border is fine". The corner ring is smaller than the
+reference's and drawn by Bagger: "use the drawn ring at 42/38" (ring and icon size in UI units).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The bag window looks like the game's own windows (Priority: P1)
@@ -157,7 +161,7 @@ restyled window; every item passes unchanged.
 **Frame**
 
 - **FR-001**: The bag window MUST have a narrow grey metallic border on all four sides, with
-  corner pieces, in the style of the reference.
+  corner pieces, in the style of the reference (the client's own art, whatever its exact tint).
 - **FR-002**: The bag window MUST have a title bar across the top, visually separate from the
   body, showing the window name in the client language.
 - **FR-003**: The bag window MUST show a round, ring-framed bag icon in the top-left corner,

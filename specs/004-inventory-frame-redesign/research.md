@@ -9,6 +9,9 @@ Nothing here was run in the game. Every statement about client art or a client f
 candidate until its gate in [quickstart.md](./quickstart.md) §3 is run. No gate blocks the
 feature: each one chooses between the game's art and a plain fallback that always renders.
 
+> R1, R3 and R4 were written before the gates. Changed by § Gate results: the window uses
+> `ButtonFrameTemplateNoPortrait` like the legend, and Bagger draws a smaller corner ring.
+
 ## R1 - Where the frame art comes from (spec FR-001, FR-002, FR-019)
 
 - **Decision**: Two looks ("tiers"), chosen once at build time:
@@ -321,3 +324,13 @@ Run by the user in game. What the screenshots show is Claude's reading, not the 
   draws the ring (gold disc 42, round icon 38, mask file ID 130924) on the window. Not confirmed by
   the user, to be checked with V2 and V11: the cropped icon and the body starting 4 units inside the
   left edge.
+
+### Entered by T017
+
+`Logic/Theme.lua` holds the layout name, seven atlas names from G1 (the portrait corner is not used;
+the plain corner's name was not printed) and the metal metrics: inset 10 / 6 / 26 / 30 (the
+bottom with the 24-unit footer), body 4 units in on the left, title bar from 2 to 20, buttons 18,
+medallion 42 at (-5, 9) with a rim of 2. The overhang is that of the visible art (0 / 1 / 5 / 2), not
+of the pieces' transparent margins that G2b printed. The close button's place is an estimate.
+Whether `C_Texture.GetAtlasInfo` knows the seven names was not tested (G1c was skipped): if
+`/bagger debug` prints `skin: plain` in V1, that is the first thing to check.
