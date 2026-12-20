@@ -52,6 +52,9 @@ Each hooked function maps to exactly one action:
 
 ## Window layout (top to bottom)
 
+> Appearance amended by [004 ui-skin.md](../../004-inventory-frame-redesign/contracts/ui-skin.md): border, title bar, corner icon, title-bar buttons, free-slot box and
+> text colours. Content, order and behaviour below still apply.
+
 1. **Title bar**: addon name, a separate-groups toggle button (`G` on enUS, `Г` on ruRU), a legend
    toggle button (`?`), and a close button, right to left: close, `?`, group button. Drag to move
    (FR-007). The group button's tooltip is `GROUPS` plus the state (`GROUPS_ON` / `GROUPS_OFF`);
@@ -71,7 +74,8 @@ Each hooked function maps to exactly one action:
 4. **Footer**: free slots `N/Total` on the left, both numbers counting general-purpose bag slots
    only (FR-005), and money on the right (FR-015).
 
-The window is at most 1000 × 620 UI units, which fits five 36-slot bags at the default scale.
+The item grid is at most 1000 × 620 UI units, which fits five 36-slot bags at the default scale;
+the window is larger by its border, title bar and footer (004 research R3).
 Only with larger bags is the whole window scaled down with `SetScale` (out of combat) instead of
 scrolling (data-model.md § Layout).
 
@@ -90,6 +94,9 @@ scrolling (data-model.md § Layout).
 
 ## Group button (FR-017)
 
+> Appearance amended by [004 ui-skin.md](../../004-inventory-frame-redesign/contracts/ui-skin.md): the button is drawn by `ns.Skin.MakeButton`, without
+> `UIPanelButtonTemplate`, and its rim is brighter while on. Label, click and tooltip still apply.
+
 A 20 × 20 title-bar button to the left of the `?` button, created like it (`UIPanelButtonTemplate`
 with a plain-button fallback), labelled `GROUPS_BUTTON`. A click toggles "separate groups" (default
 off), stores it per character in `BaggerDB.chars[key].separateGroups` and re-lays out the window.
@@ -99,6 +106,9 @@ on an item, and in combat the re-layout waits for `PLAYER_REGEN_ENABLED` while t
 button state change at once.
 
 ## Legend (FR-012)
+
+> Appearance amended by [004 ui-skin.md](../../004-inventory-frame-redesign/contracts/ui-skin.md): the panel has the window's border, title bar and text colours. Rows,
+> swatch colours and the toggle still apply.
 
 A small panel titled with `LEGEND`, listing the six categories, each with a colour swatch and its localized name, followed
 by one row showing a dimmed slot swatch with the `SPECIALTY_SLOT` text. Toggled
