@@ -40,7 +40,11 @@ The window also opens and closes with the normal bag keys and bag buttons; the d
   draws a plain border and title bar instead; everything works the same.
 - Items flow in **one continuous grid**, grouped by category in the fixed order below; empty slots
   come last. There are no category name headers: the colour of the item's corner brackets (top-right
-  and bottom-left) tells the category. Every slot has the same Bagger-drawn frame.
+  and bottom-left) tells the category.
+- Every slot, empty or filled, has the client's empty-slot art as its background and the same thin
+  border drawn by Bagger. **Uncommon and better** items also get a thin line around the icon in the
+  client's quality colour; poor and common items get none. Where the client lacks the background
+  art, a plain dark square is drawn instead.
 - The **Hearthstone** is always shown first, whatever its category.
 - If the client has a **keyring**, its slots appear after the carried bags as specialty slots
   (dimmed when empty).
@@ -101,8 +105,9 @@ The order is the order items appear in the window.
 
 Type `/bagger debug` in game and include the output in your report. It prints the client version,
 build and interface number, which `ns.Compat` API checks passed, the keyring bag and slot count,
-hooks that could not be installed on this build, the empty-slot art in use, the window's look
-(`skin: metal` for the client's frame art, `skin: plain` for Bagger's own) and the duration of the
+hooks that could not be installed on this build, what each part of the item slots is drawn with
+(`slot background:`, `slot border:` and `slot quality:`, each `client art (...)` or `plain`), the
+window's look (`skin: metal` for the client's frame art, `skin: plain` for Bagger's own) and the duration of the
 last full refresh.
 
 ## Project layout
