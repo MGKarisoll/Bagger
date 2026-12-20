@@ -22,7 +22,9 @@ click, refuses combat, and stops (never resumes) on combat, a player's item acti
 bags it did not make, a closed window, a vendor/bank/mail/trade change, unloaded item data, a
 refused drop, a timeout or no progress. No saved setting.
 
-**The feature is gated on in-game checks G1 and G2** (quickstart §3), which have not been run: the
+**The feature was gated on in-game checks G1 and G2** (quickstart §3). Both passed on 2026-12-19
+and G3-G8 were run on 2026-12-20 (research.md § Gate results), so implementation may proceed. The
+gate was: the
 item-pickup function must exist and must be callable several times after one click. If either
 fails, stop and return to the user before implementing (spec Assumptions); they are the first
 tasks. G3-G8 choose between fallbacks and do not block. G9 is needed only before `BATCH` is raised.
@@ -59,7 +61,7 @@ and 001 `data-model.md`
 **Unverified client behaviour (gates, quickstart §3)**: G1 pickup and cursor functions exist;
 G2 several moves after one click, cursor empty after a pair; G3 button atlas/icon; G4 interaction
 events register; G5 `GetItemInfo` stack size; G6 dropping a full stack on a partial stack of the
-same item; G7 `GetItemFamily` and bag families; G8 `ClearCursor` returns a picked-up item;
+same item; G7 `C_Item.GetItemFamily` / `GetItemFamily` and bag families; G8 `ClearCursor` returns a picked-up item;
 G9 two moves issued in the same frame (only before `BATCH` is raised)
 
 ## Constitution Check
@@ -68,7 +70,7 @@ G9 two moves issued in the same frame (only before `BATCH` is raised)
 
 | Principle | Result |
 |-----------|--------|
-| I. Client API fidelity | PASS with gates. New client names: `PickupContainerItem` (both forms), `CursorHasItem` / `GetCursorInfo`, `ClearCursor`, `GetItemFamily`, the 3rd and 8th returns of `GetItemInfo`, `SetNormalAtlas` and the atlas lookup, four pairs of interaction events. Each is feature-checked or `pcall`-registered with a working fallback, all of them except the event names are routed through `ns.Compat` (the atlas lookup included: `ns.Compat.HasAtlas`), and each has a `/run` check (G1-G9). Nothing Retail-only is assumed. The feature is not done until the gates are run in game. |
+| I. Client API fidelity | PASS with gates. New client names: `PickupContainerItem` (both forms), `CursorHasItem` / `GetCursorInfo`, `ClearCursor`, `C_Item.GetItemFamily` (global `GetItemFamily` as the fallback), the 3rd and 8th returns of `GetItemInfo`, `SetNormalAtlas` and the atlas lookup, four pairs of interaction events. Each is feature-checked or `pcall`-registered with a working fallback, all of them except the event names are routed through `ns.Compat` (the atlas lookup included: `ns.Compat.HasAtlas`), and each has a `/run` check (G1-G9). Nothing Retail-only is assumed. The feature is not done until the gates are run in game. |
 | II. Combat-safe, taint-free | PASS - a run cannot start in combat and stops at `PLAYER_REGEN_DISABLED`. The sort button is an ordinary non-secure button; the sorter moves, shows or hides no secure frame; no Blizzard function is hooked or replaced. Re-layout after each move goes through the existing `Refresh` path, which already defers in combat. Item buttons are untouched. |
 | III. Non-destructive | PASS - this is the sorting case the principle describes. Starts only from the player's click; one move at a time; waits on locked slots (`ITEM_LOCK_CHANGED`); stops cleanly on combat and on vendor/bank/mail/trade opening or closing, and never resumes. "Never in an unknown state": a move is two pickup calls in one frame on carried-bag slots; if the game refuses the drop the item is put back in the same call (R13), so nothing is ever left on the cursor; item totals are invariant (data-model § Invariants). "Within one hardware event, no unattended actions": every run is one click's work, bounded by a step limit and a 3 s watchdog, and G2 checks that the client permits it. No sell, delete, use, equip, mail or trade call exists. |
 | IV. Lightweight performance | PASS - driven by the existing `BAG_UPDATE_DELAYED` flush and `ITEM_LOCK_CHANGED`; one `C_Timer.After` watchdog per wait; no `OnUpdate`, no new frames per run, no cache. Per move: one sort of at most ~150 records and two reused arrays for the content record (R15); nothing grows with play time. |
@@ -116,7 +118,7 @@ UI/Frame.lua             # BuildSortButton, UpdateSortButton; OnHide stops a run
 Core.lua                 # export Say; login step Sorter.RegisterEvents; HasPickup / HasItemFamily in /bagger debug
 Locale/enUS.lua, Locale/ruRU.lua   # SORT, SORT_BUTTON, SORT_CANCEL, SORT_STOP_* (incl. COMBAT_STARTED)
 .luacheckrc              # add "Sorter.lua" to the addon file list; new read_globals: PickupContainerItem,
-                         # CursorHasItem, GetCursorInfo, ClearCursor, GetItemFamily, C_Texture, GetAtlasInfo
+                         # CursorHasItem, GetCursorInfo, ClearCursor, GetItemFamily, C_Item, C_Texture, GetAtlasInfo
 tests/unit/sort_spec.lua           # NEW
 tests/unit/sorter_spec.lua         # NEW (Sorter.lua with stubs: pickup pairs, messages, idle early-out, refused drop, watchdog, events)
 tests/unit/core_spec.lua           # extended (Say export, debug flags, login step Sorter.RegisterEvents)

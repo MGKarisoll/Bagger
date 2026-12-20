@@ -120,10 +120,13 @@ ns.Compat.HasPickup           -- diagnostic flag (shown by /bagger debug)
 ns.Compat.CursorBusy() -> boolean   -- CursorHasItem(), else GetCursorInfo() ~= nil, else false
 ns.Compat.ClearCursor()       -- calls the global ClearCursor when it exists; else does nothing
 -- GetSlotFacts result gains maxStack (number or nil): 8th return of GetItemInfo(link or itemID),
--- and itemFamily (number or nil): GetItemFamily(itemID or link) when that function exists.
+-- and itemFamily (number or nil): C_Item.GetItemFamily(itemID or link) when that function
+-- exists, else the global GetItemFamily, else nil. Only the C_Item form exists on this client
+-- (gate G7). The call returns nil until the item is loaded.
 -- quality: unchanged when the container API gives a number >= 0; else the 3rd return of the
 -- same GetItemInfo call; else nil. GetItemInfo is still called once per occupied slot per scan.
-ns.Compat.HasItemFamily       -- diagnostic flag (shown by /bagger debug)
+ns.Compat.HasItemFamily       -- diagnostic flag (shown by /bagger debug): true when either
+                              -- form of GetItemFamily exists
 ns.Compat.HasAtlas(name) -> boolean   -- true when C_Texture.GetAtlasInfo exists and returns
                               -- info for `name`; false otherwise. Never errors.
 ```

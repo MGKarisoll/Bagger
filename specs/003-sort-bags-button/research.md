@@ -220,8 +220,10 @@ means checked against the code or the 001 research in this repository.
      slot of the first such bag in bag order.
   3. **Place** inside each region, the general region first, then each specialty bag in bag order,
      with the order of R4.
-- **Item family source**: `GetItemFamily(itemID or link)` through `ns.Compat` (feature-checked).
-  When it is missing or returns nil, `facts.itemFamily` is nil: nothing is stowed, and regions are
+- **Item family source**: `C_Item.GetItemFamily(itemID or link)` when it exists, else the global
+  `GetItemFamily`, through `ns.Compat` (feature-checked). On this client only the `C_Item` form
+  exists (gate G7, verified 2026-12-20). It returns nil until the client has loaded the item.
+  When both are missing or the call returns nil, `facts.itemFamily` is nil: nothing is stowed, and regions are
   still sorted inside. The bag family is already read by `ns.Compat.GetBagFamily` (001 R13,
   verified). **VERIFY IN-GAME (G7)**
 - **If the game refuses a move into a specialty bag** although the masks overlap (a stow, or a
@@ -355,3 +357,23 @@ Correction that follows from this result: wherever a gate expects `print(GetCurs
 §3 is corrected accordingly. `ns.Compat.CursorBusy` is not affected: it tests
 `GetCursorInfo() ~= nil`, which is false for "no value".
 
+### G3 to G8 - fallback choices (T003): recorded 2026-12-20
+
+All run by the user on 2026-12-20 (client clock 11:57 to 12:17). None of them blocks.
+
+| Gate | What the client showed | Decision |
+|------|------------------------|----------|
+| G3 line 1 | `function: 000002A0C59F38C8 table: 000002A1B9AD7FB0` | PASSED. `SetNormalAtlas` exists and the atlas `bags-button-autosort-up` is known: the button uses the default clean-up icon (T018) |
+| G3 line 2 | a broom icon appeared in the middle of the screen (screenshot from the user) | PASSED. `Interface\Icons\INV_Pet_Broom` exists: it is the fallback art constant in `UI/Frame.lua`; the text button is not needed (R7) |
+| G4 | `true true` for all nine names: `MERCHANT_SHOW`, `MERCHANT_CLOSED`, `BANKFRAME_OPENED`, `BANKFRAME_CLOSED`, `MAIL_SHOW`, `MAIL_CLOSED`, `TRADE_SHOW`, `TRADE_CLOSED`, `PLAYER_REGEN_DISABLED` | PASSED. T022 registers all of them; none is skipped (R6) |
+| G5 | Hearthstone: `1 INVTYPE_NON_EQUIP_IGNORE 134414 0 15 0 1 0 nil false` (8th return 1; 12th and 13th are class 15, subclass 0, as 001 R3 found). A scan of every stack with more than one item printed count and 8th return for 15 stacks: 5 for two potions, 20 for the other thirteen; no count above its maximum | PASSED. The 8th return of `GetItemInfo` is the maximum stack size (R5); T006 and T007 may start |
+| G6 | the user dragged a full stack onto a partial stack of the same item and confirmed the expected result: the partial became full and the rest went back to the source slot | PASSED, on the user's "yes" to the expected outcome; the counts were not itemised. Dropping the larger stack on the smaller one acts as a swap of counts (R3) |
+| G7 | `GetItemFamily` is **nil**. `C_Container.GetContainerNumFreeSlots(1..4)` gave family 0 for all four bags (free slots 1, 0, 7, 11): the user carries no specialty bag. `C_Item.GetItemFamily` is a function: `0` for item 8623 (fits no specialty bag); for items 6265 (Soul Shard) and 2512 (Rough Arrow) `nil nil` on the first call and `4 1` on the second | PASSED with a change: the family comes from `C_Item.GetItemFamily`, the global does not exist here (R10 corrected). A nil answer for an item that is not loaded yet means "do not stow it in this run", as R10 already says. NOT TESTED: dragging an accepted item into a specialty bag by hand, and a real stow, because no specialty bag was available; a refused move is skipped at run time (R10, R13) |
+| G8 | `[item link] item 8623 [item link]`, then an empty line | PASSED. `PickupContainerItem` puts the item on the cursor and `ClearCursor()` empties it at once (R13). The user did not say how the item looked afterwards (expected: back in its slot, not greyed out); nothing wrong was reported |
+
+Notes:
+
+- The G5 and G8 lines were run in a form that does not depend on backpack slot 1, because the
+  Bagger window shows items by category and the user cannot tell which square is which bag slot.
+  `quickstart.md` §3 now carries these forms.
+- G9 is not part of T003; it is needed only if the S12 timing misses 15 seconds (T036).
