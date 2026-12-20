@@ -21,6 +21,7 @@ local function facts(itemID, o)
         subclassID = o.subclassID == nil and 0 or o.subclassID,
         maxStack = o.maxStack == nil and 1 or o.maxStack,
         itemFamily = o.itemFamily,
+        isReagent = o.isReagent,
         locked = o.locked and true or false,
         link = o.link,
     }
@@ -37,6 +38,7 @@ local function slot(bag, index, category, f, o)
         specialty = o.specialty and true or false,
         family = o.family or 0,
         keyring = o.keyring and true or false,
+        reagentBag = o.reagentBag and true or false,
     }
 end
 
@@ -1875,5 +1877,134 @@ describe("Sort order inside a group (full key)", function()
         assert.same({ { kind = "place", fromBag = 0, fromSlot = 3, toBag = 0, toSlot = 1 } }, moves)
         sortAll(Sort, slots)
         assert.same({ "0:1=40x20", "0:2=40x5", "0:3=30x1" }, arrangement(slots))
+    end)
+end)
+
+-- T038 (S4 fix): the reagent bag reports bag family 0 on the client. It is a specialty bag told
+-- by `slot.reagentBag`, and it takes an item only when `facts.isReagent == true`.
+describe("Sort reagent bag", function()
+    local Sort
+
+    local REAGENTS = { specialty = true, family = 0, reagentBag = true }
+
+    -- A crafting reagent as the client reports it: a bag family of some profession bag and the
+    -- reagent flag.
+    local function dust(id, count)
+        return { "CRAFTING", id, { count = count or 20, maxStack = 20, itemFamily = 64, isReagent = true } }
+    end
+
+    -- An item with a profession-bag family that is not a reagent (an enchanting rod, a seed).
+    local function rod(id)
+        return { "CRAFTING", id, { itemFamily = 64, isReagent = false } }
+    end
+
+    before_each(function()
+        Sort = newNS().Sort
+    end)
+
+    it("is a region of its own: sorted bags plan no move (S4)", function()
+        local slots = join(
+            bag(0, { { "QUEST", 10 }, { "JUNK", 30 }, false }),
+            bag(5, { dust(500), dust(501), false, false }, REAGENTS))
+        local moves, reason = Sort.NextMoves(slots, 1)
+        assert.is_nil(reason)
+        assert.same({}, moves)
+    end)
+
+    it("never places a general item into the reagent bag, also when the general bags are full", function()
+        local slots = join(
+            bag(0, { { "JUNK", 30 }, { "QUEST", 10 }, rod(700) }),
+            bag(5, { false, dust(500), false }, REAGENTS))
+        sortAll(Sort, slots, 1, nil, function(move)
+            assert.equal(move.fromBag, move.toBag)
+        end)
+        assert.same({ "0:1=10x1", "0:2=700x1", "0:3=30x1", "5:1=500x20", "5:2=0", "5:3=0" },
+            arrangement(slots))
+    end)
+
+    it("nothing leaves the reagent bag", function()
+        local slots = join(
+            bag(0, { false, false, { "QUEST", 10 } }),
+            bag(5, { dust(501), { "JUNK", 30, { isReagent = true } }, dust(500) }, REAGENTS))
+        sortAll(Sort, slots, 1, nil, function(move)
+            assert.equal(move.fromBag, move.toBag)
+        end)
+        assert.same({ "0:1=10x1", "0:2=0", "0:3=0", "5:1=500x20", "5:2=501x20", "5:3=30x1" },
+            arrangement(slots))
+    end)
+
+    it("stows reagents from the general bags while it has room", function()
+        local slots = join(
+            bag(0, { dust(500), { "QUEST", 10 }, dust(501), dust(502) }),
+            bag(5, { false, false }, REAGENTS))
+        local moves = Sort.NextMoves(slots, 1)
+        assert.same({ { kind = "stow", fromBag = 0, fromSlot = 1, toBag = 5, toSlot = 1 } }, moves)
+        sortAll(Sort, slots)
+        assert.same({ "0:1=10x1", "0:2=502x20", "0:3=0", "0:4=0", "5:1=500x20", "5:2=501x20" },
+            arrangement(slots))
+    end)
+
+    it("goes by the reagent flag, not by the item family", function()
+        local slots = join(
+            bag(0, { rod(700), { "CRAFTING", 701, { itemFamily = 64 } },
+                { "CRAFTING", 702, { itemFamily = 0, isReagent = true } },
+                { "CRAFTING", 703, { isReagent = 1 } } }),
+            bag(5, { false, false, false }, REAGENTS))
+        sortAll(Sort, slots, 1, nil, function(move)
+            if move.toBag == 5 then
+                assert.equal(702, find(slots, move.fromBag, move.fromSlot).facts.itemID)
+            end
+        end)
+        assert.same({ "0:1=700x1", "0:2=701x1", "0:3=703x1", "0:4=0", "5:1=702x1", "5:2=0", "5:3=0" },
+            arrangement(slots))
+    end)
+
+    it("a family bag does not take an item for its reagent flag alone", function()
+        local slots = join(
+            bag(0, { { "CRAFTING", 702, { itemFamily = 0, isReagent = true } } }),
+            bag(1, { false }, { specialty = true, family = 64 }))
+        assert.same({}, (Sort.NextMoves(slots, 1)))
+    end)
+
+    it("merges a general partial stack onto a partial stack in the reagent bag, never the reverse", function()
+        local slots = join(
+            bag(0, { dust(500, 15) }),
+            bag(5, { dust(500, 3) }, REAGENTS))
+        local moves = Sort.NextMoves(slots, 1)
+        assert.same({ { kind = "merge", fromBag = 0, fromSlot = 1, toBag = 5, toSlot = 1 } }, moves)
+        sortAll(Sort, slots)
+        assert.same({ "0:1=0", "5:1=500x18" }, arrangement(slots))
+    end)
+
+    it("a family bag earlier in bag order gets the reagent first", function()
+        local slots = join(
+            bag(0, { dust(500) }),
+            bag(2, { false }, { specialty = true, family = 64 }),
+            bag(5, { false }, REAGENTS))
+        assert.same({ { kind = "stow", fromBag = 0, fromSlot = 1, toBag = 2, toSlot = 1 } },
+            (Sort.NextMoves(slots, 1)))
+    end)
+
+    it("a refused stow into the reagent bag is left out", function()
+        local slots = join(
+            bag(0, { dust(500), dust(501) }),
+            bag(5, { false, false }, REAGENTS))
+        local refused = { [Sort.RefusedKey(500, 5)] = true }
+        sortAll(Sort, slots, 1, refused)
+        assert.same({ "0:1=500x20", "0:2=0", "5:1=501x20", "5:2=0" }, arrangement(slots))
+    end)
+
+    it("a run remembers a refused stow into the reagent bag and carries on", function()
+        local slots = join(
+            bag(0, { dust(500), { "JUNK", 30 }, { "QUEST", 10 } }),
+            bag(5, { false }, REAGENTS))
+        local run = Sort.NewRun()
+        local action = run:Start(slots, goodEnv())
+        assert.equal("move", action.type)
+        assert.equal("stow", action.moves[1].kind)
+        action = run:OnRefused(slots, goodEnv(), action.moves[1])
+        assert.equal("move", action.type)
+        assert.equal("place", action.moves[1].kind)
+        assert.equal(0, action.moves[1].toBag)
     end)
 end)
