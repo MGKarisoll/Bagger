@@ -13,9 +13,6 @@ ns.UI = UI
 local Money = {}
 ns.Money = Money
 
-local INSET = 8 -- from the right edge of BaggerFrame
-local BOTTOM = 6 -- same baseline as the free-slot text
-
 local moneyFrame -- SmallMoneyFrameTemplate frame, or nil when the fallback is used
 local fallback   -- FontString used when the template is unavailable
 
@@ -24,6 +21,14 @@ local function copper()
         return GetMoney() or 0
     end
     return 0
+end
+
+-- Bottom right inside the border, centred in the footer's height like the counter box (004).
+local function place(region, parent)
+    local metrics = ns.Theme.METRICS[ns.Skin.Tier()]
+    region:ClearAllPoints()
+    region:SetPoint("RIGHT", parent, "BOTTOMRIGHT", -(metrics.inset.right + metrics.margin),
+        metrics.inset.bottom - metrics.footerHeight / 2)
 end
 
 -- Creates the display once; later calls are no-ops. Safe to call before BaggerFrame exists
@@ -41,14 +46,14 @@ function Money.Init()
     local ok, created = pcall(CreateFrame, "Frame", "BaggerMoneyFrame", parent, "SmallMoneyFrameTemplate")
     if ok and created and type(MoneyFrame_Update) == "function" then
         moneyFrame = created
-        moneyFrame:ClearAllPoints()
-        moneyFrame:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -INSET, BOTTOM)
+        place(moneyFrame, parent)
         if type(MoneyFrame_SetType) == "function" then
             pcall(MoneyFrame_SetType, moneyFrame, "PLAYER")
         end
     else
-        fallback = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        fallback:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -INSET, BOTTOM)
+        -- On the content frame, which is above the border art.
+        fallback = (UI.content or parent):CreateFontString(nil, "OVERLAY", ns.Skin.Font("readout"))
+        place(fallback, parent)
     end
     UI:UpdateMoney()
 end
