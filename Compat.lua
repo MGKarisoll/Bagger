@@ -227,6 +227,59 @@ function Compat.SetPortrait(texture, path)
     return "square"
 end
 
+-- Item slot art (005, contracts/item-slots.md § ns.Compat, research R2, R6). An art record is
+-- { kind = "atlas" | "file", name = string }.
+
+local function isArt(record)
+    return type(record) == "table" and (record.kind == "atlas" or record.kind == "file")
+        and type(record.name) == "string"
+end
+
+-- Whether the client has the art. A file is looked up by GetFileIDFromPath; a client without that
+-- function cannot tell, so the answer is yes and only files an in-game gate has shown are listed.
+function Compat.HasArt(record)
+    if not isArt(record) then
+        return false
+    end
+    if record.kind == "atlas" then
+        return Compat.HasAtlas(record.name)
+    end
+    local lookUp = legacyFn("GetFileIDFromPath")
+    if not lookUp then
+        return true
+    end
+    local ok, id = pcall(lookUp, record.name)
+    return ok and type(id) == "number" and id > 0
+end
+
+local function applyArt(texture, record)
+    if record.kind == "atlas" then
+        texture:SetAtlas(record.name)
+    else
+        texture:SetTexture(record.name)
+    end
+end
+
+-- Sets the art on `texture`. Returns false when the record is malformed or the client refuses.
+function Compat.SetArt(texture, record)
+    if not isArt(record) then
+        return false
+    end
+    return (pcall(applyArt, texture, record))
+end
+
+-- The client's quality colour tables that exist, best first. The tables themselves, not copies.
+function Compat.QualityColorSources()
+    local out = {}
+    if type(BAG_ITEM_QUALITY_COLORS) == "table" then
+        out[#out + 1] = BAG_ITEM_QUALITY_COLORS
+    end
+    if type(ITEM_QUALITY_COLORS) == "table" then
+        out[#out + 1] = ITEM_QUALITY_COLORS
+    end
+    return out
+end
+
 -- Slot count as the container API reports it (for the keyring that is its maximum, 32).
 local function apiNumSlots(bag)
     local f = resolve("GetContainerNumSlots", "GetContainerNumSlots")
