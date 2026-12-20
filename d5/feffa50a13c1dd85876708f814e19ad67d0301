@@ -1,0 +1,23 @@
+specs/001-combined-bag-categories/contracts/ui-window.md
+  s_6b6dca36911ac5::t_a420ac93a76349 84-87
+specs/001-combined-bag-categories/quickstart.md
+  s_6b6dca36911ac5::t_04326c449ad19b 101-105
+specs/005-item-slot-redesign/tasks.md
+  s_6b6dca36911ac5::t_db493c36f1966c 124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d5feffa50a13c1dd85876708f814e19ad67d0301",
+  "prompts": {},
+  "sessions": {
+    "s_6b6dca36911ac5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "444cc114-ed79-4bed-bf5a-ec328dc8598f",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
