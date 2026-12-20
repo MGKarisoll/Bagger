@@ -56,7 +56,7 @@ SC-006); both tiers have every metric.
 | `titleHeight`, `footerHeight` | heights of the two bars inside the insets |
 | `buttonSize` | side of a title-bar button: 16 in both tiers, never more than `titleHeight` |
 | `buttonGap` | space between title-bar buttons |
-| `close` | offset of the close button from the window's top-right corner (x, y) and its size |
+| `close` | offset of the close button from the window's top-right corner (x, y) and its size: 28 at (0, 3) in `metal`, (0, 1) in `plain`. Its vertical centre is the title bar's, because the other buttons are anchored to its side |
 | `medallion` | corner icon: size, offset from the window's top-left corner, and width of its gold rim |
 | `body.left/right/top/bottom` | distance of the dark body from the window's edges (the border art may start inside the window) |
 | `titleTop` | distance of the title bar from the window's top edge |

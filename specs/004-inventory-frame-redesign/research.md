@@ -362,3 +362,16 @@ Whether `C_Texture.GetAtlasInfo` knows the seven names was not tested (G1c was s
   the title bar. This replaces the fill of R6; the counter box keeps its own.
 - On and busy are still shown by the locked highlight alone. The user has not said whether that is
   clear enough, so nothing was added; quickstart V8 checks it.
+
+### Bigger close button in the corner (T034), 2026-12-20
+
+- The user: "make make close button bigger" and "ancor to top-right corner", then chose by trying it
+  in game: `c:SetSize(28,28)`, `c:SetPoint("TOPRIGHT",BaggerFrame,"TOPRIGHT",0,3)`. It was 24 at
+  (0, 1). This settles the estimate noted under "Entered by T017".
+- Its centre stays 11 below the window's top edge, the centre of the title bar (2 to 20), so the sort,
+  groups and legend buttons, anchored to its side, do not move up or down. A test holds that.
+- `plain` was not mentioned by the user. Claude's choice: the same 28 at (0, 1), centred on its title
+  bar (1 to 25); it was 24 at (-1, -1).
+- The button ends 25 (`metal`) and 27 (`plain`) below the top edge, above the first slots at 38 and
+  33. The clamp rectangle already reaches 13 and 6 up, so it is unchanged. The title loses 4 units in
+  `metal` and 3 in `plain`.

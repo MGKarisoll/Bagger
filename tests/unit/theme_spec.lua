@@ -119,6 +119,29 @@ describe("Theme", function()
             end
         end)
 
+        it("has a close button of 28 at the top-right corner (T034)", function()
+            assert.same({ x = 0, y = 3, size = 28 }, Theme.METRICS.metal.close)
+            assert.same({ x = 0, y = 1, size = 28 }, Theme.METRICS.plain.close)
+        end)
+
+        -- The other buttons are anchored to the close button's side, so they share its centre.
+        it("centres the row of buttons on the title bar", function()
+            for _, tier in ipairs(TIERS) do
+                local m = Theme.METRICS[tier]
+                assert.equal(m.titleTop + m.titleHeight / 2, m.close.size / 2 - m.close.y, tier)
+            end
+        end)
+
+        it("keeps the close button above the first row of slots and on screen", function()
+            local GRID_PADDING = 8 -- Layout.DEFAULTS.padding
+            for _, tier in ipairs(TIERS) do
+                local m = Theme.METRICS[tier]
+                local _, right, top = Theme.ClampInsets(tier)
+                assert.is_true(m.close.size - m.close.y <= m.inset.top + GRID_PADDING, tier)
+                assert.is_true(m.close.x <= right and m.close.y <= top, tier)
+            end
+        end)
+
         -- SC-003: the corner icon hangs below the title bar, but not into the first item slot.
         it("keeps the corner icon above the first row of slots", function()
             local GRID_PADDING = 8 -- Layout.DEFAULTS.padding
