@@ -125,3 +125,383 @@ describe("Sort basics", function()
         end)
     end)
 end)
+
+-- Simulated bags ------------------------------------------------------------------------------
+
+local function find(slots, bag, index)
+    for _, s in ipairs(slots) do
+        if s.bag == bag and s.slot == index then
+            return s
+        end
+    end
+    return nil
+end
+
+-- Does what the game does with "pick up from, then pick up to": the same item with room on the
+-- destination stack merges (the rest stays behind, gate G6); anything else is an exchange.
+local function apply(slots, move)
+    local from = find(slots, move.fromBag, move.fromSlot)
+    local to = find(slots, move.toBag, move.toSlot)
+    assert.is_table(from)
+    assert.is_table(to)
+    assert.is_table(from.facts, "a move must pick up an item")
+    local f, t = from.facts, to.facts
+    if t and f.itemID == t.itemID and t.count < t.maxStack then
+        local n = math.min(f.count, t.maxStack - t.count)
+        t.count = t.count + n
+        f.count = f.count - n
+        if f.count == 0 then
+            from.facts, from.category = nil, nil
+        end
+    else
+        from.facts, to.facts = t, f
+        from.category, to.category = to.category, from.category
+    end
+end
+
+-- Item totals over the sortable slots: totals[itemID] = count.
+local function totals(Sort, slots)
+    local out = {}
+    for _, s in ipairs(slots) do
+        if Sort.Sortable(s) and s.facts then
+            out[s.facts.itemID] = (out[s.facts.itemID] or 0) + s.facts.count
+        end
+    end
+    return out
+end
+
+-- Calls NextMoves and applies its moves until none is left. Returns the number of moves.
+-- `onMove(move, slots)` (optional) sees every move before it is applied.
+local function sortAll(Sort, slots, batch, refused, onMove)
+    local count = 0
+    for _ = 1, 10 * #slots + 10 do
+        local moves, reason = Sort.NextMoves(slots, batch, refused)
+        assert.is_nil(reason)
+        if #moves == 0 then
+            return count
+        end
+        assert.is_true(#moves <= (batch or 1))
+        for _, move in ipairs(moves) do
+            if onMove then onMove(move, slots) end
+            apply(slots, move)
+            count = count + 1
+        end
+    end
+    error("the sort did not end")
+end
+
+-- "bag:slot=itemID" for every slot (0 = empty): the arrangement as one comparable list.
+local function arrangement(slots)
+    local out = {}
+    for i, s in ipairs(slots) do
+        out[i] = s.bag .. ":" .. s.slot .. "=" .. (s.facts and (s.facts.itemID .. "x" .. s.facts.count) or "0")
+    end
+    return out
+end
+
+-- Asserts that, in every region, occupied slots precede empty ones and no neighbour pair is
+-- out of order.
+local function assertInOrder(Sort, slots)
+    local last = {}
+    for _, s in ipairs(slots) do
+        if Sort.Sortable(s) then
+            local region = s.specialty and ("bag" .. s.bag) or "general"
+            local prev = last[region]
+            if prev then
+                if s.facts then
+                    assert.is_table(prev.facts, "an empty slot precedes an item")
+                    assert.is_false(Sort.Less(s, prev), "two neighbours are out of order")
+                end
+            end
+            last[region] = s
+        end
+    end
+end
+
+-- Builds one bag from a list of { category, itemID, opts } (false = empty slot).
+local function bag(id, list, o)
+    local out = {}
+    for i, def in ipairs(list) do
+        if def then
+            out[i] = slot(id, i, def[1], facts(def[2], def[3]), o)
+        else
+            out[i] = slot(id, i, nil, nil, o)
+        end
+    end
+    return out
+end
+
+local function join(...)
+    local out = {}
+    for _, list in ipairs({ ... }) do
+        for _, s in ipairs(list) do
+            out[#out + 1] = s
+        end
+    end
+    return out
+end
+
+describe("Sort.NextMoves (place)", function()
+    local Sort
+
+    before_each(function()
+        Sort = newNS().Sort
+    end)
+
+    it("gives {}, nil for sorted bags", function()
+        local slots = join(
+            bag(0, { { "MISC", 6948 }, { "QUEST", 10 }, { "EQUIPMENT", 20 } }),
+            bag(1, { { "JUNK", 30 }, false, false }))
+        local moves, reason = Sort.NextMoves(slots)
+        assert.same({}, moves)
+        assert.is_nil(reason)
+    end)
+
+    it("fixes the first wrong slot from the first later slot holding that content", function()
+        local slots = bag(0, { { "QUEST", 10 }, { "JUNK", 30 }, { "EQUIPMENT", 20 }, { "EQUIPMENT", 20 } })
+        local moves, reason = Sort.NextMoves(slots)
+        assert.is_nil(reason)
+        assert.same({ { kind = "place", fromBag = 0, fromSlot = 3, toBag = 0, toSlot = 2 } }, moves)
+    end)
+
+    it("moves empty slots to the end", function()
+        local slots = join(bag(0, { false, { "QUEST", 10 }, false }), bag(1, { { "JUNK", 30 }, false }))
+        local moves = Sort.NextMoves(slots)
+        assert.same({ { kind = "place", fromBag = 0, fromSlot = 2, toBag = 0, toSlot = 1 } }, moves)
+        sortAll(Sort, slots)
+        assert.same({ "0:1=10x1", "0:2=30x1", "0:3=0", "1:1=0", "1:2=0" }, arrangement(slots))
+    end)
+
+    it("sorts completely full bags by exchanges", function()
+        local slots = join(
+            bag(0, { { "JUNK", 30 }, { "MISC", 40 }, { "QUEST", 10 } }),
+            bag(1, { { "EQUIPMENT", 20 }, { "MISC", 6948 } }))
+        local n = sortAll(Sort, slots)
+        assert.is_true(n > 0)
+        assert.same({ "0:1=6948x1", "0:2=10x1", "0:3=20x1", "1:1=40x1", "1:2=30x1" }, arrangement(slots))
+    end)
+
+    it("never exchanges two identical stacks", function()
+        local slots = bag(0, { { "MISC", 40 }, { "MISC", 40 }, { "MISC", 40 }, false })
+        assert.same({}, (Sort.NextMoves(slots)))
+        slots = bag(0, { { "JUNK", 30 }, { "MISC", 40 }, { "MISC", 40 } })
+        local n = sortAll(Sort, slots, 1, nil, function(move, current)
+            local from = find(current, move.fromBag, move.fromSlot)
+            local to = find(current, move.toBag, move.toSlot)
+            assert.is_false(to.facts ~= nil and from.facts.itemID == to.facts.itemID
+                and from.facts.count == to.facts.count)
+        end)
+        assert.equal(2, n)
+    end)
+
+    it("never puts a keyring slot in a move", function()
+        local keys = bag(-1, { false, { "JUNK", 30 }, { "QUEST", 10 } }, { keyring = true, specialty = true })
+        local slots = join(bag(0, { { "JUNK", 31 }, { "QUEST", 11 } }), keys)
+        sortAll(Sort, slots, 1, nil, function(move)
+            assert.are_not.equal(-1, move.fromBag)
+            assert.are_not.equal(-1, move.toBag)
+        end)
+        assert.same({ "0:1=11x1", "0:2=31x1", "-1:1=0", "-1:2=30x1", "-1:3=10x1" }, arrangement(slots))
+    end)
+
+    it("treats a specialty bag as its own region", function()
+        local quiver = { specialty = true, family = 1 }
+        local slots = join(
+            bag(0, { { "JUNK", 30 }, { "QUEST", 10 } }),
+            bag(1, { false, { "JUNK", 32 }, { "QUEST", 12 } }, quiver),
+            bag(2, { false, { "QUEST", 13 } }))
+        sortAll(Sort, slots, 1, nil, function(move)
+            -- No move leaves the specialty bag or enters it from another region.
+            assert.equal(move.fromBag == 1, move.toBag == 1)
+        end)
+        assert.same({ "0:1=10x1", "0:2=13x1", "1:1=12x1", "1:2=32x1", "1:3=0", "2:1=30x1", "2:2=0" },
+            arrangement(slots))
+    end)
+
+    it("plans the general region before a specialty bag", function()
+        local slots = join(
+            bag(1, { { "JUNK", 32 }, { "QUEST", 12 } }, { specialty = true, family = 1 }),
+            bag(2, { { "JUNK", 30 }, { "QUEST", 10 } }))
+        assert.equal(2, Sort.NextMoves(slots)[1].toBag)
+    end)
+
+    describe("NOT_READY", function()
+        for _, field in ipairs({ "quality", "classID", "subclassID", "maxStack" }) do
+            it("when an occupied slot has no " .. field, function()
+                local slots = bag(0, { { "JUNK", 30 }, { "QUEST", 10 } })
+                slots[2].facts[field] = nil
+                local moves, reason = Sort.NextMoves(slots)
+                assert.same({}, moves)
+                assert.equal("NOT_READY", reason)
+            end)
+        end
+
+        it("also for a quest item with no class ID, and when nothing else is out of place", function()
+            local slots = bag(0, { { "QUEST", 10 }, { "JUNK", 30 } })
+            slots[1].facts.classID = nil
+            slots[1].facts.isQuestItem = true
+            local moves, reason = Sort.NextMoves(slots)
+            assert.same({}, moves)
+            assert.equal("NOT_READY", reason)
+        end)
+
+        it("not for a keyring slot or an empty slot", function()
+            local keys = bag(-1, { { "MISC", 9 } }, { keyring = true, specialty = true })
+            keys[1].facts.maxStack = nil
+            local moves, reason = Sort.NextMoves(join(bag(0, { { "QUEST", 10 }, false }), keys))
+            assert.same({}, moves)
+            assert.is_nil(reason)
+        end)
+    end)
+
+    describe("LOCKED", function()
+        it("when the move needs a locked source slot", function()
+            local slots = bag(0, { { "JUNK", 30 }, { "QUEST", 10, { locked = true } } })
+            local moves, reason = Sort.NextMoves(slots)
+            assert.same({}, moves)
+            assert.equal("LOCKED", reason)
+        end)
+
+        it("when the move needs a locked destination slot", function()
+            local slots = bag(0, { { "JUNK", 30, { locked = true } }, { "QUEST", 10 } })
+            local moves, reason = Sort.NextMoves(slots)
+            assert.same({}, moves)
+            assert.equal("LOCKED", reason)
+        end)
+
+        it("not when the locked slot is already in place", function()
+            local slots = bag(0, { { "QUEST", 10, { locked = true } }, { "JUNK", 30 }, { "MISC", 40 } })
+            local moves, reason = Sort.NextMoves(slots)
+            assert.is_nil(reason)
+            assert.equal(1, #moves)
+        end)
+    end)
+
+    describe("batches", function()
+        local function messy()
+            return join(
+                bag(0, { { "JUNK", 30 }, { "MISC", 40 }, { "QUEST", 10 }, { "EQUIPMENT", 20 } }),
+                bag(1, { { "JUNK", 31 }, { "CRAFTING", 50 }, { "QUEST", 11 }, { "CONSUMABLE", 60 } }))
+        end
+
+        it("maxMoves defaults to 1", function()
+            assert.equal(1, #Sort.NextMoves(messy()))
+            assert.equal(1, #Sort.NextMoves(messy(), nil))
+            assert.equal(1, #Sort.NextMoves(messy(), 0))
+            assert.equal(1, #Sort.NextMoves(messy(), "4"))
+        end)
+
+        it("never exceeds maxMoves and never uses a slot twice", function()
+            for _, max in ipairs({ 1, 2, 4, 8 }) do
+                local moves = Sort.NextMoves(messy(), max)
+                assert.is_true(#moves >= 1 and #moves <= max)
+                local seen = {}
+                for _, m in ipairs(moves) do
+                    for _, key in ipairs({ m.fromBag .. ":" .. m.fromSlot, m.toBag .. ":" .. m.toSlot }) do
+                        assert.is_nil(seen[key], "slot used twice in one batch")
+                        seen[key] = true
+                    end
+                end
+            end
+            assert.is_true(#Sort.NextMoves(messy(), 4) > 1)
+        end)
+
+        it("a later move of a batch that needs a locked slot is left for the next call", function()
+            local slots = messy()
+            slots[8].facts.locked = true
+            local moves, reason = Sort.NextMoves(slots, 8)
+            assert.is_nil(reason)
+            assert.is_true(#moves >= 1)
+            for _, m in ipairs(moves) do
+                assert.is_false(m.fromBag == 1 and m.fromSlot == 4)
+                assert.is_false(m.toBag == 1 and m.toSlot == 4)
+            end
+        end)
+    end)
+
+    it("never returns a move with from == to", function()
+        local slots = join(bag(0, { { "JUNK", 30 }, false, { "QUEST", 10 }, { "MISC", 40 } }),
+            bag(1, { { "QUEST", 10 }, false }))
+        sortAll(Sort, slots, 4, nil, function(move)
+            assert.is_false(move.fromBag == move.toBag and move.fromSlot == move.toSlot)
+        end)
+    end)
+
+    it("does not error on empty or malformed input", function()
+        assert.has_no.errors(function()
+            assert.same({}, (Sort.NextMoves({})))
+            assert.same({}, (Sort.NextMoves(nil)))
+            assert.same({}, (Sort.NextMoves("slots")))
+            assert.same({}, (Sort.NextMoves({ false, 7, "x" })))
+            assert.same({}, (Sort.NextMoves({ {}, { bag = 0 }, { slot = 1 } })))
+            local moves, reason = Sort.NextMoves({ { bag = 0, slot = 1, facts = {} } })
+            assert.same({}, moves)
+            assert.equal("NOT_READY", reason)
+            Sort.NextMoves({ { bag = 0, slot = 1, facts = "x" }, { bag = 0, slot = 2, specialty = true } })
+        end)
+    end)
+
+    it("does not change the slots it is given", function()
+        local slots = bag(0, { { "JUNK", 30 }, { "QUEST", 10 }, false })
+        local before = arrangement(slots)
+        Sort.NextMoves(slots, 4)
+        assert.same(before, arrangement(slots))
+        assert.equal("JUNK", slots[1].category)
+    end)
+
+    it("gives the same result whatever was asked before", function()
+        local slots = bag(0, { { "JUNK", 30 }, { "QUEST", 10 }, { "MISC", 40 } })
+        local first = Sort.NextMoves(slots)
+        Sort.NextMoves(bag(0, { { "MISC", 41 }, { "QUEST", 11 } }), 4)
+        Sort.NextMoves({})
+        assert.same(first, (Sort.NextMoves(slots)))
+    end)
+
+    describe("repeated on a simulated bag", function()
+        local CATS = { "QUEST", "EQUIPMENT", "CONSUMABLE", "CRAFTING", "MISC", "JUNK" }
+
+        -- A fixed pseudo-random inventory: 4 general bags and a specialty bag, with gaps.
+        local function inventory(seed)
+            local state = seed
+            local function rnd(n)
+                state = (state * 1103515245 + 12345) % 2147483648
+                return state % n + 1
+            end
+            local lists = {}
+            for b = 0, 4 do
+                local list = {}
+                for i = 1, 12 do
+                    local r = rnd(10)
+                    if r <= 2 then
+                        list[i] = false
+                    elseif r == 3 and b == 0 then
+                        list[i] = { "MISC", 6948 }
+                    else
+                        local c = rnd(#CATS)
+                        list[i] = { CATS[c], c * 100 + rnd(4) }
+                    end
+                end
+                lists[b] = list
+            end
+            return join(bag(0, lists[0]), bag(1, lists[1]),
+                bag(2, lists[2], { specialty = true, family = 8 }), bag(3, lists[3]), bag(4, lists[4]))
+        end
+
+        for _, batch in ipairs({ 1, 4 }) do
+            it("always ends, keeps every item total and ends in the target order (batch " .. batch .. ")", function()
+                for seed = 1, 12 do
+                    local slots = inventory(seed)
+                    local before = totals(Sort, slots)
+                    local n = sortAll(Sort, slots, batch)
+                    -- One move at a time fixes at least one slot for good (research R3). In a
+                    -- larger batch only the first move is sure to, so the bound is looser.
+                    assert.is_true(n <= (batch == 1 and #slots or 2 * #slots), "too many moves")
+                    assert.same(before, totals(Sort, slots))
+                    assertInOrder(Sort, slots)
+                    -- A second pass has nothing to do (SC-004).
+                    assert.same({}, (Sort.NextMoves(slots, batch)))
+                end
+            end)
+        end
+    end)
+end)
