@@ -74,3 +74,38 @@ function Theme.PickFont(candidates, exists)
     end
     return nil
 end
+
+-- Geometry (data-model.md § Metrics "Derived"). An unknown tier is treated as plain.
+
+local function metrics(tier)
+    return Theme.METRICS[tier] or Theme.METRICS.plain
+end
+
+-- Window width and height around a grid of gridW x gridH; minWidth applies to the grid.
+function Theme.WindowSize(gridW, gridH, tier, minWidth)
+    local inset = metrics(tier).inset
+    return math.max(gridW, minWidth or 0) + inset.left + inset.right,
+        gridH + inset.top + inset.bottom
+end
+
+-- The grid's top-left corner inside the window: x to the right, y down.
+function Theme.GridOrigin(tier)
+    local inset = metrics(tier).inset
+    return inset.left, inset.top
+end
+
+-- left, right, top, bottom for SetClampRectInsets, so that the border art and the corner icon
+-- stay on screen: negative left and bottom, positive right and top enlarge the rectangle.
+function Theme.ClampInsets(tier)
+    local m = metrics(tier)
+    local over, icon = m.overhang, m.medallion
+    return math.min(-over.left, icon.x), over.right, math.max(over.top, icon.y), -over.bottom
+end
+
+-- Width left for the title text between the corner icon and the three title-bar buttons.
+function Theme.TitleWidth(windowW, tier)
+    local m = metrics(tier)
+    local iconRight = m.medallion.x + m.medallion.size
+    local closeLeft = m.close.size - m.close.x -- distance from the window's right edge
+    return windowW - iconRight - closeLeft - 3 * (m.buttonSize + m.buttonGap) - 2 * m.margin
+end
