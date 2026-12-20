@@ -1,0 +1,21 @@
+Logic/SlotLook.lua
+  s_6b6dca36911ac5::t_63750d7d30049f 1-82
+specs/005-item-slot-redesign/tasks.md
+  s_6b6dca36911ac5::t_1437b6c95ec466 59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "73d42206b1a32e9c3a1c9f903ef860cbfea53458",
+  "prompts": {},
+  "sessions": {
+    "s_6b6dca36911ac5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "444cc114-ed79-4bed-bf5a-ec328dc8598f",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
