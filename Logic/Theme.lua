@@ -12,8 +12,6 @@ Theme.COLORS = {
     titleBar = { r = 0.02, g = 0.02, b = 0.025, a = 0.95 }, -- plain tier only
     border = { r = 0.45, g = 0.45, b = 0.48, a = 1 },       -- plain tier only
     rim = { r = 0.70, g = 0.54, b = 0.18, a = 1 },          -- gold, around the corner icon
-    boxFill = { r = 0.01, g = 0.01, b = 0.01, a = 0.90 },
-    boxRim = { r = 0.40, g = 0.40, b = 0.42, a = 1 },
 }
 
 -- Client font objects, best first (research R8).

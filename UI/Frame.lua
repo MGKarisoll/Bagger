@@ -189,8 +189,8 @@ function UI.BuildFrame()
     UI.content = content
 
     -- Free-slot counter, centred in the footer's height; the money display (UI/Money.lua) is on
-    -- the same line.
-    local footer = ns.Skin.MakeBox(frame)
+    -- the same line. On the content frame, which is above the border art.
+    local footer = content:CreateFontString(nil, "OVERLAY", ns.Skin.Font("readout"))
     footer:SetPoint("LEFT", frame, "BOTTOMLEFT", inset.left + metrics.margin,
         inset.bottom - metrics.footerHeight / 2)
     frame.footer = footer
@@ -210,7 +210,7 @@ function UI.BuildFrame()
 end
 
 -- Free/total over general-purpose slots only (FR-005); specialty and keyring slots are excluded.
--- Cheap and safe in combat: only the text and the width of the non-secure counter box.
+-- Cheap and safe in combat: only the text changes.
 function UI.UpdateFooter()
     if not UI.footer then
         return

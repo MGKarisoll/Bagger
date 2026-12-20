@@ -51,7 +51,7 @@ describe("Theme", function()
 
     describe("COLORS", function()
         it("has four numbers in 0..1 for every colour", function()
-            for _, name in ipairs({ "body", "titleBar", "border", "rim", "boxFill", "boxRim" }) do
+            for _, name in ipairs({ "body", "titleBar", "border", "rim" }) do
                 assert.is_table(Theme.COLORS[name], name)
             end
             for name, color in pairs(Theme.COLORS) do
@@ -306,14 +306,14 @@ describe("Theme", function()
     describe("footer", function()
         -- Estimates, not measured: no document gives pixel widths for these two texts (001 only
         -- estimated the minimum width of 320). Checklist row V17 confirms them in game.
-        local COUNTER_BOX_WIDTH = 64 -- "999/999" in the readout font plus the box's padding
-        local MONEY_WIDTH = 140      -- "999999g 99s 99c" with the three coin icons
+        local COUNTER_WIDTH = 52 -- "999/999" in the readout font
+        local MONEY_WIDTH = 140  -- "999999g 99s 99c" with the three coin icons
 
-        it("fits the widest counter box and six-figure money at the minimum width", function()
+        it("fits the widest counter and six-figure money at the minimum width", function()
             for _, tier in ipairs(TIERS) do
                 local m = Theme.METRICS[tier]
                 -- a margin at each end and one between the two
-                local needed = COUNTER_BOX_WIDTH + MONEY_WIDTH + 3 * m.margin
+                local needed = COUNTER_WIDTH + MONEY_WIDTH + 3 * m.margin
                 assert.is_true(needed <= MIN_WIDTH - m.inset.left - m.inset.right, tier)
             end
         end)

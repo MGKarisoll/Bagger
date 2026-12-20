@@ -226,26 +226,3 @@ function Skin.SetOn(button, on)
         button:UnlockHighlight()
     end
 end
-
--- Counter box ------------------------------------------------------------------------------------
-
-local BOX_HEIGHT = 18
-local BOX_PADDING = 6 -- left and right of the text
-
--- A small bordered box around one line of text. box.SetText(self, text) also fits the width to
--- the text; the box is not secure, so that is safe in combat.
-function Skin.MakeBox(parent)
-    local box = decoration(parent)
-    box:SetSize(2 * BOX_PADDING, BOX_HEIGHT)
-    local fill = box:CreateTexture(nil, "BACKGROUND")
-    fill:SetAllPoints(box)
-    setColor(fill, Theme.COLORS.boxFill)
-    drawRim(box, box, "BORDER", Theme.COLORS.boxRim)
-    local label = box:CreateFontString(nil, "OVERLAY", Skin.Font("readout"))
-    label:SetPoint("CENTER", box, "CENTER", 0, 0)
-    function box:SetText(text)
-        label:SetText(text)
-        self:SetWidth(label:GetStringWidth() + 2 * BOX_PADDING)
-    end
-    return box
-end

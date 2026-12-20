@@ -35,7 +35,6 @@ argument, gives `plain`.
 | `COLORS.titleBar` | darker than the body (plain tier only) |
 | `COLORS.border` | grey of the plain border line |
 | `COLORS.rim` | gold of the rim around the corner icon (`plain`, or when the ring art is missing) |
-| `COLORS.boxFill`, `COLORS.boxRim` | counter box only |
 | `RING` | atlas with the game's portrait ring, and the part of it to show (metal tier; not needed for the tier decision, its fallback is a gold ring) |
 | `FONTS.title`, `FONTS.readout`, `FONTS.inactive` | ordered candidate lists of client font object names (research R8) |
 | `ICON` | texture path of the corner icon |
@@ -72,7 +71,7 @@ Derived (pure functions):
   medallion outside the window, in the sign convention of the clamp call.
 - **Title width** at a given window width = window width minus medallion, the three buttons,
   their gaps, the close button and margins. Must be > 0 at `minWidth` for both tiers.
-- **Footer fit**: counter box width for `999/999` plus the money width plus margins is at most
+- **Footer fit**: counter width for `999/999` plus the money width plus margins is at most
   `minWidth` minus the side insets.
 
 ## Frames (what exists after build)
@@ -84,7 +83,7 @@ Derived (pure functions):
 | medallion | `BaggerFrame` | no | above the border |
 | sort / groups / legend buttons | `BaggerFrame` | yes | same order and actions as today |
 | close button | `BaggerFrame` | yes | same template as today |
-| counter box | `BaggerFrame` | no | holds the free/total text |
+| counter (font string) | content | no | the free/total text |
 | money | `BaggerFrame` | as today | same template as today |
 | item button holders and buttons | content | as today | untouched |
 | legend panel | `UIParent` | as today | same skin, no medallion |
@@ -94,5 +93,5 @@ Derived (pure functions):
 - The item grid (positions relative to the grid origin, columns, order, scale) is exactly what
   `ns.Layout` returns today.
 - No frame created by this feature is secure, and none is created, moved, shown or hidden in
-  combat by this feature's code, except text and size of the counter box.
+  combat by this feature's code, except the text of the counter.
 - No new global: all new frames are unnamed.
