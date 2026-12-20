@@ -1,0 +1,33 @@
+Logic/Theme.lua
+  s_49e7858639a015::t_161db8cfdb6c5d 58,75
+UI/Frame.lua
+  s_49e7858639a015::t_aa916332ae992a 72,91
+UI/Skin.lua
+  s_49e7858639a015::t_690be999a437cf 187-188,199,201-202
+specs/004-inventory-frame-redesign/contracts/ui-skin.md
+  s_49e7858639a015::t_2a54241b762da5 29,64
+specs/004-inventory-frame-redesign/data-model.md
+  s_49e7858639a015::t_5f0f8c52cc2398 56
+specs/004-inventory-frame-redesign/research.md
+  s_49e7858639a015::t_1b05c1b3b0b386 332
+specs/004-inventory-frame-redesign/tasks.md
+  s_49e7858639a015::t_62f2729c914cdc 149-154,165
+tests/unit/theme_spec.lua
+  s_49e7858639a015::t_0133de3fbc16e3 116-128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8ce5b2a3950e74cce651724cf9d95da785174953",
+  "prompts": {},
+  "sessions": {
+    "s_49e7858639a015": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3c06b13a-bc7b-42c6-8608-b787b671dd2c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
