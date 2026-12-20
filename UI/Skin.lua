@@ -180,15 +180,13 @@ end
 
 -- Title-bar buttons ------------------------------------------------------------------------------
 
--- An ordinary (non-secure) square button: dark fill, square highlight, no border. No face yet
--- (Skin.SetFace) and no scripts except hiding the tooltip on leave.
+-- An ordinary (non-secure) square button that shows only its face (Skin.SetFace) on the title bar,
+-- with a square highlight: no fill, no border (004 T032, T033). No scripts except hiding the
+-- tooltip on leave.
 function Skin.MakeButton(parent)
     local size = Theme.METRICS[Skin.Tier()].buttonSize
     local button = CreateFrame("Button", nil, parent)
     button:SetSize(size, size)
-    local fill = button:CreateTexture(nil, "BACKGROUND")
-    fill:SetAllPoints(button)
-    setColor(fill, Theme.COLORS.boxFill)
     button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
     button:SetScript("OnLeave", function()
         GameTooltip:Hide()
