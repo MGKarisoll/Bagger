@@ -264,15 +264,20 @@ local function rereadSlots(bag, slot)
     return affected
 end
 
--- FR-011: item data arrived; re-read pending slots holding that item and re-layout on change.
+-- FR-011: item data arrived; re-read the slots holding that item that are pending or have no
+-- quality yet. Every re-read slot is redrawn, in combat too (textures only: its quality may show
+-- now, 005 research R7); a re-layout is asked for only when a category changed.
 function Inventory.OnItemInfo(itemID)
     local changed
+    local reread = {}
     for _, bag in ipairs(orderedBags()) do
         local list = Inventory.slots[bag]
         for s = 1, list and #list or 0 do
             local rec = list[s]
-            if rec.pending and rec.facts and rec.facts.itemID == itemID then
+            local facts = rec.facts
+            if facts and facts.itemID == itemID and (rec.pending or facts.quality == nil) then
                 rec.facts = ns.Compat.GetSlotFacts(bag, s)
+                reread[#reread + 1] = rec
                 if classify(rec) then
                     changed = changed or {}
                     changed[bag] = true
@@ -280,6 +285,7 @@ function Inventory.OnItemInfo(itemID)
             end
         end
     end
+    callRefreshButtons(reread)
     if changed then
         requestRefresh(changed)
     end
