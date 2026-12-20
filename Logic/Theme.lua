@@ -63,7 +63,7 @@ Theme.METRICS = {
         footerHeight = 24,
         buttonSize = 16,
         buttonGap = 2,
-        close = { x = -1, y = -1, size = 24 },              -- from the window's top-right corner
+        close = { x = 0, y = 1, size = 28 },                -- from the window's top-right corner
         medallion = { x = -6, y = 6, size = 32, rim = 1 },  -- from the window's top-left corner
         margin = 8,
     },
@@ -81,7 +81,7 @@ Theme.METRICS = {
         footerHeight = 24,
         buttonSize = 16,
         buttonGap = 2,
-        close = { x = 0, y = 1, size = 24 },
+        close = { x = 0, y = 3, size = 28 }, -- the other buttons share its centre: the title bar's
         medallion = { x = -9, y = 13, size = 50, rim = 3 },
         margin = 8,
     },

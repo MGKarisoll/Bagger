@@ -25,7 +25,7 @@ of those contracts are unchanged. Shapes: [data-model.md](../data-model.md).
 | Title bar | Strip across the top, darker than the body; title `ns.L.TITLE` in the title font, one line, shortened when it does not fit | FR-002, FR-010 |
 | Corner icon | Bag icon at the top-left corner, overlapping the border; round in the game's portrait ring at 50 with an icon of 44 (`metal`; a flat gold ring when that art is missing), or square with a gold rim (`plain`); no mouse input | FR-003 |
 | Body | Near-black, slightly see-through; the grid is set in by the tier's insets plus the grid's own padding (8) | FR-004 |
-| Close button | Standard close button at the top right; closes the window | FR-005 |
+| Close button | Standard close button of 28 at the top-right corner, reaching 3 above the window's edge in `metal` and 1 in `plain`; closes the window | FR-005 |
 | Buttons | Right to left: close, legend `?`, groups, sort. Three identical squares of 16, inside the title strip: only the icon or letter, no fill, no border, square highlight on hover | FR-006 |
 | Button states | Groups on and sort busy: highlight locked; sort busy also desaturates its icon (as today) | FR-007 |
 | Tooltips | Unchanged texts and anchors | FR-007 |

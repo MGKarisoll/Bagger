@@ -29,7 +29,8 @@ reference's and drawn separately from the border. First a flat gold one ("use th
 seeing the window, the game's own ring art at 50 units ("use default frame icon ring instead of
 golden", "`/run BSZ(50,16,-12)` looks good"). The title-bar buttons have no border and no
 fill, unlike the reference's secondary buttons, and are 16 units ("remove border for title buttons",
-"use 16", "remove the dark fill behind the buttons").
+"use 16", "remove the dark fill behind the buttons"). The close button is larger, 28 units, at the
+top-right corner (the user's own tested command, 0 across and 3 up).
 
 ## User Scenarios & Testing *(mandatory)*
 
