@@ -1,0 +1,19 @@
+specs/004-inventory-frame-redesign/research.md
+  s_0ee68f553eb36e::t_07318c1f197a42 337-355
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f9b385a41eef49f359d93c295f62591b09c8941f",
+  "prompts": {},
+  "sessions": {
+    "s_0ee68f553eb36e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f2aa0a09-0c46-4623-8e7d-30b2a1e34ad4",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
