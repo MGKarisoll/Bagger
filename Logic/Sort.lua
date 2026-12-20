@@ -60,23 +60,55 @@ local function categoryOrder(key)
     return def and def.order or 0
 end
 
--- Compares the contents of two occupied slots by components 1-2 of the key. `aSlot` / `bSlot`
--- are BagSlot records. Returns a negative number when a sorts first, a positive one when b
--- does, 0 on a tie.
-local function compareContent(aSlot, aID, bSlot, bID)
+local function num(v)
+    return type(v) == "number" and v or 0
+end
+
+-- Compares the contents of two occupied slots by components 1-7 of the key, by numbers only
+-- (no name, link text or localized string: spec FR-007a). `aSlot` / `bSlot` are the BagSlot
+-- records the contents were read from; the counts are passed in because the planner works on
+-- its own copy of them. Returns a negative number when a sorts first, a positive one when b
+-- does, 0 on a tie (the two then hold the same content).
+local function compareContent(aSlot, aID, aCount, bSlot, bID, bCount)
+    -- 1: pinned rank.
     local ra, rb = pinnedRank(aID), pinnedRank(bID)
     if ra ~= rb then
         return ra < rb and -1 or 1
     end
-    local ca, cb = categoryOrder(aSlot.category), categoryOrder(bSlot.category)
-    if ca ~= cb then
-        return ca < cb and -1 or 1
+    -- Copies of one pinned item skip components 2-6 (FR-007c): only the stack size is left.
+    if ra == math.huge then
+        -- 2: category display order.
+        local ca, cb = categoryOrder(aSlot.category), categoryOrder(bSlot.category)
+        if ca ~= cb then
+            return ca < cb and -1 or 1
+        end
+        local fa, fb = aSlot.facts, bSlot.facts
+        -- 3: quality, higher first.
+        local qa, qb = num(fa.quality), num(fb.quality)
+        if qa ~= qb then
+            return qa > qb and -1 or 1
+        end
+        -- 4, 5: class ID, then subclass ID, ascending.
+        local ka, kb = num(fa.classID), num(fb.classID)
+        if ka ~= kb then
+            return ka < kb and -1 or 1
+        end
+        ka, kb = num(fa.subclassID), num(fb.subclassID)
+        if ka ~= kb then
+            return ka < kb and -1 or 1
+        end
+        -- 6: item ID, ascending.
+        ka, kb = num(aID), num(bID)
+        if ka ~= kb then
+            return ka < kb and -1 or 1
+        end
+    end
+    -- 7: count, larger first.
+    local na, nb = num(aCount), num(bCount)
+    if na ~= nb then
+        return na > nb and -1 or 1
     end
     return 0
-end
-
-local function num(v)
-    return type(v) == "number" and v or 0
 end
 
 function Sort.Less(a, b)
@@ -88,7 +120,7 @@ function Sort.Less(a, b)
         -- Not part of the contract (both are occupied there): an occupied slot before an empty one.
         return type(fa) == "table" and type(fb) ~= "table"
     end
-    local c = compareContent(a, fa.itemID, b, fb.itemID)
+    local c = compareContent(a, fa.itemID, fa.count, b, fb.itemID, fb.count)
     if c ~= 0 then
         return c < 0
     end
@@ -161,7 +193,7 @@ local function sameContent(a, b)
 end
 
 local function itemBefore(a, b)
-    local c = compareContent(a.src, a.id, b.src, b.id)
+    local c = compareContent(a.src, a.id, a.count, b.src, b.id, b.count)
     if c ~= 0 then
         return c < 0
     end
