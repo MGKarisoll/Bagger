@@ -26,8 +26,15 @@ Theme.FONTS = {
 
 Theme.ICON = "Interface\\Icons\\INV_Misc_Bag_08"
 
+-- The game's portrait ring: the part of this corner atlas that holds it, measured on the test frame
+-- of gate G2 (research, T031). Cropped round it leaves no piece of the border.
+Theme.RING = {
+    atlas = "UI-Frame-PortraitMetal-CornerTopLeft",
+    part = { left = 0.084, right = 0.716, top = 0.077, bottom = 0.706 },
+}
+
 -- Layout names of the game's frame art (gates G1, G2). The window uses the layout without a
--- portrait too: its ring cannot be made smaller, so UI/Skin.lua draws one.
+-- portrait too: its ring cannot be made smaller, so UI/Skin.lua draws the ring by itself.
 Theme.WINDOW_LAYOUT = "ButtonFrameTemplateNoPortrait"
 Theme.PANEL_LAYOUT = "ButtonFrameTemplateNoPortrait"
 
@@ -63,8 +70,9 @@ Theme.METRICS = {
     },
     -- Measured on the test frame of gate G2, to about 1 unit (research "Gate results").
     metal = {
-        -- The border art ends 10 / 6 / 26 / 6 units inside the window; the footer is added below.
-        inset = { left = 10, right = 6, top = 26, bottom = 30 },
+        -- The border art ends 10 / 6 / 26 / 6 units inside the window. Added to that: 4 at the top,
+        -- so that the ring stays clear of the first item slot, and the footer below.
+        inset = { left = 10, right = 6, top = 30, bottom = 30 },
         -- Visible art only; the pieces also have transparent margins.
         overhang = { left = 0, right = 1, top = 5, bottom = 2 },
         -- The left border starts 4 units inside the window.
@@ -75,7 +83,7 @@ Theme.METRICS = {
         buttonSize = 22, -- covers the lines around the strip, as the close button does
         buttonGap = 2,
         close = { x = 0, y = 1, size = 24 },
-        medallion = { x = -5, y = 9, size = 42, rim = 2 },
+        medallion = { x = -9, y = 13, size = 50, rim = 3 },
         margin = 8,
     },
 }

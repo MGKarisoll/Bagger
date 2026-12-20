@@ -2,7 +2,7 @@
 -- ApplyNineSlice and SetPortrait, with stubs for the game names.
 local load = require("tests.helpers.load").load
 
-local GLOBALS = { "NineSliceUtil", "NineSliceLayouts", "SetPortraitToTexture" }
+local GLOBALS = { "C_Texture", "NineSliceUtil", "NineSliceLayouts", "SetPortraitToTexture" }
 local ICON = "Interface\\Icons\\INV_Misc_Bag_08"
 
 describe("Compat for the skin", function()
@@ -163,6 +163,47 @@ describe("Compat for the skin", function()
 
         it("returns false when the client cannot mask", function()
             assert.is_false(Compat.MaskRound({ GetParent = function() return {} end }))
+        end)
+    end)
+
+    describe("SetAtlasPart", function()
+        local PART = { left = 0.25, right = 0.75, top = 0, bottom = 0.5 }
+        local texture
+
+        before_each(function()
+            texture = {}
+            function texture.SetTexture(_, file) texture.file = file end
+            function texture.SetTexCoord(_, ...) texture.coords = { ... } end
+        end)
+
+        local function client(fileField)
+            _G.C_Texture = { GetAtlasInfo = function(name)
+                if name ~= "Ring" then return nil end
+                return { [fileField] = 77, leftTexCoord = 0.5, rightTexCoord = 1,
+                    topTexCoord = 0.25, bottomTexCoord = 0.75 }
+            end }
+        end
+
+        it("shows the part of the atlas, with the file under either name", function()
+            for _, field in ipairs({ "file", "filename" }) do
+                client(field)
+                assert.is_true(Compat.SetAtlasPart(texture, "Ring", PART), field)
+                assert.equal(77, texture.file)
+                assert.same({ 0.625, 0.875, 0.25, 0.5 }, texture.coords)
+            end
+        end)
+
+        it("returns false for an unknown atlas, missing facts or no atlas API, without an error", function()
+            assert.is_false(Compat.SetAtlasPart(texture, "Ring", PART))
+            client("file")
+            assert.is_false(Compat.SetAtlasPart(texture, "Other", PART))
+            client("somethingElse")
+            assert.is_false(Compat.SetAtlasPart(texture, "Ring", PART))
+            _G.C_Texture = { GetAtlasInfo = function() return { file = 77 } end }
+            assert.is_false(Compat.SetAtlasPart(texture, "Ring", PART))
+            _G.C_Texture = { GetAtlasInfo = function() error("boom") end }
+            assert.is_false(Compat.SetAtlasPart(texture, "Ring", PART))
+            assert.is_nil(texture.file)
         end)
     end)
 

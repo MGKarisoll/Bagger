@@ -92,27 +92,43 @@ end
 
 local ICON_CROP = 0.08 -- cuts off the grey edge lines of the icon image
 
--- The bag icon on a gold disc that shows as its rim: round in the metal tier, when the client can
--- crop it (a ring), square otherwise.
+-- The game's portrait ring on `medallion`, above the icon. Returns false when the art or the round
+-- crop is missing.
+local function drawGameRing(medallion)
+    local ring = medallion:CreateTexture(nil, "OVERLAY")
+    ring:SetAllPoints(medallion)
+    if ns.Compat.SetAtlasPart(ring, Theme.RING.atlas, Theme.RING.part) and ns.Compat.MaskRound(ring) then
+        return true
+    end
+    ring:Hide()
+    return false
+end
+
+-- The bag icon in the corner. Metal tier: round, in the game's ring, or on a gold disc that shows
+-- as its rim when the ring art is missing. Plain tier, or no round crop: square with a gold rim.
 local function buildMedallion(frame, tier)
     local m = Theme.METRICS[tier].medallion
     local medallion = decoration(frame)
     medallion:SetSize(m.size, m.size)
     medallion:SetPoint("TOPLEFT", frame, "TOPLEFT", m.x, m.y)
-    local rim = medallion:CreateTexture(nil, "ARTWORK")
-    rim:SetAllPoints(medallion)
-    setColor(rim, Theme.COLORS.rim)
-    local icon = medallion:CreateTexture(nil, "OVERLAY")
+    local icon = medallion:CreateTexture(nil, "ARTWORK")
     icon:SetPoint("TOPLEFT", medallion, "TOPLEFT", m.rim, -m.rim)
     icon:SetPoint("BOTTOMRIGHT", medallion, "BOTTOMRIGHT", -m.rim, m.rim)
+    local round = false
     if tier == "metal" then
-        if ns.Compat.SetPortrait(icon, Theme.ICON) ~= "square" then
-            ns.Compat.MaskRound(rim)
-        end
+        round = ns.Compat.SetPortrait(icon, Theme.ICON) ~= "square"
     else
         icon:SetTexture(Theme.ICON)
     end
     icon:SetTexCoord(ICON_CROP, 1 - ICON_CROP, ICON_CROP, 1 - ICON_CROP)
+    if not (round and drawGameRing(medallion)) then
+        local disc = medallion:CreateTexture(nil, "BORDER")
+        disc:SetAllPoints(medallion)
+        setColor(disc, Theme.COLORS.rim)
+        if round then
+            ns.Compat.MaskRound(disc)
+        end
+    end
     return medallion
 end
 
