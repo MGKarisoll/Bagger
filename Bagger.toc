@@ -12,6 +12,7 @@ Logic/Categories.lua
 Logic/Classifier.lua
 Logic/Layout.lua
 Logic/Theme.lua
+Logic/SlotLook.lua
 Logic/Sort.lua
 Logic/DB.lua
 Logic/Hooks.lua
