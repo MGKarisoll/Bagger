@@ -148,3 +148,79 @@ function Skin.ApplyWindow(frame, opts)
     chromes[frame] = chrome
     return chrome
 end
+
+-- Title-bar buttons ------------------------------------------------------------------------------
+
+-- An ordinary (non-secure) square button: dark fill, gold rim, square highlight. No face yet
+-- (Skin.SetFace) and no scripts except hiding the tooltip on leave.
+function Skin.MakeButton(parent)
+    local size = Theme.METRICS[Skin.Tier()].buttonSize
+    local button = CreateFrame("Button", nil, parent)
+    button:SetSize(size, size)
+    local fill = button:CreateTexture(nil, "BACKGROUND")
+    fill:SetAllPoints(button)
+    setColor(fill, Theme.COLORS.boxFill)
+    button.rim = drawRim(button, button, "OVERLAY", Theme.COLORS.rim)
+    button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    button:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+    return button
+end
+
+-- face.atlas or face.texture: an icon inside the rim, as the button's normal texture.
+-- face.text: a letter in the title font.
+function Skin.SetFace(button, face)
+    if face.atlas or face.texture then
+        if face.atlas then
+            button:SetNormalAtlas(face.atlas)
+        else
+            button:SetNormalTexture(face.texture)
+        end
+        local icon = button:GetNormalTexture()
+        if icon then
+            icon:ClearAllPoints()
+            icon:SetPoint("TOPLEFT", button, "TOPLEFT", RIM, -RIM)
+            icon:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -RIM, RIM)
+        end
+    elseif face.text then
+        local label = button:CreateFontString(nil, "ARTWORK", Skin.Font("title"))
+        label:SetPoint("CENTER", button, "CENTER", 0, 0)
+        label:SetText(face.text)
+    end
+end
+
+-- The on (or busy) look: highlight locked and the rim in the brighter gold.
+function Skin.SetOn(button, on)
+    if on then
+        button:LockHighlight()
+    else
+        button:UnlockHighlight()
+    end
+    for _, line in ipairs(button.rim) do
+        setColor(line, on and Theme.COLORS.rimOn or Theme.COLORS.rim)
+    end
+end
+
+-- Counter box ------------------------------------------------------------------------------------
+
+local BOX_HEIGHT = 18
+local BOX_PADDING = 6 -- left and right of the text
+
+-- A small bordered box around one line of text. box.SetText(self, text) also fits the width to
+-- the text; the box is not secure, so that is safe in combat.
+function Skin.MakeBox(parent)
+    local box = decoration(parent)
+    box:SetSize(2 * BOX_PADDING, BOX_HEIGHT)
+    local fill = box:CreateTexture(nil, "BACKGROUND")
+    fill:SetAllPoints(box)
+    setColor(fill, Theme.COLORS.boxFill)
+    drawRim(box, box, "BORDER", Theme.COLORS.boxRim)
+    local label = box:CreateFontString(nil, "OVERLAY", Skin.Font("readout"))
+    label:SetPoint("CENTER", box, "CENTER", 0, 0)
+    function box:SetText(text)
+        label:SetText(text)
+        self:SetWidth(label:GetStringWidth() + 2 * BOX_PADDING)
+    end
+    return box
+end
