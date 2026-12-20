@@ -1,0 +1,27 @@
+specs/003-sort-bags-button/contracts/sort.md
+  s_c370059d12e18e::t_ebf227d092cc9d 123-125,128-129
+specs/003-sort-bags-button/plan.md
+  s_c370059d12e18e::t_5e3862d31d1298 25-27,64,73,121
+specs/003-sort-bags-button/quickstart.md
+  s_c370059d12e18e::t_b70ae2d3023c85 52-53,82,84-85
+specs/003-sort-bags-button/research.md
+  s_c370059d12e18e::t_3bd76ef1d9b364 223-226,360-379
+specs/003-sort-bags-button/tasks.md
+  s_c370059d12e18e::t_0b927094017516 45,57,59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b42e9f24267fc792e14f8dd078e061f22788919d",
+  "prompts": {},
+  "sessions": {
+    "s_c370059d12e18e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "48975a34-e3b0-4fa3-ad3b-b5244547296f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
