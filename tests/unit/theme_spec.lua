@@ -159,4 +159,113 @@ describe("Theme", function()
             assert.is_nil(Theme.PickFont({}, existing("A")))
         end)
     end)
+
+    -- Geometry (data-model.md § Metrics "Derived") ------------------------------------------------
+
+    local MIN_WIDTH = 320 -- UI.MIN_WIDTH
+
+    describe("WindowSize", function()
+        it("is the grid size plus the insets", function()
+            for _, tier in ipairs(TIERS) do
+                local inset = Theme.METRICS[tier].inset
+                local w, h = Theme.WindowSize(500, 300, tier, MIN_WIDTH)
+                assert.equal(500 + inset.left + inset.right, w, tier)
+                assert.equal(300 + inset.top + inset.bottom, h, tier)
+            end
+        end)
+
+        it("applies minWidth to the grid width", function()
+            for _, tier in ipairs(TIERS) do
+                local inset = Theme.METRICS[tier].inset
+                local w = Theme.WindowSize(100, 50, tier, MIN_WIDTH)
+                assert.equal(MIN_WIDTH + inset.left + inset.right, w, tier)
+            end
+        end)
+
+        it("treats an unknown tier as plain", function()
+            local w, h = Theme.WindowSize(500, 300, "plain", MIN_WIDTH)
+            assert.same({ w, h }, { Theme.WindowSize(500, 300, "velvet", MIN_WIDTH) })
+            assert.same({ w, h }, { Theme.WindowSize(500, 300, nil, MIN_WIDTH) })
+        end)
+    end)
+
+    describe("GridOrigin", function()
+        it("is the top-left inset", function()
+            for _, tier in ipairs(TIERS) do
+                local inset = Theme.METRICS[tier].inset
+                assert.same({ inset.left, inset.top }, { Theme.GridOrigin(tier) }, tier)
+            end
+        end)
+
+        it("treats an unknown tier as plain", function()
+            assert.same({ Theme.GridOrigin("plain") }, { Theme.GridOrigin("velvet") })
+        end)
+    end)
+
+    -- SetClampRectInsets(left, right, top, bottom): negative left and bottom, positive right and
+    -- top make the clamped rectangle larger than the frame.
+    describe("ClampInsets", function()
+        it("covers the overhang and the part of the corner icon outside the window", function()
+            for _, tier in ipairs(TIERS) do
+                local m = Theme.METRICS[tier]
+                local left, right, top, bottom = Theme.ClampInsets(tier)
+                assert.is_true(left <= -m.overhang.left and left <= m.medallion.x, tier .. " left")
+                assert.is_true(top >= m.overhang.top and top >= m.medallion.y, tier .. " top")
+                assert.equal(m.overhang.right, right, tier .. " right")
+                assert.equal(-m.overhang.bottom, bottom, tier .. " bottom")
+                assert.is_true(left <= 0 and top >= 0, tier .. " never smaller than the window")
+            end
+        end)
+
+        it("takes the larger of the overhang and the icon", function()
+            local m = Theme.METRICS.plain
+            m.overhang = { left = 12, right = 3, top = 2, bottom = 4 }
+            m.medallion = { x = -5, y = 7, size = 32 }
+            assert.same({ -12, 3, 7, -4 }, { Theme.ClampInsets("plain") })
+        end)
+
+        it("ignores an icon that lies inside the window", function()
+            local m = Theme.METRICS.plain
+            m.overhang = { left = 0, right = 0, top = 0, bottom = 0 }
+            m.medallion = { x = 4, y = -4, size = 32 }
+            local left, right, top, bottom = Theme.ClampInsets("plain")
+            assert.is_true(left == 0 and right == 0 and top == 0 and bottom == 0)
+        end)
+    end)
+
+    describe("TitleWidth", function()
+        -- SC-003: icon, title, three buttons and close button never overlap.
+        it("is positive at the minimum window width and at the largest grid", function()
+            for _, tier in ipairs(TIERS) do
+                assert.is_true(Theme.TitleWidth(MIN_WIDTH, tier) > 0, tier .. " narrow")
+                local largest = Theme.WindowSize(1000, 620, tier, MIN_WIDTH)
+                assert.is_true(Theme.TitleWidth(largest, tier) > 0, tier .. " wide")
+            end
+        end)
+
+        it("is what the icon, the buttons, the gaps and the margins leave", function()
+            local m = Theme.METRICS.plain
+            m.medallion = { x = -6, y = 6, size = 32 }  -- right edge at 26
+            m.close = { x = -1, y = -1, size = 24 }     -- left edge at 25 from the right
+            m.buttonSize, m.buttonGap, m.margin = 20, 2, 8
+            -- 400 - 26 - 25 - 3 * (20 + 2) - 2 * 8
+            assert.equal(267, Theme.TitleWidth(400, "plain"))
+        end)
+    end)
+
+    describe("footer", function()
+        -- Estimates, not measured: no document gives pixel widths for these two texts (001 only
+        -- estimated the minimum width of 320). Checklist row V17 confirms them in game.
+        local COUNTER_BOX_WIDTH = 64 -- "999/999" in the readout font plus the box's padding
+        local MONEY_WIDTH = 140      -- "999999g 99s 99c" with the three coin icons
+
+        it("fits the widest counter box and six-figure money at the minimum width", function()
+            for _, tier in ipairs(TIERS) do
+                local m = Theme.METRICS[tier]
+                -- a margin at each end and one between the two
+                local needed = COUNTER_BOX_WIDTH + MONEY_WIDTH + 3 * m.margin
+                assert.is_true(needed <= MIN_WIDTH - m.inset.left - m.inset.right, tier)
+            end
+        end)
+    end)
 end)
