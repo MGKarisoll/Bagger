@@ -380,7 +380,7 @@ Notes:
 
 ## Checklist results
 
-In-game results of `quickstart.md` §4 (T035). PARTIAL: only the rows listed here have been run.
+In-game results of `quickstart.md` §4 (T035). Every row has been reported; S4 failed and is open, S15 to S15c and S20 were skipped.
 
 ### S1 to S6b: reported 2026-12-20
 
@@ -412,3 +412,31 @@ S4, what is known and what is not:
      only, and tried again on the next click (R10). No Bagger message is printed in this case.
 - Either way the rule "a bag accepts what its family mask says" (R10) is not enough for the
   reagent bag on this client. The fix needs the gate output asked for in T035's follow-up task.
+
+### S7 to S21: reported 2026-12-20
+
+Same client and commit as above.
+
+| Row | The user's report | Result |
+|-----|-------------------|--------|
+| S7, S8, S9 | "ok" | PASSED |
+| S10, S10a, S10b | "ok" | PASSED |
+| S11 | "ok" | PASSED |
+| S12 | "ok" | PASSED WITHOUT NUMBERS: the three times, the latency and the stutter remark were not given, so SC-003 (15 seconds) rests on the user's "ok". T036 is not triggered |
+| S13, S14 | "ok" | PASSED |
+| S15, S15a, S15b, S15c | "skip" | NOT RUN. The S4 message shows that a reagent bag is carried, so these rows can be run; they are due after the S4 fix |
+| S16, S17, S18 | "ok" | PASSED |
+| S19 | `Bagger Compat: HasContainerAPI=true HasInstantInfo=false HasQuestInfo=true HasBagFamily=true HasPickup=true HasItemFamily=true` | PASSED: `HasPickup` and `HasItemFamily` are both true |
+| S20 | "skip for now" | NOT RUN (enUS client) |
+| S21 | "ok" | PASSED |
+
+Other lines of the S19 `/bagger debug` output: `client 1.60.1 (build 71542, Dec 16 2026),
+interface 16001`; `keyring bag: -1, slots: 8`; `hooks missing on this build: ToggleKeyRing`;
+`empty slot art: bags-item-slot64`; `last full refresh: 3.24 ms`.
+
+- The build is 71542 (Dec 16 2026). `CLAUDE.md` and constitution Principle I record build 71427
+  (Dec 10 2026): the client was updated after the gates G1 to G8 were run. The interface number
+  is unchanged (16001). The recorded build is not amended here (`/speckit-constitution`).
+
+Open after this report: S4 (failed, needs the reagent-bag readings), S15 to S15c (after the S4
+fix), S20 (skipped), the S12 numbers, and the user's confirmation of S6b.
