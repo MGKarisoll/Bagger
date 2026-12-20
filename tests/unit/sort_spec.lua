@@ -1046,3 +1046,137 @@ describe("Sort.NewRun (stop rules)", function()
         check(run:Start(slots, goodEnv()))                                  -- NOT_READY
     end)
 end)
+
+describe("Sort.NextMoves (merge)", function()
+    local Sort
+
+    -- A stack of item `id` with `count` of at most 20.
+    local function stack(category, id, count, max)
+        return { category, id, { count = count, maxStack = max or 20 } }
+    end
+
+    -- Partial stacks per region and item: partials["general"][itemID] = number of them.
+    local function partials(slots)
+        local out = {}
+        for _, s in ipairs(slots) do
+            if Sort.Sortable(s) and s.facts and s.facts.count < s.facts.maxStack then
+                local region = s.specialty and ("bag" .. s.bag) or "general"
+                out[region] = out[region] or {}
+                out[region][s.facts.itemID] = (out[region][s.facts.itemID] or 0) + 1
+            end
+        end
+        return out
+    end
+
+    before_each(function()
+        Sort = newNS().Sort
+    end)
+
+    it("plans merges before places", function()
+        -- Slot 1 is out of place, but the two partial stacks come first.
+        local slots = bag(0, { { "JUNK", 30 }, stack("CONSUMABLE", 60, 5), { "QUEST", 10 },
+            stack("CONSUMABLE", 60, 8) })
+        local moves, reason = Sort.NextMoves(slots)
+        assert.is_nil(reason)
+        assert.same({ { kind = "merge", fromBag = 0, fromSlot = 2, toBag = 0, toSlot = 4 } }, moves)
+        -- Places follow once nothing is left to merge.
+        apply(slots, moves[1])
+        assert.equal("place", Sort.NextMoves(slots)[1].kind)
+    end)
+
+    it("moves the smaller stack onto the larger one", function()
+        local slots = bag(0, { stack("MISC", 40, 12), stack("MISC", 40, 3) })
+        assert.same({ { kind = "merge", fromBag = 0, fromSlot = 2, toBag = 0, toSlot = 1 } },
+            (Sort.NextMoves(slots)))
+        slots = bag(0, { stack("MISC", 40, 3), stack("MISC", 40, 12) })
+        assert.same({ { kind = "merge", fromBag = 0, fromSlot = 1, toBag = 0, toSlot = 2 } },
+            (Sort.NextMoves(slots)))
+    end)
+
+    it("with equal counts takes the later one in bag order as from", function()
+        local slots = join(bag(0, { stack("MISC", 40, 7), false }), bag(1, { stack("MISC", 40, 7) }))
+        assert.same({ { kind = "merge", fromBag = 1, fromSlot = 1, toBag = 0, toSlot = 1 } },
+            (Sort.NextMoves(slots)))
+    end)
+
+    it("with several partial stacks takes the smallest onto the largest", function()
+        local slots = bag(0, { stack("MISC", 40, 5), stack("MISC", 40, 12), stack("MISC", 40, 8),
+            stack("MISC", 40, 5) })
+        assert.same({ { kind = "merge", fromBag = 0, fromSlot = 4, toBag = 0, toSlot = 2 } },
+            (Sort.NextMoves(slots)))
+    end)
+
+    it("needs two partial stacks of one item", function()
+        -- One partial and one full stack; partial stacks of two different items.
+        local slots = bag(0, { stack("MISC", 40, 20), stack("MISC", 40, 3), stack("MISC", 41, 3) })
+        assert.same({}, (Sort.NextMoves(slots)))
+    end)
+
+    it("never merges full stacks or items that do not stack", function()
+        local slots = bag(0, { stack("MISC", 40, 20), stack("MISC", 40, 20), { "MISC", 41 }, { "MISC", 41 },
+            stack("MISC", 42, 1, 1), stack("MISC", 42, 1, 1) })
+        assert.same({}, (Sort.NextMoves(slots)))
+    end)
+
+    it("does not merge across a general-purpose and a specialty bag that does not accept the item", function()
+        local slots = join(bag(0, { stack("MISC", 40, 5) }),
+            bag(1, { stack("MISC", 40, 6) }, { specialty = true, family = 8 }))
+        assert.same({}, (Sort.NextMoves(slots)))
+    end)
+
+    it("merges inside a specialty bag", function()
+        local slots = join(bag(0, { { "QUEST", 10 } }),
+            bag(1, { stack("MISC", 40, 5), false, stack("MISC", 40, 6) }, { specialty = true, family = 8 }))
+        assert.same({ { kind = "merge", fromBag = 1, fromSlot = 1, toBag = 1, toSlot = 3 } },
+            (Sort.NextMoves(slots)))
+    end)
+
+    it("gives LOCKED when a stack of the merge is locked", function()
+        local slots = bag(0, { stack("MISC", 40, 5), stack("MISC", 40, 6) })
+        slots[1].facts.locked = true
+        local moves, reason = Sort.NextMoves(slots)
+        assert.same({}, moves)
+        assert.equal("LOCKED", reason)
+    end)
+
+    it("puts merges of different items in one batch, never a slot twice", function()
+        local slots = bag(0, { stack("MISC", 40, 5), stack("MISC", 41, 5), stack("MISC", 40, 6),
+            stack("MISC", 41, 6), stack("MISC", 40, 2) })
+        local moves = Sort.NextMoves(slots, 4)
+        assert.same({
+            { kind = "merge", fromBag = 0, fromSlot = 5, toBag = 0, toSlot = 3 },
+            { kind = "merge", fromBag = 0, fromSlot = 2, toBag = 0, toSlot = 4 },
+        }, moves)
+    end)
+
+    it("does not place while a merge is still waiting for a slot of the batch", function()
+        local slots = bag(0, { { "JUNK", 30 }, { "QUEST", 10 }, stack("MISC", 40, 5), stack("MISC", 40, 6),
+            stack("MISC", 40, 2) })
+        local moves = Sort.NextMoves(slots, 4)
+        assert.equal(1, #moves)
+        assert.equal("merge", moves[1].kind)
+    end)
+
+    for _, batch in ipairs({ 1, 4 }) do
+        it("after repeated application leaves at most one partial stack per item and region (batch "
+            .. batch .. ")", function()
+            local slots = join(
+                bag(0, { stack("CONSUMABLE", 60, 5), { "JUNK", 30 }, stack("CONSUMABLE", 60, 19),
+                    stack("CRAFTING", 50, 1), stack("CONSUMABLE", 60, 20) }),
+                bag(1, { stack("CRAFTING", 50, 1), stack("CONSUMABLE", 60, 7), false, stack("CRAFTING", 50, 18),
+                    stack("CONSUMABLE", 61, 4, 5), stack("CONSUMABLE", 61, 4, 5) }),
+                bag(2, { stack("CRAFTING", 50, 3), stack("CRAFTING", 50, 4), stack("CRAFTING", 50, 20) },
+                    { specialty = true, family = 8 }))
+            local before = totals(Sort, slots)
+            sortAll(Sort, slots, batch)
+            assert.same(before, totals(Sort, slots))
+            for _, perItem in pairs(partials(slots)) do
+                for itemID, n in pairs(perItem) do
+                    assert.is_true(n <= 1, "item " .. itemID .. " has " .. n .. " partial stacks")
+                end
+            end
+            assertInOrder(Sort, slots)
+            assert.same({}, (Sort.NextMoves(slots, batch)))
+        end)
+    end
+end)
