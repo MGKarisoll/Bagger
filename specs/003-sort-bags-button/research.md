@@ -501,3 +501,9 @@ item family is unit-tested only.
 
 Decision, 2026-12-20: the user closed T035 with S15b, S15c and S20 recorded as not run, S12
 without measured times and S6b as read above.
+
+### S12 and the batch size (T036): not needed, 2026-12-20
+
+S12 did not miss 15 seconds: the user reported "ok". No times, latency or stutter remark were
+given, so there are no measured numbers to record. Gate G9 was not run, `ns.Sort.BATCH` stays 1
+and the Complexity Tracking row of `plan.md` is unchanged.
