@@ -1,0 +1,21 @@
+specs/005-item-slot-redesign/checklists/requirements.md
+  s_6c6039cbd0b665::t_117c1a1f713ca9 1-37
+specs/005-item-slot-redesign/spec.md
+  s_6c6039cbd0b665::t_a23a4dfac607cb 1-221
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e26793a9a6f17554705c9589fd09e6bb16d49e3a",
+  "prompts": {},
+  "sessions": {
+    "s_6c6039cbd0b665": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e9a554f4-1935-472a-ae29-dc664fa4b8b1",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
