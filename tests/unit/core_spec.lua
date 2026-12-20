@@ -91,6 +91,34 @@ describe("Core login wiring", function()
         assert.equal(4, #printed) -- UI steps fail soft; the Money steps are skipped silently
     end)
 
+    it("exports the chat-prefix print as ns.Core.Say", function()
+        assert.is_function(ns.Core.Say)
+        ns.Core.Say("hello")
+        assert.equal(1, #printed)
+        assert.truthy(printed[1]:find("Bagger", 1, true))
+        assert.truthy(printed[1]:find("hello", 1, true))
+    end)
+
+    it("/bagger debug lists HasPickup and HasItemFamily among the Compat flags", function()
+        local savedBuild = _G.GetBuildInfo
+        _G.GetBuildInfo = function() return "1.60.1", "71427", "Dec 10 2026", 16001 end
+        ns.Compat = {
+            HasContainerAPI = true, HasInstantInfo = false, HasQuestInfo = true, HasBagFamily = true,
+            HasPickup = true, HasItemFamily = false,
+            KeyringBag = function() return nil end,
+        }
+        SlashCmdList.BAGGER("debug")
+        _G.GetBuildInfo = savedBuild
+        local line
+        for _, msg in ipairs(printed) do
+            if msg:find("Compat:", 1, true) then line = msg end
+        end
+        assert.truthy(line)
+        assert.truthy(line:find("HasPickup=true", 1, true))
+        assert.truthy(line:find("HasItemFamily=false", 1, true))
+        assert.truthy(line:find("HasContainerAPI=true", 1, true))
+    end)
+
     it("/bagger with no argument toggles the window", function()
         SlashCmdList.BAGGER("")
         assert.same({ "Toggle" }, calls)
