@@ -103,6 +103,6 @@ the ticket.
 - The user's client is **ruRU**. Item class/subclass *names* are Russian and include
   post-vanilla subclasses. Classify by **numeric** class/subclass IDs, never by localized strings.
   enUS must behave identically.
-- Client: WoW Forever 1.60.1, build 71427 (Dec 10 2026), `## Interface: 16001` (verified in game
-  2026-12-17 with `/run print(GetBuildInfo())`; recorded in constitution Principle I).
+- Client: WoW Forever 1.60.1, build 71542 (Dec 16 2026), `## Interface: 16001` (read in game
+  2026-12-20 from `/bagger debug`; recorded in constitution Principle I).
 - User-facing strings go through `ns.L` (`Locale/enUS.lua`, overridden by `ruRU.lua`).
