@@ -319,6 +319,153 @@ describe("ItemButtons", function()
         end
     end)
 
+    describe("quality mark (005)", function()
+        local GREEN, BLUE = { r = 0.1, g = 1, b = 0 }, { r = 0, g = 0.4, b = 0.9 }
+
+        before_each(function()
+            _G.ITEM_QUALITY_COLORS = { [0] = GREEN, [1] = GREEN, [2] = GREEN, [3] = BLUE }
+        end)
+        after_each(function() _G.ITEM_QUALITY_COLORS, _G.C_Texture = nil, nil end)
+
+        local function item(quality)
+            return { bag = 0, slot = 1, facts = { texture = "t", count = 1, quality = quality } }
+        end
+        -- The mark's textures: everything at OVERLAY sub-level 4.
+        local function marks(b)
+            local out = {}
+            for _, t in ipairs(b.allTex or {}) do
+                if t.layerName == "OVERLAY" and t.sublevel == 4 then out[#out + 1] = t end
+            end
+            return out
+        end
+        local function shownCount(b)
+            local n = 0
+            for _, t in ipairs(marks(b)) do
+                if t.shown then n = n + 1 end
+            end
+            return n
+        end
+        local function withArt(extra)
+            local ns = newNs()
+            local art = { kind = "atlas", name = "glow" }
+            for k, v in pairs(extra or {}) do art[k] = v end
+            ns.SlotLook.CANDIDATES.quality = { art }
+            local known = { glow = {}, ["bags-item-slot64"] = {} }
+            _G.C_Texture = { GetAtlasInfo = function(n) return known[n] end }
+            return ns.ItemButtons
+        end
+
+        it("draws four 2-unit lines in the quality colour along the edge when plain", function()
+            local b = button()
+            ItemButtons.Update(b, item(2))
+            local lines = marks(b)
+            assert.equals(4, #lines)
+            for _, t in ipairs(lines) do
+                assert.is_true(t.width == 2 or t.height == 2)
+                assert.same({ 0.1, 1, 0, 1 }, t.color)
+                assert.is_true(t.shown)
+                for _, anchor in ipairs(t.anchors) do
+                    assert.same({ 0, 0 }, { anchor[4], anchor[5] })
+                end
+            end
+        end)
+
+        it("is created only for a slot that needs it, then recoloured and reused", function()
+            local b = button()
+            ItemButtons.Update(b, item(1))
+            assert.equals(0, #marks(b))
+            ItemButtons.Update(b, item(2))
+            ItemButtons.Update(b, item(3))
+            assert.equals(4, #marks(b))
+            for _, t in ipairs(marks(b)) do
+                assert.same({ 0, 0.4, 0.9, 1 }, t.color)
+            end
+        end)
+
+        it("is hidden for poor, common, unknown, uncoloured, empty and cleared slots", function()
+            for _, make in ipairs({ { "atlas art", withArt() }, { "plain", newNs().ItemButtons } }) do
+                local IB, b = make[2], button()
+                local others = { item(0), item(1), item(nil), item(9), { bag = 0, slot = 1 } }
+                for _, other in ipairs(others) do
+                    IB.Update(b, item(2))
+                    assert.is_true(shownCount(b) > 0, make[1])
+                    IB.Update(b, other)
+                    assert.equals(0, shownCount(b), make[1])
+                end
+                IB.Update(b, item(3))
+                IB.Clear(b)
+                assert.equals(0, shownCount(b), make[1])
+            end
+        end)
+
+        it("uses the client's art as one texture, placed and tinted", function()
+            local IB = withArt({ outset = 1 })
+            local b = button()
+            IB.Update(b, item(3))
+            local list = marks(b)
+            assert.equals(1, #list)
+            assert.equals("glow", list[1].atlas)
+            assert.same({ 0, 0.4, 0.9 }, list[1].color)
+            assert.same({ { "TOPLEFT", b, "TOPLEFT", -1, 1 }, { "BOTTOMRIGHT", b, "BOTTOMRIGHT", 1, -1 } },
+                list[1].anchors)
+            IB.Update(b, item(2))
+            assert.equals(1, #marks(b))
+            assert.same({ 0.1, 1, 0 }, list[1].color)
+        end)
+
+        it("drops failing art alone and draws the lines instead", function()
+            local IB = withArt()
+            local first = button()
+            IB.Update(first, item(2))
+            local second = button()
+            local orig = second.CreateTexture
+            function second.CreateTexture(self, ...)
+                local t = orig(self, ...)
+                if t.layerName == "OVERLAY" and t.sublevel == 4 then
+                    function t.SetAtlas() error("no such art") end
+                end
+                return t
+            end
+            IB.Update(second, item(2))
+            assert.equals("plain", IB.Look().quality)
+            assert.equals("bags-item-slot64", IB.Look().background.name)
+            assert.equals(4, shownCount(second))
+            IB.Update(first, item(2))
+            assert.equals(4, shownCount(first))
+        end)
+
+        it("asks for the colour tables once per session", function()
+            local asked = 0
+            local ns = newNs({ QualityColorSources = function()
+                asked = asked + 1
+                return { _G.ITEM_QUALITY_COLORS }
+            end })
+            ns.ItemButtons.Update(button(), item(2))
+            ns.ItemButtons.Update(button(), item(3))
+            assert.equals(1, asked)
+        end)
+
+        it("hides a template IconBorder", function()
+            local b = button()
+            b.IconBorder = texture("IconBorder")
+            ItemButtons.Update(b, item(3))
+            assert.is_false(b.IconBorder.shown)
+            assert.is_nil(b.IconBorder.color)
+        end)
+
+        it("leaves a slot with all pieces plain with background, lines and the right colour (SC-006)", function()
+            local b = button()
+            ItemButtons.Update(b, item(3))
+            for _, piece in ipairs({ "background", "border", "quality" }) do
+                assert.equals("plain", ItemButtons.Look()[piece])
+            end
+            assert.same({ 0.05, 0.05, 0.07, 0.9 }, b.baggerBg.color)
+            assert.is_true(b.baggerFrame:IsShown())
+            assert.equals(4, shownCount(b))
+            assert.same({ 0, 0.4, 0.9, 1 }, marks(b)[1].color)
+        end)
+    end)
+
     describe("keyring (FR-019)", function()
         local frames, combat, keySize
         local function frame(parent)
