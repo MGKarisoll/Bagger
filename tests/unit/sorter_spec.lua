@@ -184,16 +184,10 @@ describe("Sorter", function()
 
         it("performs every move of a batch in order", function()
             ns.Sort.BATCH = 4
-            slots = { item(0, 1, "QUEST", 10), item(0, 2, "JUNK", 30), item(0, 3, "EQUIPMENT", 20),
-                item(0, 4, "JUNK", 31), item(0, 5, "EQUIPMENT", 21) }
+            slots = { item(0, 1, "EQUIPMENT", 20), item(0, 2, "QUEST", 10), item(0, 3, "CRAFTING", 50),
+                item(0, 4, "JUNK", 30), item(0, 5, "MISC", 40) }
             Sorter.Start()
-            assert.is_true(#pickups >= 4)
-            assert.equal(0, #pickups % 2)
-            local seen = {}
-            for _, key in ipairs(pickups) do
-                assert.is_nil(seen[key])
-                seen[key] = true
-            end
+            assert.same({ "0:2", "0:1", "0:5", "0:4" }, pickups)
         end)
 
         it("while a run is active cancels it and prints nothing", function()
