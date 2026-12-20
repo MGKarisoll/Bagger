@@ -252,3 +252,199 @@ function Sort.NextMoves(slots, maxMoves)
     end
     return moves, nil
 end
+
+-- Run state machine (data-model.md § Sort run) ---------------------------------------------------
+-- Pure: the caller (ns.Sorter) performs the returned action.
+
+local Run = {}
+Run.__index = Run
+
+function Sort.NewRun()
+    return setmetatable({
+        state = "IDLE",
+        moves = {},        -- the batch being waited on; empty while waiting for a lock
+        batchKeys = {},    -- set of slotKey() for the batch's slots
+        settled = false,   -- a bag flush has been seen since the batch was issued
+        beforeID = {},     -- content of every sortable slot when the batch was issued,
+        beforeCount = {},  -- in slot-list order (0 = empty)
+        recorded = 0,
+        steps = 0,         -- moves issued in this run
+        limit = 0,         -- 3 x the sortable slots at the start
+        token = 0,
+    }, Run)
+end
+
+local function slotKey(bag, slot)
+    return tostring(bag) .. ":" .. tostring(slot)
+end
+
+local function startCheck(env)
+    if type(env) ~= "table" or not env.canMove then
+        return "UNAVAILABLE"
+    end
+    if env.inCombat then
+        return "COMBAT"
+    end
+    if env.cursorBusy then
+        return "CURSOR"
+    end
+    if not env.windowShown then
+        return "WINDOW"
+    end
+    return nil
+end
+
+local function eachSortable(slots)
+    local i, n = 0, 0
+    return function()
+        while type(slots) == "table" and i < #slots do
+            i = i + 1
+            local slot = slots[i]
+            if Sort.Sortable(slot) then
+                n = n + 1
+                return n, slot
+            end
+        end
+        return nil
+    end
+end
+
+local function contentOf(slot)
+    local facts = slot.facts
+    if type(facts) ~= "table" then
+        return 0, 0
+    end
+    return facts.itemID or 0, type(facts.count) == "number" and facts.count or 1
+end
+
+-- Remembers the batch and the content of every sortable slot (research R15).
+local function record(self, slots, moves)
+    self.moves = moves
+    self.settled = false
+    local keys = self.batchKeys
+    for key in pairs(keys) do
+        keys[key] = nil
+    end
+    for i = 1, #moves do
+        local move = moves[i]
+        keys[slotKey(move.fromBag, move.fromSlot)] = true
+        keys[slotKey(move.toBag, move.toSlot)] = true
+    end
+    local ids, counts = self.beforeID, self.beforeCount
+    local n = 0
+    for index, slot in eachSortable(slots) do
+        n = index
+        ids[n], counts[n] = contentOf(slot)
+    end
+    for i = n + 1, #ids do
+        ids[i], counts[i] = nil, nil
+    end
+    self.recorded = n
+end
+
+-- IDLE, with nothing kept from the run.
+local function reset(self)
+    self.state = "IDLE"
+    self.moves = {}
+    self.settled = false
+    self.token = self.token + 1
+end
+
+local function stop(self, reason)
+    reset(self)
+    return { type = "stop", reason = reason }
+end
+
+-- Step 6 of the common step: ask the planner and turn its answer into an action.
+local function plan(self, slots)
+    local moves, reason = Sort.NextMoves(slots, Sort.BATCH)
+    if reason == "NOT_READY" then
+        return stop(self, "NOT_READY")
+    end
+    if reason == "LOCKED" then
+        -- Wait with an empty batch; planned again at the next unlock or flush. `locked` tells
+        -- the caller to arm its watchdog, once per wait.
+        local entering = self.state ~= "WAITING" or #self.moves > 0
+        self.state = "WAITING"
+        record(self, slots, {})
+        if entering then
+            self.token = self.token + 1
+            return { type = "wait", locked = true }
+        end
+        return { type = "wait" }
+    end
+    if #moves == 0 then
+        reset(self)
+        return { type = "done" }
+    end
+    self.state = "WAITING"
+    record(self, slots, moves)
+    self.steps = self.steps + #moves
+    self.token = self.token + 1
+    return { type = "move", moves = moves }
+end
+
+-- True when a slot of the batch is still locked.
+local function batchLocked(self, slots)
+    local keys = self.batchKeys
+    for _, slot in eachSortable(slots) do
+        if keys[slotKey(slot.bag, slot.slot)] and type(slot.facts) == "table"
+            and slot.facts.locked == true then
+            return true
+        end
+    end
+    return false
+end
+
+-- The common step of OnSettled and OnLock: go on only when the batch has settled and its slots
+-- are unlocked, whichever comes last (research R2).
+local function step(self, slots)
+    if #self.moves > 0 and (not self.settled or batchLocked(self, slots)) then
+        return { type = "wait" }
+    end
+    return plan(self, slots)
+end
+
+function Run:Start(slots, env)
+    if self.state == "WAITING" then
+        return self:Stop("CANCELLED")
+    end
+    reset(self)
+    self.steps = 0
+    local reason = startCheck(env)
+    if reason then
+        return { type = "stop", reason = reason }
+    end
+    local sortable = 0
+    for index in eachSortable(slots) do
+        sortable = index
+    end
+    self.limit = 3 * sortable
+    return plan(self, slots)
+end
+
+function Run:OnSettled(slots)
+    if self.state ~= "WAITING" then
+        return { type = "wait" }
+    end
+    self.settled = true
+    return step(self, slots)
+end
+
+function Run:OnLock(slots)
+    if self.state ~= "WAITING" then
+        return { type = "wait" }
+    end
+    return step(self, slots)
+end
+
+function Run:Stop(reason)
+    if self.state ~= "WAITING" then
+        return { type = "wait" }
+    end
+    return stop(self, reason)
+end
+
+function Run:IsActive()
+    return self.state == "WAITING"
+end
