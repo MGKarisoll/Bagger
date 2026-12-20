@@ -127,7 +127,7 @@ play: quickstart S1-S4, S7-S11, S13, S14, S16, S17 and S21 are ready for the in-
 stack remains in the general-purpose bags and the total is unchanged (quickstart S5).
 
 - [x] T023 [US2] In `tests/unit/sort_spec.lua` add `Sort.NextMoves` cases for merging inside a region (must fail first; `data-model.md` § Move, Move.kind `"merge"`): merges are planned before places; a merge needs two stacks of one item with `count < maxStack` in the same region; `from` is the smaller stack, `to` the larger, equal counts take the later one in bag order as `from`; full stacks and items with `maxStack` 1 are never merged; after repeated application at most one partial stack of an item remains per region and the item total is unchanged. Depends on T003 (G5 result), T020 (same file as T019)
-- [ ] T024 [US2] In `Logic/Sort.lua` add the merge step to `NextMoves` per `data-model.md` § Move (planning order: merges first; Move.kind `"merge"` inside one region). Makes T023 pass. Depends on T023
+- [x] T024 [US2] In `Logic/Sort.lua` add the merge step to `NextMoves` per `data-model.md` § Move (planning order: merges first; Move.kind `"merge"` inside one region). Makes T023 pass. Depends on T023
 
 **Checkpoint**: Stacks merge; quickstart S5 (general-purpose part) ready.
 
