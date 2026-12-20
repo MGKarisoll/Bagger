@@ -10,7 +10,6 @@ ns.UI = UI
 
 UI.WIDTH = 520
 UI.HEIGHT = 420
-UI.PADDING = 8
 -- Free-slot text on the left plus a money display of up to 6-digit gold on the right (FR-015).
 -- Applies to the item grid; the window adds the insets of the skin (004, ns.Theme.WindowSize).
 UI.MIN_WIDTH = 320
@@ -188,8 +187,11 @@ function UI.BuildFrame()
     frame.content = content
     UI.content = content
 
-    local footer = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    footer:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", UI.PADDING, 6)
+    -- Free-slot counter, centred in the footer's height; the money display (UI/Money.lua) is on
+    -- the same line.
+    local footer = ns.Skin.MakeBox(frame)
+    footer:SetPoint("LEFT", frame, "BOTTOMLEFT", inset.left + metrics.margin,
+        inset.bottom - metrics.footerHeight / 2)
     frame.footer = footer
     UI.footer = footer
 
@@ -207,7 +209,7 @@ function UI.BuildFrame()
 end
 
 -- Free/total over general-purpose slots only (FR-005); specialty and keyring slots are excluded.
--- Cheap: no frame work beyond SetText.
+-- Cheap and safe in combat: only the text and the width of the non-secure counter box.
 function UI.UpdateFooter()
     if not UI.footer then
         return
