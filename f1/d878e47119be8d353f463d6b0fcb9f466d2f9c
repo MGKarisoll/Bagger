@@ -1,0 +1,21 @@
+Bagger.toc
+  s_6b6dca36911ac5::t_4ebb5fb30a6f95 15
+specs/005-item-slot-redesign/tasks.md
+  s_6b6dca36911ac5::t_25e9cf95c6a194 77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f1d878e47119be8d353f463d6b0fcb9f466d2f9c",
+  "prompts": {},
+  "sessions": {
+    "s_6b6dca36911ac5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "444cc114-ed79-4bed-bf5a-ec328dc8598f",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
