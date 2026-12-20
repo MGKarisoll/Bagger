@@ -6,7 +6,7 @@ local GLOBALS = { "InCombatLockdown", "C_Timer", "BaggerFrame", "CreateFrame" }
 
 describe("Sorter", function()
     local ns, Sorter, slots, run
-    local pickups, said, timers, held
+    local pickups, said, timers, held, drops
     local updates, clears, orderedCalls, cursorCalls
     local combat, shown, cursorOverride, refuse, lockEvents
     local saved = {}
@@ -51,7 +51,8 @@ describe("Sorter", function()
             end
             return
         end
-        if refuse then
+        drops = drops + 1
+        if refuse == true or (type(refuse) == "table" and refuse[drops]) then
             return -- the drop is refused: the item stays on the cursor
         end
         local from, to = held, rec
@@ -99,7 +100,7 @@ describe("Sorter", function()
         for _, g in ipairs(GLOBALS) do
             saved[g] = _G[g]
         end
-        pickups, said, timers, held = {}, {}, {}, nil
+        pickups, said, timers, held, drops = {}, {}, {}, nil, 0
         updates, clears, orderedCalls, cursorCalls = 0, 0, 0, 0
         combat, shown, cursorOverride, refuse, lockEvents = false, true, nil, false, false
         slots = {
@@ -456,6 +457,152 @@ describe("Sorter", function()
                 Sorter.Start()
                 Sorter.Stop("WINDOW")
             end)
+        end)
+    end)
+
+    -- T021: a drop the game refuses (research R13) and the watchdog (research R2).
+    describe("refused drop", function()
+        it("clears the cursor once, issues nothing more and stops with STUCK for an ordinary move", function()
+            refuse = true
+            Sorter.Start()
+            assert.same({ "0:2", "0:1" }, pickups)
+            assert.equal(1, clears)
+            assert.is_nil(held) -- nothing is left on the cursor
+            assert.same({ "L:SORT_STOP_STUCK" }, said)
+            assert.is_false(Sorter.IsActive())
+            assert.same({ 30, 10, 40, 20, 0 }, arrangement()) -- the item is back in its slot
+        end)
+
+        it("issues no further move of the batch", function()
+            ns.Sort.BATCH = 4
+            slots = { item(0, 1, "EQUIPMENT", 20), item(0, 2, "QUEST", 10), item(0, 3, "CRAFTING", 50),
+                item(0, 4, "JUNK", 30), item(0, 5, "MISC", 40) }
+            refuse = { [1] = true }
+            Sorter.Start()
+            assert.same({ "0:2", "0:1" }, pickups)
+            assert.equal(1, clears)
+            assert.same({ "L:SORT_STOP_STUCK" }, said)
+        end)
+
+        it("performs the action of run:OnRefused, with the refused move, fresh slots and env", function()
+            Sorter.Start()
+            Sorter.Stop("CANCELLED")
+            slots = { item(0, 1, "JUNK", 30), item(0, 2, "QUEST", 10), item(0, 3, "JUNK", 31),
+                item(0, 4, "QUEST", 11) }
+            local got
+            run.OnRefused = function(_, givenSlots, env, move)
+                got = { slots = givenSlots, env = env, move = move }
+                refuse = false
+                -- Carry on without that item (what the run does for a move into a specialty bag).
+                return { type = "move", moves = { { kind = "place", fromBag = 0, fromSlot = 4,
+                    toBag = 0, toSlot = 3 } } }
+            end
+            pickups, timers, refuse = {}, {}, true
+            Sorter.Start()
+            assert.equal(1, clears)
+            assert.equal(slots, got.slots)
+            assert.same({ inCombat = false, cursorBusy = false, canMove = true, windowShown = true }, got.env)
+            assert.same({ kind = "place", fromBag = 0, fromSlot = 2, toBag = 0, toSlot = 1 }, got.move)
+            assert.same({ "0:2", "0:1", "0:4", "0:3" }, pickups)
+            assert.same({}, said)
+            assert.is_true(Sorter.IsActive())
+            assert.equal(1, #timers) -- one watchdog, for the move that went out
+        end)
+
+        it("never clears the cursor when it is empty after the pair", function()
+            Sorter.Start()
+            for _ = 1, 10 do
+                if not Sorter.IsActive() then break end
+                settle()
+            end
+            assert.equal(0, clears)
+        end)
+
+        it("never clears a cursor that was busy before Start", function()
+            cursorOverride = true
+            Sorter.Start()
+            assert.equal(0, clears)
+            assert.same({ "L:SORT_STOP_CURSOR" }, said)
+        end)
+    end)
+
+    describe("watchdog", function()
+        it("is armed once after a move, for 3 seconds", function()
+            Sorter.Start()
+            assert.equal(1, #timers)
+            assert.equal(3, timers[1].seconds)
+            settle()
+            assert.equal(2, #timers)
+        end)
+
+        it("is not armed when nothing was issued", function()
+            combat = true
+            Sorter.Start()
+            combat = false
+            slots = { item(0, 1, "QUEST", 10) }
+            Sorter.Start()
+            assert.equal(0, #timers)
+        end)
+
+        it("is not armed again by a plain wait", function()
+            Sorter.Start()
+            Sorter.OnBagsSettled() -- the slots are still locked: wait
+            assert.is_true(Sorter.IsActive())
+            assert.equal(1, #timers)
+        end)
+
+        it("is armed after a wait that follows LOCKED", function()
+            find(0, 1).facts.locked = true
+            Sorter.Start()
+            assert.same({}, pickups)
+            assert.is_true(Sorter.IsActive())
+            assert.equal(1, #timers)
+            assert.equal(3, timers[1].seconds)
+            timers[1].fn()
+            assert.same({ "L:SORT_STOP_TIMEOUT" }, said)
+            assert.is_false(Sorter.IsActive())
+        end)
+
+        it("a callback with the current token stops with TIMEOUT, once", function()
+            Sorter.Start()
+            timers[1].fn()
+            assert.same({ "L:SORT_STOP_TIMEOUT" }, said)
+            assert.is_false(Sorter.IsActive())
+            timers[1].fn()
+            assert.same({ "L:SORT_STOP_TIMEOUT" }, said)
+        end)
+
+        it("a callback with a stale token does nothing", function()
+            Sorter.Start()
+            settle() -- the next move went out: the first watchdog is stale
+            assert.equal(2, #timers)
+            timers[1].fn()
+            assert.same({}, said)
+            assert.is_true(Sorter.IsActive())
+            timers[2].fn()
+            assert.same({ "L:SORT_STOP_TIMEOUT" }, said)
+        end)
+
+        it("does nothing after the run ended or was cancelled", function()
+            Sorter.Start()
+            Sorter.Start() -- cancel
+            timers[1].fn()
+            assert.same({}, said)
+            Sorter.Start()
+            for _ = 1, 10 do
+                if not Sorter.IsActive() then break end
+                settle()
+            end
+            for _, timer in ipairs(timers) do
+                timer.fn()
+            end
+            assert.same({}, said)
+        end)
+
+        it("is nil-safe without C_Timer", function()
+            _G.C_Timer = nil
+            assert.has_no.errors(function() Sorter.Start() end)
+            assert.is_true(Sorter.IsActive())
         end)
     end)
 end)

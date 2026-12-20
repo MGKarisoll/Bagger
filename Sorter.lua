@@ -2,12 +2,14 @@
 -- what to move, this file performs it and listens for the events that end a run.
 -- See specs/003-sort-bags-button/contracts/sort.md § ns.Sorter, research R2, R6, R13.
 -- Rules kept here (Principles II-IV): a run starts only from Sorter.Start (the button's click);
--- the only item call is ns.Compat.PickupItem, as a pair per move; no OnUpdate, no hook, no secure
--- frame.
+-- the only item calls are ns.Compat.PickupItem, as a pair per move, and one ns.Compat.ClearCursor
+-- after a drop the game refused; no OnUpdate, no hook, no secure frame.
 local _, ns = ...
 
 local Sorter = {}
 ns.Sorter = Sorter
+
+local WATCHDOG_SECONDS = 3
 
 local run            -- the ns.Sort run, created at the first Start
 local performing = false  -- true while this file issues its own pickup pairs
@@ -40,14 +42,29 @@ local function updateButton()
     end
 end
 
+-- One watchdog per wait: it ends a run whose move never settles or whose slot stays locked.
+-- A callback whose token is no longer the run's does nothing.
+local function armWatchdog()
+    if not (C_Timer and C_Timer.After) then
+        return
+    end
+    local token = run.token
+    C_Timer.After(WATCHDOG_SECONDS, function()
+        if run.token == token then
+            Sorter.Stop("TIMEOUT")
+        end
+    end)
+end
+
 -- Issues the batch: for each move a pickup of the source slot, then of the destination slot.
--- Returns an action to perform next, or nil.
+-- Returns the action of run:OnRefused when the game refused a drop, else nil.
 local function performMoves(moves)
     local compat = ns.Compat
     local pickup = compat.PickupItem
     if not pickup then
         return run:Stop("UNAVAILABLE")
     end
+    local refusedMove
     -- Lock events raised by these calls arrive while an item is on the cursor; they are our
     -- own and are not passed to the run (see OnLockChanged).
     performing = true
@@ -55,8 +72,18 @@ local function performMoves(moves)
         local move = moves[i]
         pickup(move.fromBag, move.fromSlot)
         pickup(move.toBag, move.toSlot)
+        -- The cursor was empty before the pair, so an item on it now is the one just picked
+        -- up: the game refused the drop. Put it back and issue nothing more (research R13).
+        if compat.CursorBusy() then
+            compat.ClearCursor()
+            refusedMove = move
+            break
+        end
     end
     performing = false
+    if refusedMove then
+        return run:OnRefused(currentSlots(), currentEnv(), refusedMove)
+    end
     return nil
 end
 
@@ -67,6 +94,13 @@ local function handle(action)
         local nextAction
         if kind == "move" then
             nextAction = performMoves(action.moves)
+            if nextAction == nil then
+                armWatchdog()
+            end
+        elseif kind == "wait" then
+            if action.locked then
+                armWatchdog()
+            end
         elseif kind == "stop" then
             -- A cancelled run says nothing (FR-013); neither does a finished one ("done").
             if action.reason ~= "CANCELLED" then
