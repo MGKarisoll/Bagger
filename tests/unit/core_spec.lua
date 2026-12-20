@@ -34,6 +34,7 @@ describe("Core login wiring", function()
             ItemButtons = { Init = fake("Init") },
             Money = { Init = fake("MoneyInit") },
             Inventory = { ScanAll = fake("ScanAll"), RegisterEvents = fake("RegisterEvents") },
+            Sorter = { RegisterEvents = fake("SorterRegisterEvents") },
             UI = {
                 BuildFrame = fake("BuildFrame"),
                 UpdateMoney = function(self)
@@ -64,7 +65,8 @@ describe("Core login wiring", function()
     it("runs the steps in order", function()
         onEvent(nil, "PLAYER_LOGIN")
         assert.same({ "Init", "BuildFrame", "MoneyInit", "ScanAll", "Refresh",
-            "RestorePosition", "InstallHooks", "RegisterEvents", "UpdateMoney" }, calls)
+            "RestorePosition", "InstallHooks", "RegisterEvents", "SorterRegisterEvents",
+            "UpdateMoney" }, calls)
         assert.same({}, printed)
     end)
 
@@ -76,6 +78,14 @@ describe("Core login wiring", function()
         assert.truthy(printed[1]:find("boom", 1, true))
         assert.equal("UpdateMoney", calls[#calls])
         assert.truthy(hasValue(calls, "RegisterEvents"))
+    end)
+
+    it("reports a missing ns.Sorter as one failed step and still finishes", function()
+        ns.Sorter = nil
+        onEvent(nil, "PLAYER_LOGIN")
+        assert.equal(1, #printed)
+        assert.truthy(printed[1]:find("Sorter.RegisterEvents", 1, true))
+        assert.equal("UpdateMoney", calls[#calls])
     end)
 
     it("PLAYER_MONEY updates only the money display", function()

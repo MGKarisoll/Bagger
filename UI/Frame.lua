@@ -219,8 +219,12 @@ end
 UI.missingHooks = {}
 
 -- Escape and the close button hide the frame directly: that clears the flag too.
+-- A running sort stops with the window (003, FR-011); Stop does nothing when no sort is running.
 local function onFrameHide()
     decider.openedByGame = false
+    if ns.Sorter then
+        ns.Sorter.Stop("WINDOW")
+    end
 end
 
 -- Hides a default container frame that carries a carried-inventory bag (0..Compat.MaxBag()).

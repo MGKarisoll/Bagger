@@ -160,3 +160,28 @@ function Sorter.OnLockChanged(bag, slot)
     end
     handle(run:OnLock(slots, currentEnv(), bag, slot, locked))
 end
+
+-- Stop events (research R6). Core login step, after Inventory.RegisterEvents.
+local INTERACTION_EVENTS = { "MERCHANT_SHOW", "MERCHANT_CLOSED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED",
+    "MAIL_SHOW", "MAIL_CLOSED", "TRADE_SHOW", "TRADE_CLOSED" }
+
+local eventFrame
+
+function Sorter.RegisterEvents()
+    if eventFrame then
+        return
+    end
+    eventFrame = CreateFrame("Frame")
+    eventFrame:SetScript("OnEvent", function(_, event)
+        if event == "PLAYER_REGEN_DISABLED" then
+            Sorter.Stop("COMBAT_STARTED")
+        else
+            Sorter.Stop("INTERACTION")
+        end
+    end)
+    -- Each name under pcall: one this client rejects is skipped (gate G4 found none).
+    pcall(eventFrame.RegisterEvent, eventFrame, "PLAYER_REGEN_DISABLED")
+    for i = 1, #INTERACTION_EVENTS do
+        pcall(eventFrame.RegisterEvent, eventFrame, INTERACTION_EVENTS[i])
+    end
+end

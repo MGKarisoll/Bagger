@@ -605,4 +605,91 @@ describe("Sorter", function()
             assert.is_true(Sorter.IsActive())
         end)
     end)
+
+    -- T022: the events that end a run (research R6).
+    describe("stop events", function()
+        local registered, onEvent, frames, rejected
+
+        local INTERACTION = { "MERCHANT_SHOW", "MERCHANT_CLOSED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED",
+            "MAIL_SHOW", "MAIL_CLOSED", "TRADE_SHOW", "TRADE_CLOSED" }
+
+        before_each(function()
+            registered, frames, rejected, onEvent = {}, 0, {}, nil
+            _G.CreateFrame = function()
+                frames = frames + 1
+                local f = {}
+                function f.RegisterEvent(_, event)
+                    if rejected[event] then error("unknown event " .. event) end
+                    registered[#registered + 1] = event
+                end
+                function f.SetScript(_, script, fn)
+                    assert.equal("OnEvent", script) -- never OnUpdate
+                    onEvent = fn
+                end
+                return f
+            end
+        end)
+
+        it("registers PLAYER_REGEN_DISABLED and the eight interaction events on its own frame", function()
+            Sorter.RegisterEvents()
+            assert.equal(1, frames)
+            local set = {}
+            for _, event in ipairs(registered) do
+                set[event] = true
+            end
+            assert.equal(9, #registered)
+            assert.is_true(set.PLAYER_REGEN_DISABLED)
+            for _, event in ipairs(INTERACTION) do
+                assert.is_true(set[event], event)
+            end
+        end)
+
+        it("registers only once", function()
+            Sorter.RegisterEvents()
+            Sorter.RegisterEvents()
+            assert.equal(1, frames)
+            assert.equal(9, #registered)
+        end)
+
+        it("skips an event name the frame rejects, without error", function()
+            rejected = { MAIL_SHOW = true, TRADE_CLOSED = true, PLAYER_REGEN_DISABLED = true }
+            assert.has_no.errors(function() Sorter.RegisterEvents() end)
+            assert.equal(6, #registered)
+            for _, event in ipairs(registered) do
+                assert.is_nil(rejected[event])
+            end
+        end)
+
+        it("PLAYER_REGEN_DISABLED stops the run with COMBAT_STARTED and its own message", function()
+            Sorter.RegisterEvents()
+            Sorter.Start()
+            onEvent(nil, "PLAYER_REGEN_DISABLED")
+            assert.is_false(Sorter.IsActive())
+            assert.same({ "L:SORT_STOP_COMBAT_STARTED" }, said)
+        end)
+
+        for _, event in ipairs(INTERACTION) do
+            it(event .. " stops the run with INTERACTION", function()
+                Sorter.RegisterEvents()
+                Sorter.Start()
+                onEvent(nil, event)
+                assert.is_false(Sorter.IsActive())
+                assert.same({ "L:SORT_STOP_INTERACTION" }, said)
+                settle()
+                assert.equal(2, #pickups) -- it does not resume
+            end)
+        end
+
+        it("events do nothing when idle", function()
+            Sorter.RegisterEvents()
+            onEvent(nil, "PLAYER_REGEN_DISABLED")
+            for _, event in ipairs(INTERACTION) do
+                onEvent(nil, event)
+            end
+            assert.same({}, said)
+            assert.same({}, pickups)
+            assert.equal(0, updates)
+            assert.equal(0, orderedCalls)
+        end)
+    end)
 end)
