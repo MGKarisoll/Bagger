@@ -27,8 +27,9 @@ grey metallic border. Its parts:
 is bronze-gold, not grey; "the bronze-gold border is fine". The corner ring is smaller than the
 reference's and drawn separately from the border. First a flat gold one ("use the drawn ring at 42/38"); after
 seeing the window, the game's own ring art at 50 units ("use default frame icon ring instead of
-golden", "`/run BSZ(50,16,-12)` looks good"). The title-bar buttons have no border, unlike the
-reference's secondary buttons, and are 16 units ("remove border for title buttons", "use 16").
+golden", "`/run BSZ(50,16,-12)` looks good"). The title-bar buttons have no border and no
+fill, unlike the reference's secondary buttons, and are 16 units ("remove border for title buttons",
+"use 16", "remove the dark fill behind the buttons").
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -64,7 +65,7 @@ border, title bar, corner icon, close button and body colour by eye.
 ### User Story 2 - Buttons and readouts match the new frame (Priority: P2)
 
 The sort, groups and legend buttons in the title bar, the free-slot counter and the money readout
-are drawn in the same style as the frame: square dark buttons with a clear hover state, the
+are drawn in the same style as the frame: square buttons with a clear hover state, the
 counter in its own small bordered box, and text in the reference colours.
 
 **Why this priority**: A new border around old controls looks unfinished, but the window is
@@ -177,7 +178,7 @@ restyled window; every item passes unchanged.
 **Controls and readouts**
 
 - **FR-006**: The sort, groups and legend buttons MUST be square, of one size and one style
-  (dark, without a border), placed in a row left of the close button.
+  (icon or letter only, without a border or a fill), placed in a row left of the close button.
 - **FR-007**: Each title-bar button MUST keep its current action, tooltip, hover highlight and
   state display (groups on/off, sort busy).
 - **FR-008**: The free/total slot count MUST be shown in its own small bordered box in the footer,

@@ -35,7 +35,7 @@ argument, gives `plain`.
 | `COLORS.titleBar` | darker than the body (plain tier only) |
 | `COLORS.border` | grey of the plain border line |
 | `COLORS.rim` | gold of the rim around the corner icon (`plain`, or when the ring art is missing) |
-| `COLORS.boxFill`, `COLORS.boxRim` | counter box |
+| `COLORS.boxFill`, `COLORS.boxRim` | counter box only |
 | `RING` | atlas with the game's portrait ring, and the part of it to show (metal tier; not needed for the tier decision, its fallback is a gold ring) |
 | `FONTS.title`, `FONTS.readout`, `FONTS.inactive` | ordered candidate lists of client font object names (research R8) |
 | `ICON` | texture path of the corner icon |

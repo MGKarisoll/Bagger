@@ -352,6 +352,13 @@ Whether `C_Texture.GetAtlasInfo` knows the seven names was not tested (G1c was s
 - The user asked to "remove border for title buttons" and for size 16 ("make buttons smaller", "use
   16"), after 22 in T030. This replaces the gold rim and the brighter on / busy rim of R6: those
   states are shown by the locked highlight alone, and the sort icon is still desaturated while busy.
-- The dark fill stays. The user was asked whether it should go and did not answer, so this is not
-  their decision; at 16 it lies inside the title strip. `Skin.MakeButton` draws it in three lines.
+- The dark fill stayed in T032, because the user had not yet answered whether it should go. T033
+  removed it (below).
 - The sort atlas reaches 2 units beyond the button, the 3 of T030 in proportion to the size.
+
+### Title-bar buttons without the dark fill (T033), 2026-12-20
+
+- The user: "remove the dark fill behind the buttons". Only the sort icon and the two letters show on
+  the title bar. This replaces the fill of R6; the counter box keeps its own.
+- On and busy are still shown by the locked highlight alone. The user has not said whether that is
+  clear enough, so nothing was added; quickstart V8 checks it.
