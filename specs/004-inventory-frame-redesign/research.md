@@ -213,4 +213,29 @@ feature: each one chooses between the game's art and a plain fallback that alway
 
 ## Gate results
 
-Not run yet.
+Open: G2 (T002) and G3 (T003). T017 waits for both.
+
+### G1 - frame helper, layouts, atlases (T001): passed, 2026-12-20
+
+Run by the user in game.
+
+- G1a printed `function`, `table`, `table`: `NineSliceUtil.ApplyLayoutByName` exists, and
+  `NineSliceLayouts` has `PortraitFrameTemplate` and `ButtonFrameTemplateNoPortrait`.
+- G1b printed for `PortraitFrameTemplate` (plus `disableSharpening`, which is not a piece):
+
+| Piece | Atlas | x | y |
+|-------|-------|---|---|
+| TopLeftCorner | `UI-Frame-PortraitMetal-CornerTopLeft` | -13 | 16 |
+| TopRightCorner | `UI-Frame-Metal-CornerTopRight` | 2 | 16 |
+| BottomLeftCorner | `UI-Frame-Metal-CornerBottomLeft` | -13 | -8 |
+| BottomRightCorner | `UI-Frame-Metal-CornerBottomRight` | 2 | -8 |
+| TopEdge | `_UI-Frame-Metal-EdgeTop` | 0 | 0 |
+| BottomEdge | `_UI-Frame-Metal-EdgeBottom` | 0 | 0 |
+| LeftEdge | `!UI-Frame-Metal-EdgeLeft` | 0 | 0 |
+| RightEdge | `!UI-Frame-Metal-EdgeRight` | 0 | 0 |
+
+- G1c was not needed (G1b printed atlas names).
+- **Decision**: the `metal` tier is possible, subject to G2. Both candidate layout names in
+  `Logic/Theme.lua` are right. The eight atlas names above are the list for T017.
+- **Not known**: the atlas names of `ButtonFrameTemplateNoPortrait` (legend); only the layout's
+  existence was checked.
