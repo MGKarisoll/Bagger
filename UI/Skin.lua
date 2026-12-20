@@ -20,7 +20,7 @@ local function hasAllAtlases(names)
             return false
         end
     end
-    return #names > 0 -- an empty list: the gates have not confirmed the art (T017)
+    return #names > 0 -- an empty list: no confirmed art
 end
 
 function Skin.Tier()
@@ -77,32 +77,42 @@ end
 -- Window -----------------------------------------------------------------------------------------
 
 -- The game's frame art on a child at the window's own level, so that everything else in the
--- window (one level up or more) is drawn above it. Returns false when the art cannot be applied.
-local function applyMetalBorder(frame, portrait)
+-- window (one level up or more) is drawn above it. Returns the child, or nil when the art cannot
+-- be applied.
+local function applyMetalBorder(frame, layoutName)
     local border = decoration(frame)
     border:SetAllPoints(frame)
     border:SetFrameLevel(frame:GetFrameLevel())
-    if ns.Compat.ApplyNineSlice(border, portrait and Theme.WINDOW_LAYOUT or Theme.PANEL_LAYOUT) then
-        return true
+    if ns.Compat.ApplyNineSlice(border, layoutName) then
+        return border
     end
     border:Hide() -- some pieces may have been drawn before the failure
-    return false
+    return nil
 end
 
--- Round in the ring of the portrait layout (metal), or square with a gold rim (plain).
+local ICON_CROP = 0.08 -- cuts off the grey edge lines of the icon image
+
+-- The bag icon on a gold disc that shows as its rim: round in the metal tier, when the client can
+-- crop it (a ring), square otherwise.
 local function buildMedallion(frame, tier)
     local m = Theme.METRICS[tier].medallion
     local medallion = decoration(frame)
     medallion:SetSize(m.size, m.size)
     medallion:SetPoint("TOPLEFT", frame, "TOPLEFT", m.x, m.y)
-    local icon = medallion:CreateTexture(nil, "ARTWORK")
-    icon:SetAllPoints(medallion)
+    local rim = medallion:CreateTexture(nil, "ARTWORK")
+    rim:SetAllPoints(medallion)
+    setColor(rim, Theme.COLORS.rim)
+    local icon = medallion:CreateTexture(nil, "OVERLAY")
+    icon:SetPoint("TOPLEFT", medallion, "TOPLEFT", m.rim, -m.rim)
+    icon:SetPoint("BOTTOMRIGHT", medallion, "BOTTOMRIGHT", -m.rim, m.rim)
     if tier == "metal" then
-        ns.Compat.SetPortrait(icon, Theme.ICON)
+        if ns.Compat.SetPortrait(icon, Theme.ICON) ~= "square" then
+            ns.Compat.MaskRound(rim)
+        end
     else
         icon:SetTexture(Theme.ICON)
-        drawRim(medallion, medallion, "OVERLAY", Theme.COLORS.rim)
     end
+    icon:SetTexCoord(ICON_CROP, 1 - ICON_CROP, ICON_CROP, 1 - ICON_CROP)
     return medallion
 end
 
@@ -117,20 +127,26 @@ function Skin.ApplyWindow(frame, opts)
     end
     local portrait = opts ~= nil and opts.portrait == true
 
-    if Skin.Tier() == "metal" and not applyMetalBorder(frame, portrait) then
-        sessionTier = "plain"
+    local border
+    if Skin.Tier() == "metal" then
+        border = applyMetalBorder(frame, portrait and Theme.WINDOW_LAYOUT or Theme.PANEL_LAYOUT)
+        if not border then
+            sessionTier = "plain"
+        end
     end
     local tier = Skin.Tier()
     local metrics = Theme.METRICS[tier]
     local inset = metrics.inset
 
-    local body = frame:CreateTexture(nil, "BACKGROUND")
-    body:SetAllPoints(frame)
+    -- On the same frame as the border art, so that their draw layers order them.
+    local body = (border or frame):CreateTexture(nil, "BACKGROUND")
+    body:SetPoint("TOPLEFT", frame, "TOPLEFT", metrics.body.left, -metrics.body.top)
+    body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -metrics.body.right, metrics.body.bottom)
     setColor(body, Theme.COLORS.body)
 
     local titleBar = decoration(frame)
-    titleBar:SetPoint("TOPLEFT", frame, "TOPLEFT", inset.left, metrics.titleHeight - inset.top)
-    titleBar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -inset.right, metrics.titleHeight - inset.top)
+    titleBar:SetPoint("TOPLEFT", frame, "TOPLEFT", inset.left, -metrics.titleTop)
+    titleBar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -inset.right, -metrics.titleTop)
     titleBar:SetHeight(metrics.titleHeight)
 
     if tier == "plain" then

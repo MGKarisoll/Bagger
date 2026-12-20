@@ -173,13 +173,19 @@ function Compat.ApplyNineSlice(frame, layoutName)
     return (pcall(apply, frame, layoutName))
 end
 
-local PORTRAIT_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+-- File ID of the mask the game's own map window uses for its portrait (004 gate G3).
+local PORTRAIT_MASK = 130924
 
 local function addRoundMask(texture)
     local mask = texture:GetParent():CreateMaskTexture()
     mask:SetAllPoints(texture)
     mask:SetTexture(PORTRAIT_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     texture:AddMaskTexture(mask)
+end
+
+-- Crops `texture` to a circle. Returns false when the client cannot mask textures.
+function Compat.MaskRound(texture)
+    return (pcall(addRoundMask, texture))
 end
 
 -- Shows the image `path` round on `texture` with the first method the client has. Returns
@@ -190,7 +196,7 @@ function Compat.SetPortrait(texture, path)
         return "portrait"
     end
     texture:SetTexture(path)
-    if pcall(addRoundMask, texture) then
+    if Compat.MaskRound(texture) then
         return "mask"
     end
     return "square"
