@@ -98,6 +98,11 @@ texture chosen for empty slots (open the bags first); report it if empty slots l
 `slot frame: normal texture <path|none>, Bagger frame shown <bool>` for a button that is bound to a slot (its name is appended; open the bags first, otherwise it reads `no bound button yet`); every slot should
 show the same thin Bagger frame and no blue template frame. If a blue frame persists, report that line.
 
+> Amended by [005](../../005-item-slot-redesign/contracts/item-slots.md): the `empty slot art:` line
+> is replaced by `slot background:`, `slot border:` and `slot quality:`, each with `client art (...)`
+> or `plain`. The `slot frame:` line now ends `Bagger lines shown <bool>`: `true` with a plain
+> border, `false` when the border is client art. No blue template frame is still expected.
+
 ## 4. In-game test checklist (constitution gate; maps to spec scenarios)
 
 | # | Scenario | Expected | Spec ref |

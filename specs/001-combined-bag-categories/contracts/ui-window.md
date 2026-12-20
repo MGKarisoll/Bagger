@@ -81,6 +81,10 @@ scrolling (data-model.md § Layout).
 
 ## Item button
 
+> Amended by [005 item-slots.md](../../005-item-slot-redesign/contracts/item-slots.md): the slot
+> frame and the quality border below are replaced by the slot look (background, border and quality
+> mark, each with a plain version). Interactions, brackets, dimming, count and cooldown still apply.
+
 - Every slot, empty or occupied, shows a Bagger-owned 1 px frame (neutral colour, BORDER layer, above the
   empty-slot art, below the icon); the template's own frame art (normal texture, decorative glows) is
   suppressed so no slot gets a second, inconsistent frame. Mouse-over highlight and cooldown stay the template's.
