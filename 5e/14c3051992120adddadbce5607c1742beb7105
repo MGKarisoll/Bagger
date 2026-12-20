@@ -1,0 +1,33 @@
+CHANGELOG.md
+  s_49e7858639a015::t_897a04ae2572b8 11
+UI/Skin.lua
+  s_49e7858639a015::t_319f8cbc698995 183-185
+specs/004-inventory-frame-redesign/contracts/ui-skin.md
+  s_49e7858639a015::t_d93ddd48dca5fd 29,64
+specs/004-inventory-frame-redesign/data-model.md
+  s_49e7858639a015::t_e3af25163ccdaa 38
+specs/004-inventory-frame-redesign/quickstart.md
+  s_49e7858639a015::t_3196b870817ded 79
+specs/004-inventory-frame-redesign/research.md
+  s_49e7858639a015::t_b06e1a8d7f2553 355-356,358-364
+specs/004-inventory-frame-redesign/spec.md
+  s_49e7858639a015::t_30006ae7cd0929 30-32,68,181
+specs/004-inventory-frame-redesign/tasks.md
+  s_49e7858639a015::t_1c43696b4cb0be 154,168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5e14c3051992120adddadbce5607c1742beb7105",
+  "prompts": {},
+  "sessions": {
+    "s_49e7858639a015": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3c06b13a-bc7b-42c6-8608-b787b671dd2c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
