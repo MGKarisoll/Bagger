@@ -49,6 +49,7 @@ local function button(opts)
         self.allTex = self.allTex or {}
         self.allTex[#self.allTex + 1] = t
         t.layerName = layer
+        t.sublevel = select(2, ...)
         if layer == "ARTWORK" then
             self.createdTex = t
         elseif layer == "OVERLAY" then
@@ -267,6 +268,55 @@ describe("ItemButtons", function()
             assert.is_true(b.lastOverlay.shown)
             assert.equals("OVERLAY", b.lastOverlay.layerName)
         end)
+    end)
+
+    describe("what the slot look must not change (005)", function()
+        local BUTTON_CALLS = { "SetSize", "SetWidth", "SetHeight", "SetScale", "SetPoint", "ClearAllPoints",
+            "SetAllPoints", "SetParent", "Show", "Hide", "SetShown" }
+
+        -- A button that records layout calls on itself and the draw layer of its own count string.
+        local function watched()
+            local b = button()
+            b.layoutCalls = {}
+            for _, name in ipairs(BUTTON_CALLS) do
+                b[name] = function() b.layoutCalls[#b.layoutCalls + 1] = name end
+            end
+            local create = b.CreateFontString
+            function b.CreateFontString(self)
+                local fs = create(self)
+                function fs.SetDrawLayer(f, ...) f.layer = { ... } end
+                return fs
+            end
+            return b
+        end
+
+        after_each(function() _G.C_Texture = nil end)
+
+        for _, case in ipairs({ { "plain pieces", false }, { "art pieces", true } }) do
+            it("keeps icon, brackets, dimming, count and the button with " .. case[1], function()
+                local ns = newNs()
+                if case[2] then
+                    ns.SlotLook.CANDIDATES.border = { { kind = "atlas", name = "edge", outset = 2 } }
+                    _G.C_Texture = { GetAtlasInfo = function() return {} end }
+                end
+                ns.Categories = { byKey = { MISC = { color = { r = 0, g = 0, b = 1 } } } }
+                local IB = ns.ItemButtons
+                local b = watched()
+                IB.Update(b, { bag = 0, slot = 1, category = "MISC", facts = { texture = "t", count = 2 } })
+                IB.Update(b, { bag = 0, slot = 1, specialty = true })
+                IB.Clear(b)
+
+                assert.same({ "ARTWORK", 7 }, { b.createdTex.layerName, b.createdTex.sublevel })
+                assert.same({ { "TOPLEFT", b, "TOPLEFT", 2, -2 }, { "BOTTOMRIGHT", b, "BOTTOMRIGHT", -2, 2 } },
+                    b.createdTex.anchors)
+                for _, arm in ipairs(b.baggerBrackets) do
+                    assert.same({ "OVERLAY", nil, 5 }, arm.layer)
+                end
+                assert.same({ "OVERLAY", nil, 6 }, b.baggerOverlay.layer)
+                assert.same({ "OVERLAY", 7 }, b.created.layer)
+                assert.same({}, b.layoutCalls)
+            end)
+        end
     end)
 
     describe("keyring (FR-019)", function()
