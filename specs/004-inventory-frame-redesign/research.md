@@ -213,7 +213,7 @@ feature: each one chooses between the game's art and a plain fallback that alway
 
 ## Gate results
 
-Open: G2 (T002). T017 waits for it.
+All four gates are answered (2026-12-20): the tier on this client is `metal`.
 
 ### G1 - frame helper, layouts, atlases (T001): passed, 2026-12-20
 
@@ -267,15 +267,14 @@ Run by the user in game. What the screenshots show is Claude's reading, not the 
 - G4b was not run: it is only needed when the buttons differ.
 - **Decision**: the look of `UIPanelCloseButton` is kept (research R5); T017 sets no textures on it.
 
-### G2 - metal test frame (T002): in progress, 2026-12-20
+### G2 - metal test frame (T002): passed, 2026-12-20
 
 - G2a, run by the user: no error reported. Claude's reading of the user's screenshot, not the
   user's words: a complete nine-piece frame with joined corners, a portrait ring overhanging the
   top-left corner, a darker title strip with a thin line under it, the dark body visible inside.
   The border looks thin and bronze-gold, not grey.
-- **Look approved** by the user on 2026-12-20: "the bronze-gold border is fine". The tier is `metal`,
-  unless G2c shows an error or a blocked action in combat. The layout was changed later, see the
-  decision on the ring.
+- **Look approved** by the user on 2026-12-20: "the bronze-gold border is fine". The tier is `metal`.
+  The layout was changed later, see the decision on the ring.
 - G2b on the 300 x 200 test frame (rounded; offsets from the frame's top-left corner):
 
 | Piece | Left | Top | Width | Height |
@@ -291,7 +290,9 @@ Run by the user in game. What the screenshots show is Claude's reading, not the 
   300 wide), in units from the frame's edge inwards: side borders 6, bottom border 6; title strip
   from 2 to 20 below the top edge, its lower line and shadow down to 26. The portrait ring
   reaches about 50 below the top edge. Accurate to about 1 unit; V2-V4 confirm them in game.
-- **Open**: G2c (the test-frame command in combat, now with `ButtonFrameTemplateNoPortrait`).
+- G2c: the user created the test frame in combat, with `ButtonFrameTemplateNoPortrait`, and reported
+  "In combat, no errors". The frame was drawn correctly (Claude's reading of the screenshot). The
+  moment combat ended was not mentioned; V18 and V19 cover it.
 - **Corner icon, the user's wish** on 2026-12-20: "size 50 looks good, but make frame circle radius
   less". The 50 is the icon on the test frame at TOPLEFT (-1, 3), the same centre as 58 at (-5, 7)
   in G3; it replaces the size in G3's decision.
