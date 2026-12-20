@@ -240,6 +240,16 @@ Run by the user in game.
 - **Not known**: the atlas names of `ButtonFrameTemplateNoPortrait` (legend); only the layout's
   existence was checked.
 
+### G3 - round bag icon (T003): in progress, 2026-12-20
+
+- G3a, run by the user, printed `nil` and a function: `SetPortraitToTexture` does not exist on this
+  client, `CreateMaskTexture` does. `Compat.SetPortrait` therefore takes its mask step here.
+- G3b as written would show the square icon on this client, so it is replaced by a variant that
+  puts a mask with `Interface\CharacterFrame\TempPortraitAlphaMask` on the icon.
+- **Open**: whether that file exists here, and whether the icon is shown, is round and sits in the
+  ring. `Compat.SetPortrait` uses the same path. A missing file raises no error, so the function
+  would still return `"mask"`: only the screenshot can tell.
+
 ### G4 - close button (T004): template's look kept, 2026-12-20
 
 - G4a: the user sent a screenshot of the Bagger 0.2.0 window. Its close button is a red square with
