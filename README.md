@@ -5,8 +5,9 @@ and marks every item with a **colour-coded category**. It targets the **WoW Fore
 (1.60.1, `## Interface: 16001`) and works on both ruRU and enUS clients. Written in Lua 5.1 with no
 third-party libraries.
 
-Bagger never acts on your items: it does not sort, sell, delete, equip, mail or move anything by
-itself. Items are only used, moved or sold by your own clicks, exactly as in the default bags.
+Bagger moves items only while a sort that you started with the sort button is running, and only
+inside your carried bags. It never sells, deletes, uses, equips, mails or trades anything. Apart
+from a sort, items are only used, moved or sold by your own clicks, exactly as in the default bags.
 
 ## Install
 
@@ -41,6 +42,8 @@ The window also opens and closes with the normal bag keys and bag buttons; the d
 - If the client has a **keyring**, its slots appear after the carried bags as specialty slots
   (dimmed when empty).
 - Title-bar buttons:
+  - The **sort button** (the default bag clean-up icon, left of `G`) sorts your bags: see
+    [Sorting](#sorting).
   - **`?`** opens the legend: each category name next to its colour, plus the dimmed-slot swatch
     for specialty and keyring slots.
   - **`G`** (`Г` on ruRU) toggles *separate groups*: each non-empty group starts on its own row.
@@ -50,6 +53,29 @@ The window also opens and closes with the normal bag keys and bag buttons; the d
 - Your **money** is shown in the window.
 - The window is movable. Its position and the separate-groups choice are saved **per character**
   (`BaggerDB`).
+
+### Sorting
+
+One click on the sort button puts the items of your carried bags in one fixed order:
+
+1. The Hearthstone, then the categories in the order of the table below; empty slots come last.
+2. Inside a category: higher quality first, then by item type, item subtype and item ID, and
+   larger stacks before smaller ones. The order uses numbers only, so it is the same on ruRU and
+   enUS, and the same items always end in the same arrangement.
+
+Before placing, the sort **combines partial stacks** of the same item, and moves items into a
+**specialty bag** that accepts them (quiver, soul bag, profession bag …) while it has room. Each
+specialty bag is sorted inside; nothing is moved out of one. The keyring is never touched. In the
+window, a category shows the items in general-purpose bags first and those in specialty bags after
+them.
+
+- A **second click** while the sort is running stops it. The button looks busy during a sort.
+- Sorting is **not possible in combat**, and a running sort stops when combat starts.
+- A sort also stops, with one chat message, when you pick up or use up an item, when loot arrives,
+  when you close the window, or when a vendor, bank, mail or trade window opens or closes. It never
+  resumes by itself: click the button again to sort the bags as they are now.
+- Nothing is ever left on your cursor, and no item is lost: a sort only exchanges, stacks and
+  moves items between slots of your carried bags.
 
 ## Categories
 
