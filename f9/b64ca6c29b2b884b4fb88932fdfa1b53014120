@@ -1,0 +1,21 @@
+.luacheckrc
+  s_49e7858639a015::t_bc7345529a3aa2 51-53
+specs/004-inventory-frame-redesign/tasks.md
+  s_49e7858639a015::t_7c32385478bd02 55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f9b64ca6c29b2b884b4fb88932fdfa1b53014120",
+  "prompts": {},
+  "sessions": {
+    "s_49e7858639a015": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3c06b13a-bc7b-42c6-8608-b787b671dd2c",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
