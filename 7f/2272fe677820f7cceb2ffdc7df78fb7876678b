@@ -1,0 +1,23 @@
+specs/003-sort-bags-button/quickstart.md
+  s_7f0d15cda71499::t_f6d8368baa1a68 88
+specs/003-sort-bags-button/research.md
+  s_7f0d15cda71499::t_971448c48747e7 501-503
+specs/003-sort-bags-button/tasks.md
+  s_7f0d15cda71499::t_43c0c4740d4fda 180
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7f2272fe677820f7cceb2ffdc7df78fb7876678b",
+  "prompts": {},
+  "sessions": {
+    "s_7f0d15cda71499": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2fd157b3-d256-4eb0-98ce-6bd1f6a12349",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
