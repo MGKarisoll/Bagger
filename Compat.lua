@@ -131,14 +131,39 @@ function Compat.ClearCursor()
     end
 end
 
--- True when the client knows the atlas `name`. Never errors.
-function Compat.HasAtlas(name)
+-- What the client says about the atlas `name`, or nil. Never errors.
+local function atlasInfo(name)
     local t = C_Texture
     if type(t) ~= "table" or type(t.GetAtlasInfo) ~= "function" then
-        return false
+        return nil
     end
     local ok, info = pcall(t.GetAtlasInfo, name)
-    return ok and info ~= nil and info ~= false
+    return ok and info or nil
+end
+
+-- True when the client knows the atlas `name`. Never errors.
+function Compat.HasAtlas(name)
+    return atlasInfo(name) ~= nil
+end
+
+-- Shows a part of an atlas on `texture`: `part` has left, right, top and bottom as fractions (0..1)
+-- of the atlas. Returns false, with the texture untouched, when the client lacks the art.
+function Compat.SetAtlasPart(texture, name, part)
+    local info = atlasInfo(name)
+    if type(info) ~= "table" then
+        return false
+    end
+    local file = info.file or info.filename
+    local left, right, top, bottom =
+        info.leftTexCoord, info.rightTexCoord, info.topTexCoord, info.bottomTexCoord
+    if not (file and left and right and top and bottom) then
+        return false
+    end
+    local width, height = right - left, bottom - top
+    texture:SetTexture(file)
+    texture:SetTexCoord(left + width * part.left, left + width * part.right,
+        top + height * part.top, top + height * part.bottom)
+    return true
 end
 
 -- Frame art (004, contracts/ui-skin.md § ns.Compat): the game's nine-slice helper and the round

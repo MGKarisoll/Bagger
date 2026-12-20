@@ -334,3 +334,15 @@ medallion 42 at (-5, 9) with a rim of 2. The overhang is that of the visible art
 of the pieces' transparent margins that G2b printed. The close button's place is an estimate.
 Whether `C_Texture.GetAtlasInfo` knows the seven names was not tested (G1c was skipped): if
 `/bagger debug` prints `skin: plain` in V1, that is the first thing to check.
+
+### The game's own ring (T031), 2026-12-20
+
+- After seeing the window the user asked to "use default frame icon ring instead of golden". The ring
+  is a closed circle inside the atlas `UI-Frame-PortraitMetal-CornerTopLeft`: 60 of its 95 units,
+  from 0.084 to 0.716 across and 0.077 to 0.706 down (pixels of the G2a screenshot, to about 1 unit).
+  That part, cropped round with the mask of G3, can be drawn at any size.
+- The user tried it on the live window and chose "`/run BSZ(50,16,-12)` looks good": ring 50, icon 0.88
+  of it (44), centre (16, -12). No screenshot and no printed atlas fields were sent, so the code reads
+  the file as `file` or `filename` and falls back to the gold ring.
+- The ring ends 37 below the window's top edge. `inset.top` is 30 instead of 26, so the first slot
+  starts at 38. The legend shares the insets and gets the same 4 units under its title bar.

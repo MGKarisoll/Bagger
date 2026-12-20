@@ -25,7 +25,9 @@ grey metallic border. Its parts:
 
 **Decisions by the user after the in-game gates (2026-12-20)**: on this client the game's frame art
 is bronze-gold, not grey; "the bronze-gold border is fine". The corner ring is smaller than the
-reference's and drawn by Bagger: "use the drawn ring at 42/38" (ring and icon size in UI units).
+reference's and drawn separately from the border. First a flat gold one ("use the drawn ring at 42/38"); after
+seeing the window, the game's own ring art at 50 units ("use default frame icon ring instead of
+golden", "`/run BSZ(50,16,-12)` looks good").
 
 ## User Scenarios & Testing *(mandatory)*
 

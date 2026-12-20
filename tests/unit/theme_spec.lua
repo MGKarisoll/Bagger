@@ -138,10 +138,11 @@ describe("Theme", function()
             end
         end)
 
-        it("has the drawn ring of 42 around an icon of 38 in the metal tier", function()
+        it("has a ring of 50 centred at (16, -12) around an icon of 44 in the metal tier (T031)", function()
             local icon = Theme.METRICS.metal.medallion
-            assert.equal(42, icon.size)
-            assert.equal(38, icon.size - 2 * icon.rim)
+            assert.equal(50, icon.size)
+            assert.equal(44, icon.size - 2 * icon.rim)
+            assert.same({ 16, -12 }, { icon.x + icon.size / 2, icon.y - icon.size / 2 })
         end)
     end)
 
@@ -167,6 +168,13 @@ describe("Theme", function()
                 assert.is_string(name)
             end
         end)
+    end)
+
+    it("names the art of the ring and the part of it to show", function()
+        assert.is_string(Theme.RING.atlas)
+        local part = Theme.RING.part
+        assert.is_true(0 <= part.left and part.left < part.right and part.right <= 1)
+        assert.is_true(0 <= part.top and part.top < part.bottom and part.bottom <= 1)
     end)
 
     describe("PickFont", function()

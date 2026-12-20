@@ -9,7 +9,7 @@ The look of all Bagger frames for this session (research R1, R2).
 
 | Value | Meaning |
 |-------|---------|
-| `metal` | The game's nine-piece metal frame; the corner ring is drawn by Bagger |
+| `metal` | The game's nine-piece metal frame; the game's portrait ring is drawn separately, smaller |
 | `plain` | Bagger-drawn lines and strips in solid colours (fallback, always available) |
 
 - Decided once, the first time a frame is skinned, from `Capabilities`; never changes back to
@@ -36,6 +36,7 @@ argument, gives `plain`.
 | `COLORS.border` | grey of the plain border line |
 | `COLORS.rim` | gold of a button rim; `COLORS.rimOn` brighter gold for the on / busy state |
 | `COLORS.boxFill`, `COLORS.boxRim` | counter box |
+| `RING` | atlas with the game's portrait ring, and the part of it to show (metal tier; not needed for the tier decision, its fallback is a gold ring) |
 | `FONTS.title`, `FONTS.readout`, `FONTS.inactive` | ordered candidate lists of client font object names (research R8) |
 | `ICON` | texture path of the corner icon |
 | `WINDOW_LAYOUT`, `PANEL_LAYOUT` | layout names for the metal tier |
@@ -50,7 +51,7 @@ SC-006); both tiers have every metric.
 
 | Field | Meaning |
 |-------|---------|
-| `inset.left/right/top/bottom` | room the chrome takes inside the window; `top` includes the title bar, `bottom` the footer |
+| `inset.left/right/top/bottom` | room the chrome takes inside the window; `top` includes the title bar and the room the corner icon needs, `bottom` the footer |
 | `overhang.left/right/top/bottom` | how far art reaches outside the window rectangle |
 | `titleHeight`, `footerHeight` | heights of the two bars inside the insets |
 | `buttonSize` | side of a title-bar button: 22 in both tiers; may be more than `titleHeight`, never more than the close button |

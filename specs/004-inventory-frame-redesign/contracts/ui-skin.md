@@ -23,7 +23,7 @@ of those contracts are unchanged. Shapes: [data-model.md](../data-model.md).
 |------|-------------|------|
 | Border | Narrow metal edge (bronze-gold on this client) on four sides with corner pieces (`metal`), or a 1 px grey line (`plain`) | FR-001, FR-019 |
 | Title bar | Strip across the top, darker than the body; title `ns.L.TITLE` in the title font, one line, shortened when it does not fit | FR-002, FR-010 |
-| Corner icon | Bag icon at the top-left corner, overlapping the border; round in a flat gold ring drawn by Bagger, 42 with an icon of 38 (`metal`), or square with a gold rim (`plain`); no mouse input | FR-003 |
+| Corner icon | Bag icon at the top-left corner, overlapping the border; round in the game's portrait ring at 50 with an icon of 44 (`metal`; a flat gold ring when that art is missing), or square with a gold rim (`plain`); no mouse input | FR-003 |
 | Body | Near-black, slightly see-through; the grid is set in by the tier's insets plus the grid's own padding (8) | FR-004 |
 | Close button | Standard close button at the top right; closes the window | FR-005 |
 | Buttons | Right to left: close, legend `?`, groups, sort. Three identical squares of 22, as high as the visible close button (in `metal` they cover the border lines around the title strip): dark fill, 1 px gold rim, square highlight on hover | FR-006 |
@@ -47,6 +47,7 @@ the keyring row unchanged. Opens beside the window with a gap that keeps the two
 | Member | Contract |
 |--------|----------|
 | `Theme.COLORS`, `Theme.FONTS`, `Theme.ICON`, `Theme.WINDOW_LAYOUT`, `Theme.PANEL_LAYOUT`, `Theme.METAL_ATLASES`, `Theme.METRICS` | Constants (data-model § Theme, § Metrics) |
+| `Theme.RING` | The atlas that holds the game's portrait ring (`atlas`) and the fractions of it to show (`part`) |
 | `Theme.PickTier(caps)` | `"metal"` when `caps.windowLayout`, `caps.panelLayout` and `caps.atlases` are all `true`; else `"plain"`. Never errors on nil or a non-table |
 | `Theme.WindowSize(gridW, gridH, tier, minWidth)` | Returns `width, height` (data-model § Derived). Unknown tier is treated as `plain` |
 | `Theme.GridOrigin(tier)` | Returns `x, y` of the grid's top-left corner inside the window |
@@ -72,6 +73,7 @@ the keyring row unchanged. Opens beside the window with a gap that keeps the two
 |--------|----------|
 | `Compat.HasNineSlice(layoutName)` | True when the game's frame helper exists and knows the layout. Never errors |
 | `Compat.ApplyNineSlice(frame, layoutName)` | Applies the layout inside `pcall`; returns true on success |
+| `Compat.SetAtlasPart(texture, name, part)` | Shows a part of an atlas (fractions left, right, top, bottom); returns false, with the texture untouched, when the client lacks the art. Never errors |
 | `Compat.MaskRound(texture)` | Crops a texture to a circle with the game's portrait mask (file ID 130924, gate G3); returns false when the client cannot mask |
 | `Compat.SetPortrait(texture, path)` | Shows `path` round on `texture` with the first available method; returns `"portrait"`, `"mask"` or `"square"` |
 
