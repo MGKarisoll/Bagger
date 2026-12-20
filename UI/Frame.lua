@@ -81,6 +81,71 @@ function UI.BuildGroupsButton(parent, legendButton)
     return button
 end
 
+-- The sort button (003, FR-001..FR-003, FR-013), left of the groups button -----------------------
+-- Art: the default clean-up atlas when the client has it, else the fallback below. The fallback
+-- is fixed here from gate G3 (2026-12-20: the broom icon exists on this client), because a
+-- missing texture path cannot be noticed at run time (research R7). The atlas lookup lives in
+-- ns.Compat.HasAtlas.
+local SORT_ATLAS = "bags-button-autosort-up"
+local SORT_FALLBACK_TEXTURE = "Interface\\Icons\\INV_Pet_Broom"
+
+local function sortActive()
+    return ns.Sorter ~= nil and ns.Sorter.IsActive()
+end
+
+local function showSortTooltip(button)
+    GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
+    GameTooltip:SetText(sortActive() and ns.L.SORT_CANCEL or ns.L.SORT)
+    GameTooltip:Show()
+end
+
+-- An ordinary (non-secure) 20x20 icon button. A click starts a sort, or cancels the running one;
+-- nothing else starts a sort (FR-004).
+function UI.BuildSortButton(parent, groupsButton)
+    local button = CreateFrame("Button", nil, parent)
+    button:SetSize(20, 20)
+    button:SetPoint("RIGHT", groupsButton, "LEFT", 0, 0)
+    if type(button.SetNormalAtlas) == "function" and ns.Compat.HasAtlas(SORT_ATLAS) then
+        button:SetNormalAtlas(SORT_ATLAS)
+    else
+        button:SetNormalTexture(SORT_FALLBACK_TEXTURE)
+    end
+    button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    button:SetScript("OnClick", function()
+        if ns.Sorter then
+            ns.Sorter.Start()
+        end
+    end)
+    button:SetScript("OnEnter", showSortTooltip)
+    button:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+    return button
+end
+
+-- Busy look while a sort runs: highlight locked and the icon desaturated. The button stays
+-- enabled, because a click during a run cancels it. Called by ns.Sorter after every state change.
+function UI.UpdateSortButton()
+    local button = frame and frame.sortButton
+    if not button then
+        return
+    end
+    local active = sortActive()
+    if active then
+        button:LockHighlight()
+    else
+        button:UnlockHighlight()
+    end
+    local icon = button:GetNormalTexture()
+    if icon and icon.SetDesaturated then
+        icon:SetDesaturated(active)
+    end
+    -- The pointer is on the button: show the tooltip of the new state.
+    if GameTooltip.IsOwned and GameTooltip:IsOwned(button) then
+        showSortTooltip(button)
+    end
+end
+
 -- Creates BaggerFrame once; later calls return the same frame. Hidden by default.
 function UI.BuildFrame()
     if frame then
@@ -126,6 +191,8 @@ function UI.BuildFrame()
     frame.legendButton = UI.BuildLegendButton(frame, close)
     frame.groupsButton = UI.BuildGroupsButton(frame, frame.legendButton)
     UI.UpdateGroupsButton()
+    frame.sortButton = UI.BuildSortButton(frame, frame.groupsButton)
+    UI.UpdateSortButton()
 
     -- Item buttons are placed here by T022.
     local content = CreateFrame("Frame", nil, frame)
