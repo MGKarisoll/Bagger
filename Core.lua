@@ -67,7 +67,11 @@ local function printDebug()
     end
 
     local IB = ns.ItemButtons
-    say("empty slot art: " .. tostring(IB and IB.emptySlotArt or "not chosen yet (open the bags)"))
+    -- Choosing the look needs no bag window, so the lines are there before the bags are first opened.
+    local look = IB and IB.Look and ns.SlotLook and IB.Look()
+    for _, piece in ipairs({ "background", "border", "quality" }) do
+        say("slot " .. piece .. ": " .. (look and ns.SlotLook.Describe(look, piece) or "not loaded"))
+    end
     say("skin: " .. (ns.Skin and tostring(ns.Skin.Tier()) or "not loaded"))
 
     if IB and IB.DiagnosticLine then
