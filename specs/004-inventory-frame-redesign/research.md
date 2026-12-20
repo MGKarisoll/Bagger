@@ -291,6 +291,13 @@ Run by the user in game. What the screenshots show is Claude's reading, not the 
   from 2 to 20 below the top edge, its lower line and shadow down to 26. The portrait ring
   reaches about 50 below the top edge. Accurate to about 1 unit; V2-V4 confirm them in game.
 - **Open**: G2c (the same command in combat).
+- **Corner icon, the user's wish** on 2026-12-20: "size 50 looks good, but make frame circle radius
+  less". The 50 is the icon on the test frame at TOPLEFT (-1, 3), the same centre as 58 at (-5, 7)
+  in G3; it replaces the size in G3's decision.
+- **Open**: how the ring gets smaller. It is part of the atlas
+  `UI-Frame-PortraitMetal-CornerTopLeft` and cannot shrink alone: either the whole border art is
+  scaled, or the window uses the layout without a portrait and a separate, smaller ring. T017 sets
+  no medallion, grid start or title-bar numbers before the user has chosen.
 - Attempt to read the insets from the game's own map window (16:50:34, not a quickstart gate): the
   command failed with "attempt to perform arithmetic on a nil value" at `WorldMapFrameBg`, so a
   position call returned nil. Whether the map was open is not known. No insets were read.
