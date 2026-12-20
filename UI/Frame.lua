@@ -19,6 +19,7 @@ UI.layoutPending = false -- a re-layout was requested in combat; redone at PLAYE
 UI.lastRefreshMs = nil   -- duration of the last full refresh (SC-002)
 
 local frame
+local tier -- the look the window was built with (ns.Skin), "metal" or "plain"
 
 -- A 20x20 title-bar button with `text`. Falls back to a plain Button when the panel template is
 -- missing on this client.
@@ -173,18 +174,15 @@ function UI.BuildFrame()
         end
     end)
 
-    -- Plain backdrop texture: avoids relying on the backdrop API of a given client build.
-    local bg = frame:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints(frame)
-    bg:SetColorTexture(0.05, 0.05, 0.07, 0.92)
-
-    local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    title:SetPoint("TOPLEFT", frame, "TOPLEFT", UI.PADDING, -6)
-    title:SetText(ns.L.TITLE)
-    frame.title = title
+    -- Border, title bar, body and corner icon (004).
+    local chrome = ns.Skin.ApplyWindow(frame, { portrait = true })
+    tier = chrome.tier
+    local metrics = ns.Theme.METRICS[tier]
+    local inset = metrics.inset
 
     local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 2, 2)
+    close:SetSize(metrics.close.size, metrics.close.size)
+    close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", metrics.close.x, metrics.close.y)
     frame.closeButton = close
 
     frame.legendButton = UI.BuildLegendButton(frame, close)
@@ -193,15 +191,25 @@ function UI.BuildFrame()
     frame.sortButton = UI.BuildSortButton(frame, frame.groupsButton)
     UI.UpdateSortButton()
 
+    -- One line between the corner icon and the sort button; the client shortens it when it does
+    -- not fit (research R9).
+    local title = chrome.titleBar:CreateFontString(nil, "OVERLAY", ns.Skin.Font("title"))
+    local iconRight = metrics.medallion.x + metrics.medallion.size - inset.left
+    title:SetPoint("LEFT", chrome.titleBar, "LEFT", iconRight + metrics.margin, 0)
+    title:SetPoint("RIGHT", frame.sortButton, "LEFT", -metrics.margin, 0)
+    title:SetJustifyH("LEFT")
+    title:SetWordWrap(false)
+    title:SetText(ns.L.TITLE)
+    frame.title = title
+
     -- Item buttons are placed here by T022.
     local content = CreateFrame("Frame", nil, frame)
-    local inset = ns.Theme.METRICS[ns.Skin.Tier()].inset
     content:SetPoint("TOPLEFT", frame, "TOPLEFT", inset.left, -inset.top)
     content:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset.right, inset.bottom)
     frame.content = content
     UI.content = content
 
-    local footer = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local footer = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     footer:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", UI.PADDING, 6)
     frame.footer = footer
     UI.footer = footer
@@ -499,7 +507,6 @@ local function layoutAll()
 
     local sections = ns.Layout.Group(ns.Inventory:OrderedSlots())
     local layout = ns.Layout.Compute(sections, { separateGroups = UI.GetSeparateGroups() })
-    local tier = ns.Skin.Tier()
     local originX, originY = ns.Theme.GridOrigin(tier)
 
     generation = generation + 1
