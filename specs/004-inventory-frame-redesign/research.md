@@ -246,12 +246,15 @@ Run by the user in game.
   client, `CreateMaskTexture` does. `Compat.SetPortrait` therefore takes its mask step here.
 - G3b as written would show the square icon on this client, so it is replaced by a variant that
   puts a mask with `Interface\CharacterFrame\TempPortraitAlphaMask` on the icon.
-- G3b, partial: the user's cropped screenshot shows the bag icon, square, with its normal icon
-  border (Claude's reading, not the user's words). `Theme.ICON` therefore exists on this client.
-  The crop shows neither the ring nor the test frame, no error was reported, and it is not known
-  whether it was taken before or after the mask command.
-- **Open**: whether the mask file exists here, and whether the icon is round and sits in the ring. `Compat.SetPortrait` uses the same path. A missing file raises no error, so the function
-  would still return `"mask"`: only the screenshot can tell.
+- G3b: the user's cropped screenshot shows the bag icon, square, with its normal icon border
+  (Claude's reading, not the user's words). `Theme.ICON` therefore exists on this client.
+- After the mask command, in the user's words: "it stayed square after the second command". No error
+  was reported. That mask file has no visible effect here; whether it is missing or not usable as
+  a mask is not known.
+- **Consequence**: `Compat.SetPortrait` uses that same path, so in the metal tier it would show a
+  square icon and still return `"mask"`. It has to change before the metal tier is switched on:
+  another mask, or no mask step and the square icon (research R4).
+- **Open**: which mask the game's own portrait uses, and whether the icon sits in the ring.
 
 ### G4 - close button (T004): template's look kept, 2026-12-20
 
