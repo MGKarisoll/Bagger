@@ -411,7 +411,22 @@ S4, what is known and what is not:
      item the client does not count as a reagent. The stow is refused, remembered for that run
      only, and tried again on the next click (R10). No Bagger message is printed in this case.
 - Either way the rule "a bag accepts what its family mask says" (R10) is not enough for the
-  reagent bag on this client. The fix needs the gate output asked for in T035's follow-up task.
+  reagent bag on this client.
+
+S4, reading of 2026-12-20 (`/run print(NUM_BAG_SLOTS, NUM_REAGENTBAG_SLOTS) for b=1,5 do print(b,
+C_Container.GetContainerNumSlots(b), C_Container.GetContainerNumFreeSlots(b)) end`):
+
+| Printed | Meaning |
+|---------|---------|
+| `4 1` | `NUM_BAG_SLOTS` 4, `NUM_REAGENTBAG_SLOTS` 1: bag 5 is the reagent bag |
+| `1 14 7 0`, `2 14 4 0`, `3 12 8 0`, `4 12 11 0` | bags 1 to 4: slots, free slots, family 0 |
+| `5 8 4 0` | the reagent bag: 8 slots, 4 free, **family 0** |
+
+Explanation 1 is confirmed: the reagent bag reports family 0, so the sorter took its slots for
+general-purpose slots. The second line asked for (items with a family other than 0) was not
+pasted; it is not needed for the fix. Whether Bagger printed its own chat line was not answered.
+Fix: task T038 (the reagent bag is a specialty bag of its own, told by its bag ID, not by its
+family).
 
 ### S7 to S21: reported 2026-12-20
 
