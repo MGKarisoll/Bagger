@@ -307,3 +307,14 @@ Run by the user in game. What the screenshots show is Claude's reading, not the 
   `PortraitContainer`, `NineSlice`, `TopTileStreaks`, `InsetBorderTop`, `Underlay`, `CloseButton`
   and `MaximizeMinimizeFrame`.
 - The game was running Bagger 0.2.0, not this branch.
+- Trial of a separate, smaller ring (2026-12-20, 300 x 200 test frame), run by the user; no error
+  reported. Read by Claude from the screenshot's pixels, accurate to about 1 unit:
+  - `ButtonFrameTemplateNoPortrait` draws on this client: the same border and title strip, a plain
+    top-left corner, corners joined. This also covers the legend.
+  - A gold `SetColorTexture` disc of 42 with the mask of G3 and the round icon of 38 on top, centred
+    at (16, -12), gives a flat gold ring that ends about 33 below the top edge.
+  - This layout's left border starts 4 units inside the frame and ends at 10; the other sides are
+    as measured above. A body that fills the whole frame shows as a dark 4-unit strip outside the
+    left border.
+  - The icon's own grey edge lines show inside the ring; cropping the texture would remove them.
+- **Open**: the user has not chosen between this ring, another size and the scaled border.
