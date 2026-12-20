@@ -752,3 +752,297 @@ describe("Sort.NewRun (normal path)", function()
         assert.same({}, other.moves)
     end)
 end)
+
+describe("Sort.NewRun (stop rules)", function()
+    local Sort, run, slots, action, move
+
+    -- Every stop leaves the run IDLE for good (FR-004).
+    local function assertStopped(result, reason)
+        assert.same({ type = "stop", reason = reason }, result)
+        assert.equal("IDLE", run.state)
+        assert.is_false(run:IsActive())
+        assert.same({ type = "wait" }, run:OnSettled(slots, goodEnv()))
+        assert.same({ type = "wait" }, run:OnLock(slots, goodEnv(), 0, 1, false))
+        assert.same({ type = "wait" }, run:OnLock(slots, goodEnv(), 0, 1, true))
+        assert.is_false(run:IsActive())
+    end
+
+    before_each(function()
+        Sort = newNS().Sort
+        run = Sort.NewRun()
+        slots = join(
+            bag(0, { { "JUNK", 30 }, { "MISC", 40 }, { "QUEST", 10 }, false }),
+            bag(1, { { "EQUIPMENT", 20 }, { "QUEST", 11 }, { "CONSUMABLE", 60, { count = 3, maxStack = 20 } } }),
+            bag(-1, { { "MISC", 9 } }, { keyring = true, specialty = true }))
+        action = run:Start(slots, goodEnv())
+        move = action.moves[1]
+    end)
+
+    describe("repeats the Start checks on every event", function()
+        local cases = {
+            { "UNAVAILABLE", { canMove = false, inCombat = true } },
+            { "COMBAT", { inCombat = true, cursorBusy = true } },
+            { "CURSOR", { cursorBusy = true, windowShown = false } },
+            { "WINDOW", { windowShown = false } },
+        }
+        for _, case in ipairs(cases) do
+            it(case[1] .. " at OnSettled", function()
+                perform(slots, action)
+                unlockAll(slots)
+                assertStopped(run:OnSettled(slots, goodEnv(case[2])), case[1])
+            end)
+
+            it(case[1] .. " at OnLock, also while the batch is still out", function()
+                perform(slots, action)
+                assertStopped(run:OnLock(slots, goodEnv(case[2]), move.fromBag, move.fromSlot, true), case[1])
+            end)
+        end
+    end)
+
+    it("a flush while the batch's slots are still locked waits and is not STUCK", function()
+        -- Something else updated the bags before the server answered the move.
+        find(slots, move.fromBag, move.fromSlot).facts.locked = true
+        find(slots, move.toBag, move.toSlot).facts.locked = true
+        assert.same({ type = "wait" }, run:OnSettled(slots, goodEnv()))
+        assert.is_true(run:IsActive())
+        -- The answer arrives: the slots change and unlock.
+        unlockAll(slots)
+        apply(slots, move)
+        assert.equal("move", run:OnLock(slots, goodEnv(), move.toBag, move.toSlot, false).type)
+    end)
+
+    describe("CHANGED", function()
+        it("when loot arrived in an empty slot outside the batch", function()
+            perform(slots, action)
+            unlockAll(slots)
+            local free = find(slots, 0, 4)
+            free.facts, free.category = facts(77), "MISC"
+            assertStopped(run:OnSettled(slots, goodEnv()), "CHANGED")
+        end)
+
+        it("when an item outside the batch was used up", function()
+            perform(slots, action)
+            unlockAll(slots)
+            find(slots, 1, 3).facts.count = 2
+            assertStopped(run:OnSettled(slots, goodEnv()), "CHANGED")
+        end)
+
+        it("when a slot outside the batch was emptied", function()
+            perform(slots, action)
+            unlockAll(slots)
+            local used = find(slots, 1, 3)
+            used.facts, used.category = nil, nil
+            -- The flush came first; the unlock completes the pair.
+            find(slots, move.toBag, move.toSlot).facts.locked = true
+            assert.same({ type = "wait" }, run:OnSettled(slots, goodEnv()))
+            unlockAll(slots)
+            assertStopped(run:OnLock(slots, goodEnv(), move.toBag, move.toSlot, false), "CHANGED")
+        end)
+
+        it("when the number of sortable slots changed (a bag was swapped)", function()
+            perform(slots, action)
+            unlockAll(slots)
+            slots[#slots + 1] = slot(2, 1)
+            assertStopped(run:OnSettled(slots, goodEnv()), "CHANGED")
+        end)
+
+        it("is checked before STUCK, but only once the batch has settled", function()
+            find(slots, 1, 3).facts.count = 2
+            find(slots, move.fromBag, move.fromSlot).facts.locked = true
+            assert.same({ type = "wait" }, run:OnSettled(slots, goodEnv()))
+            unlockAll(slots)
+            assertStopped(run:OnSettled(slots, goodEnv()), "CHANGED")
+        end)
+
+        it("not for a keyring slot", function()
+            perform(slots, action)
+            unlockAll(slots)
+            local key = find(slots, -1, 1)
+            key.facts, key.category = nil, nil
+            assert.equal("move", run:OnSettled(slots, goodEnv()).type)
+        end)
+    end)
+
+    describe("STUCK", function()
+        it("when the batch settled, is unlocked and its slots are unchanged", function()
+            assertStopped(run:OnSettled(slots, goodEnv()), "STUCK")
+        end)
+
+        it("not before the flush", function()
+            assert.same({ type = "wait" }, run:OnLock(slots, goodEnv(), move.fromBag, move.fromSlot, false))
+            assert.is_true(run:IsActive())
+        end)
+
+        it("when the steps reach the limit of 3 x the sortable slots", function()
+            assert.equal(3 * 7, run.limit)
+            run.limit = 2
+            perform(slots, action)
+            unlockAll(slots)
+            action = run:OnSettled(slots, goodEnv())
+            assert.equal("move", action.type)
+            assert.equal(2, run.steps)
+            perform(slots, action)
+            unlockAll(slots)
+            assertStopped(run:OnSettled(slots, goodEnv()), "STUCK")
+        end)
+
+        it("the limit is taken at the start and does not stop an ordinary run", function()
+            local last = drive(run, slots, goodEnv(), action)
+            assert.same({ type = "done" }, last)
+            assert.is_true(run.steps < run.limit)
+        end)
+
+        it("OnRefused for a place move", function()
+            assert.equal("place", move.kind)
+            assertStopped(run:OnRefused(slots, goodEnv(), move), "STUCK")
+        end)
+
+        it("OnRefused from IDLE returns wait", function()
+            run:Stop("WINDOW")
+            assert.same({ type = "wait" }, run:OnRefused(slots, goodEnv(), move))
+        end)
+    end)
+
+    describe("PLAYER", function()
+        it("when a slot outside the batch gets locked", function()
+            find(slots, 1, 3).facts.locked = true
+            assertStopped(run:OnLock(slots, goodEnv(), 1, 3, true), "PLAYER")
+        end)
+
+        it("when a keyring slot gets locked", function()
+            assertStopped(run:OnLock(slots, goodEnv(), -1, 1, true), "PLAYER")
+        end)
+
+        it("when the event has no slot (equipped gear), locked or not", function()
+            assertStopped(run:OnLock(slots, goodEnv(), 16, nil, true), "PLAYER")
+            action = run:Start(slots, goodEnv())
+            assert.equal("move", action.type)
+            assertStopped(run:OnLock(slots, goodEnv(), 16, nil, false), "PLAYER")
+        end)
+
+        it("is decided before the Start checks", function()
+            assertStopped(run:OnLock(slots, goodEnv({ inCombat = true }), 1, 3, true), "PLAYER")
+        end)
+
+        it("not for a lock event on the batch's own slots", function()
+            find(slots, move.fromBag, move.fromSlot).facts.locked = true
+            assert.same({ type = "wait" }, run:OnLock(slots, goodEnv(), move.fromBag, move.fromSlot, true))
+            find(slots, move.toBag, move.toSlot).facts.locked = true
+            assert.same({ type = "wait" }, run:OnLock(slots, goodEnv(), move.toBag, move.toSlot, true))
+            assert.is_true(run:IsActive())
+        end)
+
+        it("not for an unlock outside the batch", function()
+            assert.same({ type = "wait" }, run:OnLock(slots, goodEnv(), 1, 3, false))
+            assert.is_true(run:IsActive())
+        end)
+    end)
+
+    describe("a LOCKED plan", function()
+        before_each(function()
+            run:Stop("CANCELLED")
+            -- The first move needs slot 0:1, which is locked.
+            find(slots, 0, 1).facts.locked = true
+            action = run:Start(slots, goodEnv())
+        end)
+
+        it("waits with an empty batch", function()
+            assert.equal("wait", action.type)
+            assert.is_true(action.locked)
+            assert.is_true(run:IsActive())
+            assert.same({}, run.moves)
+            assert.equal(0, run.steps)
+        end)
+
+        it("changes the token once, when the wait begins", function()
+            local token = run.token
+            local again = run:OnSettled(slots, goodEnv())
+            assert.same({ type = "wait" }, again)
+            assert.equal(token, run.token)
+        end)
+
+        it("is planned again at the unlock", function()
+            unlock(slots, 0, 1)
+            local nextAction = run:OnLock(slots, goodEnv(), 0, 1, false)
+            assert.equal("move", nextAction.type)
+            assert.equal(1, run.steps)
+            assert.same({ type = "done" }, (drive(run, slots, goodEnv(), nextAction)))
+        end)
+
+        it("is planned again at a flush", function()
+            unlock(slots, 0, 1)
+            assert.equal("move", run:OnSettled(slots, goodEnv()).type)
+        end)
+
+        it("a new lock during the wait is the player", function()
+            find(slots, 1, 3).facts.locked = true
+            assertStopped(run:OnLock(slots, goodEnv(), 1, 3, true), "PLAYER")
+        end)
+
+        it("a change during the wait gives CHANGED", function()
+            find(slots, 1, 3).facts.count = 1
+            assertStopped(run:OnSettled(slots, goodEnv()), "CHANGED")
+        end)
+
+        it("after a move, waits and is not STUCK", function()
+            run:Stop("CANCELLED")
+            unlockAll(slots)
+            action = run:Start(slots, goodEnv())
+            perform(slots, action)
+            unlockAll(slots)
+            -- The next move needs a slot the game still holds locked.
+            local probe = Sort.NextMoves(slots)[1]
+            find(slots, probe.fromBag, probe.fromSlot).facts.locked = true
+            local token = run.token
+            local waiting = run:OnSettled(slots, goodEnv())
+            assert.equal("wait", waiting.type)
+            assert.is_true(waiting.locked)
+            assert.are_not.equal(token, run.token)
+            assert.is_true(run:IsActive())
+            unlockAll(slots)
+            assert.equal("move", run:OnLock(slots, goodEnv(), probe.fromBag, probe.fromSlot, false).type)
+        end)
+    end)
+
+    describe("NOT_READY", function()
+        it("stops at Start", function()
+            run:Stop("CANCELLED")
+            find(slots, 1, 1).facts.maxStack = nil
+            assertStopped(run:Start(slots, goodEnv()), "NOT_READY")
+        end)
+
+        it("stops when found later", function()
+            perform(slots, action)
+            unlockAll(slots)
+            find(slots, 1, 2).facts.quality = nil
+            assertStopped(run:OnSettled(slots, goodEnv()), "NOT_READY")
+        end)
+    end)
+
+    it("every stop reason is one of the data model's", function()
+        local known = {}
+        for _, reason in ipairs({ "COMBAT", "COMBAT_STARTED", "CURSOR", "PLAYER", "CHANGED", "WINDOW",
+            "INTERACTION", "NOT_READY", "TIMEOUT", "STUCK", "UNAVAILABLE", "CANCELLED" }) do
+            known[reason] = true
+        end
+        local function check(result)
+            assert.equal("stop", result.type)
+            assert.is_true(known[result.reason] == true, tostring(result.reason))
+        end
+        check(run:OnSettled(slots, goodEnv()))                              -- STUCK
+        check(run:Start(slots, goodEnv({ canMove = false })))               -- UNAVAILABLE
+        check(run:Start(slots, goodEnv({ inCombat = true })))               -- COMBAT
+        check(run:Start(slots, goodEnv({ cursorBusy = true })))             -- CURSOR
+        check(run:Start(slots, goodEnv({ windowShown = false })))           -- WINDOW
+        run:Start(slots, goodEnv())
+        check(run:Start(slots, goodEnv()))                                  -- CANCELLED
+        run:Start(slots, goodEnv())
+        check(run:OnLock(slots, goodEnv(), 16, nil, true))                  -- PLAYER
+        run:Start(slots, goodEnv())
+        find(slots, 1, 3).facts.count = 1
+        find(slots, move.fromBag, move.fromSlot).facts.itemID = 99
+        check(run:OnSettled(slots, goodEnv()))                              -- CHANGED
+        find(slots, 1, 1).facts.classID = nil
+        check(run:Start(slots, goodEnv()))                                  -- NOT_READY
+    end)
+end)
