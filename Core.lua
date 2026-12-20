@@ -8,6 +8,8 @@ ns.Core = Core
 local function say(msg)
     print("|cff66ccffBagger|r " .. tostring(msg))
 end
+-- Chat line with the addon's prefix; used by ns.Sorter for its stop messages (003).
+Core.Say = say
 
 -- Ordered login steps (run on PLAYER_LOGIN, T025). Each runs under pcall, so one broken module
 -- reports a one-line error and the rest still start. Order matters:
@@ -22,6 +24,7 @@ end
 --                   scaled units (Frame.lua re-applies it itself only when the scale changes)
 --   InstallHooks    bag-opening post-hooks, once the frame exists
 --   RegisterEvents  so no event arrives before the first layout exists
+--   Sorter.RegisterEvents  the events that stop a running sort (003), after the inventory's
 --   UI:UpdateMoney  last: the gold amount is correct before the window is first shown (FR-016)
 local loginSteps = {
     { "ItemButtons.Init", function() ns.ItemButtons.Init() end },
@@ -32,6 +35,7 @@ local loginSteps = {
     { "UI.RestorePosition", function() ns.UI.RestorePosition() end },
     { "UI.InstallHooks", function() ns.UI.InstallHooks() end },
     { "Inventory.RegisterEvents", function() ns.Inventory.RegisterEvents() end },
+    { "Sorter.RegisterEvents", function() ns.Sorter.RegisterEvents() end },
     { "UI:UpdateMoney", function() if ns.UI and ns.UI.UpdateMoney then ns.UI:UpdateMoney() end end },
 }
 
@@ -42,9 +46,11 @@ local function printDebug()
 
     local C = ns.Compat
     if C then
-        say(("Compat: HasContainerAPI=%s HasInstantInfo=%s HasQuestInfo=%s HasBagFamily=%s"):format(
+        say(("Compat: HasContainerAPI=%s HasInstantInfo=%s HasQuestInfo=%s HasBagFamily=%s"
+            .. " HasPickup=%s HasItemFamily=%s"):format(
             tostring(C.HasContainerAPI), tostring(C.HasInstantInfo),
-            tostring(C.HasQuestInfo), tostring(C.HasBagFamily)))
+            tostring(C.HasQuestInfo), tostring(C.HasBagFamily),
+            tostring(C.HasPickup), tostring(C.HasItemFamily)))
         local keyring = C.KeyringBag()
         say(("keyring bag: %s, slots: %s"):format(
             keyring and tostring(keyring) or "none", keyring and tostring(C.GetNumSlots(keyring)) or "n/a"))

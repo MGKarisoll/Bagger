@@ -464,3 +464,191 @@ describe("Inventory events", function()
         assert.is_nil(registered.QUEST_REMOVED)
     end)
 end)
+
+-- 003 (contracts/sort.md § ns.Inventory): rec.family and the two notifications to ns.Sorter.
+describe("Inventory for sorting", function()
+    local ns, bags, families, keyring, log
+
+    before_each(function()
+        _G.NUM_BAG_SLOTS = 4
+        bags, families, keyring, log = {}, {}, nil, {}
+        _G.InCombatLockdown = function() return false end
+        _G.C_Timer = { After = function() end }
+        ns = {
+            Classifier = { Classify = function() return "MISC", false end },
+            Compat = {
+                MaxBag = function() return 4 end,
+                KeyringBag = function() return keyring end,
+                GetNumSlots = function(bag) return bags[bag] and #bags[bag] or 0 end,
+                GetSlotFacts = function(bag, slot) return bags[bag][slot] or nil end,
+                GetBagFamily = function(bag) return families[bag] or 0 end,
+            },
+            UI = {
+                Refresh = function() log[#log + 1] = "refresh" end,
+                RefreshButtons = function() log[#log + 1] = "buttons" end,
+            },
+        }
+        load.load("Inventory.lua", ns)
+    end)
+
+    after_each(function()
+        _G.NUM_BAG_SLOTS, _G.InCombatLockdown, _G.C_Timer = nil, nil, nil
+    end)
+
+    local function withSorter()
+        ns.Sorter = {
+            OnBagsSettled = function() log[#log + 1] = "settled" end,
+            OnLockChanged = function(bag, slot)
+                local rec = slot and ns.Inventory.slots[bag] and ns.Inventory.slots[bag][slot]
+                log[#log + 1] = { "lock", bag, slot, rec and rec.facts and rec.facts.locked }
+            end,
+        }
+    end
+
+    describe("rec.family", function()
+        it("is the bag's family, 0 for general-purpose bags", function()
+            bags[0] = { false, { itemID = 1 } }
+            bags[1] = { false }
+            bags[2] = { false, false }
+            families[2] = 8
+            ns.Inventory.ScanAll()
+            assert.equal(0, ns.Inventory.slots[0][1].family)
+            assert.equal(0, ns.Inventory.slots[0][2].family)
+            assert.equal(0, ns.Inventory.slots[1][1].family)
+            assert.equal(8, ns.Inventory.slots[2][1].family)
+            assert.equal(8, ns.Inventory.slots[2][2].family)
+        end)
+
+        it("is 0 for the keyring, whatever the API says", function()
+            keyring = -1
+            bags[-1] = { false, { itemID = 9 } }
+            families[-1] = 256
+            ns.Inventory.ScanAll()
+            assert.equal(0, ns.Inventory.slots[-1][1].family)
+            assert.equal(0, ns.Inventory.slots[-1][2].family)
+            assert.is_true(ns.Inventory.slots[-1][1].specialty)
+        end)
+
+        it("is re-read when a bag is swapped", function()
+            bags[1] = { false }
+            ns.Inventory.ScanBag(1)
+            assert.equal(0, ns.Inventory.slots[1][1].family)
+            families[1] = 4
+            ns.Inventory.ScanBag(1)
+            assert.equal(4, ns.Inventory.slots[1][1].family)
+            families[1] = nil
+            ns.Inventory.ScanBag(1)
+            assert.equal(0, ns.Inventory.slots[1][1].family)
+        end)
+    end)
+
+    -- T038: the reagent bag reports family 0 but is a specialty bag (checklist S4).
+    describe("rec.reagentBag", function()
+        before_each(function()
+            ns.Compat.MaxBag = function() return 5 end
+            ns.Compat.IsReagentBag = function(bag) return bag == 5 end
+        end)
+
+        it("marks the reagent bag as a specialty bag although its family is 0", function()
+            bags[0] = { false }
+            bags[4] = { false }
+            bags[5] = { false, { itemID = 7 } }
+            ns.Inventory.ScanAll()
+            assert.is_true(ns.Inventory.slots[5][1].reagentBag)
+            assert.is_true(ns.Inventory.slots[5][2].reagentBag)
+            assert.is_true(ns.Inventory.slots[5][1].specialty)
+            assert.equal(0, ns.Inventory.slots[5][1].family)
+            assert.is_false(ns.Inventory.slots[0][1].reagentBag)
+            assert.is_false(ns.Inventory.slots[4][1].reagentBag)
+            assert.is_false(ns.Inventory.slots[4][1].specialty)
+        end)
+
+        it("is false for the keyring and for a family bag", function()
+            keyring = -1
+            bags[-1] = { false }
+            bags[2] = { false }
+            families[2] = 8
+            ns.Inventory.ScanAll()
+            assert.is_false(ns.Inventory.slots[-1][1].reagentBag)
+            assert.is_false(ns.Inventory.slots[2][1].reagentBag)
+            assert.is_true(ns.Inventory.slots[2][1].specialty)
+        end)
+
+        it("is nil-safe when Compat has no IsReagentBag", function()
+            ns.Compat.IsReagentBag = nil
+            bags[5] = { false }
+            ns.Inventory.ScanAll()
+            assert.is_false(ns.Inventory.slots[5][1].reagentBag)
+            assert.is_false(ns.Inventory.slots[5][1].specialty)
+        end)
+
+        it("leaves the reagent bag's slots out of the free/total numbers", function()
+            bags[0] = { false, { itemID = 1 } }
+            bags[5] = { false, false, { itemID = 7 } }
+            ns.Inventory.ScanAll()
+            local free, total = ns.Inventory:FreeAndTotal()
+            assert.equal(1, free)
+            assert.equal(2, total)
+        end)
+    end)
+
+    describe("Flush", function()
+        it("calls ns.Sorter.OnBagsSettled after the refresh request when a bag was rescanned", function()
+            withSorter()
+            bags[0] = { false }
+            ns.Inventory.OnEvent("BAG_UPDATE", 0)
+            ns.Inventory.OnEvent("BAG_UPDATE_DELAYED")
+            assert.same({ "refresh", "settled" }, log)
+        end)
+
+        it("does not call it when it returns early (no dirty bag)", function()
+            withSorter()
+            ns.Inventory.OnEvent("BAG_UPDATE_DELAYED")
+            ns.Inventory.Flush()
+            assert.same({}, log)
+        end)
+
+        it("is nil-safe without ns.Sorter or without the function", function()
+            bags[0] = { false }
+            ns.Inventory.OnEvent("BAG_UPDATE", 0)
+            assert.has_no.errors(function() ns.Inventory.OnEvent("BAG_UPDATE_DELAYED") end)
+            ns.Sorter = {}
+            ns.Inventory.OnEvent("BAG_UPDATE", 0)
+            assert.has_no.errors(function() ns.Inventory.OnEvent("BAG_UPDATE_DELAYED") end)
+        end)
+    end)
+
+    describe("ITEM_LOCK_CHANGED", function()
+        before_each(function()
+            bags[0] = { { itemID = 1, locked = false }, false }
+            ns.Inventory.ScanAll()
+        end)
+
+        it("calls ns.Sorter.OnLockChanged(bag, slot) after the slot was re-read", function()
+            withSorter()
+            bags[0][1] = { itemID = 1, locked = true }
+            ns.Inventory.OnEvent("ITEM_LOCK_CHANGED", 0, 1)
+            assert.same({ "lock", 0, 1, true }, log[#log])
+        end)
+
+        it("passes a nil slot through (equipped gear)", function()
+            withSorter()
+            ns.Inventory.OnEvent("ITEM_LOCK_CHANGED", 16, nil)
+            assert.same({ "lock", 16 }, log[#log])
+        end)
+
+        it("does not call it for other events", function()
+            withSorter()
+            ns.Inventory.OnEvent("BAG_UPDATE_COOLDOWN")
+            for _, entry in ipairs(log) do
+                assert.is_not_table(entry)
+            end
+        end)
+
+        it("is nil-safe without ns.Sorter or without the function", function()
+            assert.has_no.errors(function() ns.Inventory.OnEvent("ITEM_LOCK_CHANGED", 0, 1) end)
+            ns.Sorter = {}
+            assert.has_no.errors(function() ns.Inventory.OnEvent("ITEM_LOCK_CHANGED", 0, 1) end)
+        end)
+    end)
+end)

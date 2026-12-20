@@ -1134,4 +1134,136 @@ describe("ns.Layout", function()
             end
         end)
     end)
+
+    -- 003 (contracts/sort.md § ns.Layout, research R14): inside a category section the slots of
+    -- general-purpose bags come first, then the slots of specialty bags, each part in bag order.
+    describe("Group: general-purpose slots before specialty slots (003)", function()
+        local function item(bag, slot, category, specialty, itemID)
+            return {
+                bag = bag, slot = slot, specialty = specialty or false, keyring = false,
+                facts = { itemID = itemID or (1000 + bag * 100 + slot) }, category = category,
+            }
+        end
+
+        local function empty(bag, slot, specialty)
+            return { bag = bag, slot = slot, specialty = specialty or false, keyring = false }
+        end
+
+        local function find(sections, key)
+            for _, s in ipairs(sections) do
+                if s.key == key then
+                    return s
+                end
+            end
+        end
+
+        local function keys(sections)
+            local out = {}
+            for i, s in ipairs(sections) do
+                out[i] = s.key
+            end
+            return out
+        end
+
+        -- "bag:slot" of every slot of a section, in order.
+        local function places(sec)
+            local out = {}
+            for i, s in ipairs(sec.slots) do
+                out[i] = s.bag .. ":" .. s.slot
+            end
+            return out
+        end
+
+        it("lists a section's general slots first when the specialty bag sits between two bags", function()
+            local slots = {
+                item(0, 1, "CRAFTING"), item(0, 2, "QUEST"),
+                item(1, 1, "CRAFTING", true), item(1, 2, "CRAFTING", true),
+                item(2, 1, "CRAFTING"), item(2, 2, "QUEST"), item(2, 3, "CRAFTING"),
+            }
+            local sections = L.Group(slots)
+            assert.same({ "QUEST", "CRAFTING" }, keys(sections))
+            assert.same({ "0:1", "2:1", "2:3", "1:1", "1:2" }, places(find(sections, "CRAFTING")))
+            assert.same({ "0:2", "2:2" }, places(find(sections, "QUEST")))
+        end)
+
+        it("keeps each part in input (bag) order, with several specialty bags", function()
+            local slots = {
+                item(1, 1, "MISC", true), item(0, 1, "MISC"), item(3, 2, "MISC", true),
+                item(2, 4, "MISC"), item(3, 1, "MISC", true), item(4, 1, "MISC"),
+            }
+            assert.same({ "0:1", "2:4", "4:1", "1:1", "3:2", "3:1" }, places(find(L.Group(slots), "MISC")))
+        end)
+
+        it("applies to every category section, also to a slot without a category (counted as MISC)", function()
+            local slots = {
+                item(1, 1, "JUNK", true), item(1, 2, nil, true), item(1, 3, "EQUIPMENT", true),
+                item(2, 1, "EQUIPMENT"), item(2, 2, "JUNK"), item(2, 3, "MISC"),
+            }
+            local sections = L.Group(slots)
+            assert.same({ "2:1", "1:3" }, places(find(sections, "EQUIPMENT")))
+            assert.same({ "2:2", "1:1" }, places(find(sections, "JUNK")))
+            assert.same({ "2:3", "1:2" }, places(find(sections, "MISC")))
+        end)
+
+        it("a section with only specialty slots keeps their order", function()
+            local slots = { item(1, 2, "CRAFTING", true), item(1, 1, "CRAFTING", true), item(0, 1, "QUEST") }
+            assert.same({ "1:2", "1:1" }, places(find(L.Group(slots), "CRAFTING")))
+        end)
+
+        it("leaves PINNED, EMPTY and KEYRING and the section order unchanged", function()
+            local key = item(-1, 1, "MISC", true, 9)
+            key.keyring = true
+            local keyEmpty = empty(-1, 2, true)
+            keyEmpty.keyring = true
+            local slots = {
+                item(1, 1, "MISC", true, 6948), item(0, 1, "JUNK"), empty(1, 2, true), empty(0, 2),
+                item(2, 1, "MISC", false, 6948), item(1, 3, "QUEST", true), empty(2, 2),
+                key, keyEmpty,
+            }
+            local sections = L.Group(slots)
+            assert.same({ "PINNED", "QUEST", "JUNK", "EMPTY", "KEYRING" }, keys(sections))
+            -- PINNED stays in plain bag order; EMPTY already lists general slots first.
+            assert.same({ "1:1", "2:1" }, places(find(sections, "PINNED")))
+            assert.same({ "0:2", "2:2", "1:2" }, places(find(sections, "EMPTY")))
+            assert.same({ "-1:1", "-1:2" }, places(find(sections, "KEYRING")))
+            assert.is_true(find(sections, "KEYRING").block)
+        end)
+
+        it("with no specialty bag the result is plain bag order, as before (FR-007d)", function()
+            local slots = {
+                item(0, 1, "MISC"), item(0, 2, "QUEST"), item(1, 1, "MISC"), empty(1, 2),
+                item(2, 1, "QUEST"), item(2, 2, "MISC"),
+            }
+            local sections = L.Group(slots)
+            assert.same({ "QUEST", "MISC", "EMPTY" }, keys(sections))
+            assert.same({ "0:1", "1:1", "2:2" }, places(find(sections, "MISC")))
+            assert.same({ "0:2", "2:1" }, places(find(sections, "QUEST")))
+        end)
+
+        it("with the specialty bag last the result equals plain bag order (FR-007d)", function()
+            local slots = {
+                item(0, 1, "CRAFTING"), item(1, 1, "CRAFTING"), item(1, 2, "QUEST"),
+                item(4, 1, "CRAFTING", true), item(4, 2, "QUEST", true), empty(4, 3, true),
+            }
+            local sections = L.Group(slots)
+            assert.same({ "0:1", "1:1", "4:1" }, places(find(sections, "CRAFTING")))
+            assert.same({ "1:2", "4:2" }, places(find(sections, "QUEST")))
+        end)
+
+        it("keeps every slot exactly once", function()
+            local slots = {
+                item(1, 1, "MISC", true), item(0, 1, "MISC"), empty(1, 2, true), item(2, 1, "JUNK"),
+                item(1, 3, "JUNK", true), empty(0, 2),
+            }
+            local seen, n = {}, 0
+            for _, sec in ipairs(L.Group(slots)) do
+                for _, s in ipairs(sec.slots) do
+                    assert.is_nil(seen[s])
+                    seen[s] = true
+                    n = n + 1
+                end
+            end
+            assert.equal(#slots, n)
+        end)
+    end)
 end)

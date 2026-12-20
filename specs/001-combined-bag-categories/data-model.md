@@ -112,6 +112,11 @@ A *category group* in the player's terms. It has no label: the window shows no c
 | `slots` | array of BagSlot | bag order kept (carried bags asc, slot asc, then the keyring; see § BagSlot). In `EMPTY`, slots with `specialty == false` come first and `specialty == true` slots follow, each group in bag order (FR-014) |
 | `visible` | boolean | false when `#slots == 0` (FR-014); this applies to `EMPTY` too, so with no empty slots of either kind it takes no room |
 
+> **Amended by feature 003** (`specs/003-sort-bags-button/data-model.md` § Window sections,
+> research R14): inside a category section, slots of general-purpose bags (`specialty ~= true`)
+> come first and slots of specialty bags follow, each part in bag order. Before 003 a category
+> section was in plain bag order. `PINNED` stays in bag order; `EMPTY` already had this order.
+
 ### Pinned items (FR-018, `Logic/Layout.lua`)
 
 `ns.Layout.PINNED_ITEMS` is the one ordered list of pinned numeric item IDs, initially

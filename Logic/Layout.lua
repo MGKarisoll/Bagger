@@ -170,7 +170,10 @@ local function categoryOrder()
 end
 
 -- Group slots (input in bag order) into CategorySections: one per category that has slots, in
--- Category.order, then EMPTY. A PINNED section leads when a PINNED_ITEMS item is
+-- Category.order, then EMPTY. Inside a category section the slots of general-purpose bags come
+-- first, then the slots of specialty bags, each part in bag order (003, research R14), so a
+-- specialty bag equipped between two general-purpose bags does not split a group. A PINNED
+-- section (in plain bag order) leads when a PINNED_ITEMS item is
 -- carried (those slots leave their category section). A slot is empty when it has no `facts` (data-model.md § BagSlot).
 -- EMPTY lists general-purpose slots first, then specialty slots, each in bag order, and is
 -- omitted when there are no empty slots. Slots with `keyring == true` leave every other section
@@ -204,10 +207,11 @@ function Layout.Group(slots)
             key = key or "MISC"
             local bucket = byCategory[key]
             if not bucket then
-                bucket = {}
+                bucket = { general = {}, specialty = {} }
                 byCategory[key] = bucket
             end
-            bucket[#bucket + 1] = slot
+            local part = slot.specialty == true and bucket.specialty or bucket.general
+            part[#part + 1] = slot
         elseif slot.specialty then
             specialty[#specialty + 1] = slot
         else
@@ -233,7 +237,12 @@ function Layout.Group(slots)
     for _, key in ipairs(categoryOrder()) do
         local bucket = byCategory[key]
         if bucket then
-            sections[#sections + 1] = { key = key, slots = bucket, visible = true }
+            -- General-purpose slots first, then specialty slots.
+            local list = bucket.general
+            for _, slot in ipairs(bucket.specialty) do
+                list[#list + 1] = slot
+            end
+            sections[#sections + 1] = { key = key, slots = list, visible = true }
         end
     end
     local empty = general

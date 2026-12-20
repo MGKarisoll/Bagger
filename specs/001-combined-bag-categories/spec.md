@@ -211,6 +211,10 @@ and confirm the displayed amount changes to match the default UI.
   bags and of the keyring MUST NOT be counted.
 - **FR-006**: The add-on MUST NOT move, sell, delete, equip or otherwise act on any item except in
   direct response to the player's own click.
+  > **Superseded for the sort button only by feature 003**
+  > (`specs/003-sort-bags-button/spec.md`): after the player's click on the sort button the add-on
+  > moves items between slots of the carried bags until the sort ends or stops. It still never
+  > sells, deletes, uses, equips, mails or trades an item, and nothing else moves one.
 - **FR-007**: The player MUST be able to move the window; its position MUST be remembered across
   sessions per character.
 

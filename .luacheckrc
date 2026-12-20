@@ -18,6 +18,8 @@ local addon = {
     -- WoW API the addon reads (never assigns).
     read_globals = {
         "C_Container",
+        "C_Item",
+        "C_Texture",
         "C_Timer",
         "CreateFrame",
         "GetBuildInfo",
@@ -26,6 +28,12 @@ local addon = {
         "GetCoinTextureString",
         "GetItemInfo",
         "GetItemInfoInstant",
+        "GetItemFamily",
+        "GetAtlasInfo",
+        "PickupContainerItem",
+        "CursorHasItem",
+        "GetCursorInfo",
+        "ClearCursor",
         "GetContainerNumSlots",
         "GetContainerItemInfo",
         "GetContainerItemLink",
@@ -54,7 +62,7 @@ local addon = {
     },
 }
 
-for _, path in ipairs({ "Core.lua", "Compat.lua", "Inventory.lua", "Locale/", "Logic/", "UI/" }) do
+for _, path in ipairs({ "Core.lua", "Compat.lua", "Inventory.lua", "Sorter.lua", "Locale/", "Logic/", "UI/" }) do
     files[path] = addon
 end
 

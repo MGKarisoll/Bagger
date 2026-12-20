@@ -6,8 +6,8 @@ local _, ns = ...
 local Inventory = {}
 ns.Inventory = Inventory
 
--- slots[bag][slot] = BagSlot { bag, slot, specialty, keyring, facts, category, pending, classifiedItemID,
--- button }
+-- slots[bag][slot] = BagSlot { bag, slot, specialty, family, keyring, reagentBag, facts, category,
+-- pending, classifiedItemID, button }
 Inventory.slots = {}
 
 local function maxBag()
@@ -76,7 +76,12 @@ function Inventory.ScanBag(bag)
     local size = compat.GetNumSlots(bag)
     -- The keyring reports family 0 on this client but is always a specialty bag (R14).
     local isKeyring = bag == keyringBag()
-    local specialty = isKeyring or compat.GetBagFamily(bag) ~= 0
+    -- family: the bag's family bit mask, 0 for general-purpose bags and the keyring (003).
+    local family = isKeyring and 0 or (compat.GetBagFamily(bag) or 0)
+    -- The reagent bag reports family 0 too, but takes reagents only: a specialty bag (003 S4).
+    local reagentBag = not isKeyring and type(compat.IsReagentBag) == "function"
+        and compat.IsReagentBag(bag) == true
+    local specialty = isKeyring or family ~= 0 or reagentBag
     local list = Inventory.slots[bag]
     if not list then
         list = {}
@@ -89,7 +94,9 @@ function Inventory.ScanBag(bag)
             list[slot] = rec
         end
         rec.specialty = specialty
+        rec.family = family
         rec.keyring = isKeyring
+        rec.reagentBag = reagentBag
         rec.facts = compat.GetSlotFacts(bag, slot)
         classify(rec)
     end
@@ -201,6 +208,12 @@ function Inventory.Flush()
         Inventory.ScanBag(bag)
     end
     requestRefresh(dirty)
+    -- 003: the sorter plans its next move from this fresh scan (nil-safe; it returns at once
+    -- when no sort is running).
+    local sorter = ns.Sorter
+    if sorter and sorter.OnBagsSettled then
+        sorter.OnBagsSettled()
+    end
 end
 
 -- Fallback when BAG_UPDATE_DELAYED is unavailable: coalesce one flush per frame.
@@ -298,6 +311,13 @@ function Inventory.OnEvent(event, arg1, arg2)
             end
         end
         callRefreshButtons(affected)
+        if event == "ITEM_LOCK_CHANGED" then
+            -- 003: after the slot was re-read; arg2 is nil for equipped gear.
+            local sorter = ns.Sorter
+            if sorter and sorter.OnLockChanged then
+                sorter.OnLockChanged(arg1, arg2)
+            end
+        end
     elseif event == "GET_ITEM_INFO_RECEIVED" then
         Inventory.OnItemInfo(arg1)
     elseif event == "QUEST_ACCEPTED" or event == "QUEST_REMOVED" then

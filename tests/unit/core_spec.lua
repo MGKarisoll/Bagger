@@ -34,6 +34,7 @@ describe("Core login wiring", function()
             ItemButtons = { Init = fake("Init") },
             Money = { Init = fake("MoneyInit") },
             Inventory = { ScanAll = fake("ScanAll"), RegisterEvents = fake("RegisterEvents") },
+            Sorter = { RegisterEvents = fake("SorterRegisterEvents") },
             UI = {
                 BuildFrame = fake("BuildFrame"),
                 UpdateMoney = function(self)
@@ -64,7 +65,8 @@ describe("Core login wiring", function()
     it("runs the steps in order", function()
         onEvent(nil, "PLAYER_LOGIN")
         assert.same({ "Init", "BuildFrame", "MoneyInit", "ScanAll", "Refresh",
-            "RestorePosition", "InstallHooks", "RegisterEvents", "UpdateMoney" }, calls)
+            "RestorePosition", "InstallHooks", "RegisterEvents", "SorterRegisterEvents",
+            "UpdateMoney" }, calls)
         assert.same({}, printed)
     end)
 
@@ -78,6 +80,14 @@ describe("Core login wiring", function()
         assert.truthy(hasValue(calls, "RegisterEvents"))
     end)
 
+    it("reports a missing ns.Sorter as one failed step and still finishes", function()
+        ns.Sorter = nil
+        onEvent(nil, "PLAYER_LOGIN")
+        assert.equal(1, #printed)
+        assert.truthy(printed[1]:find("Sorter.RegisterEvents", 1, true))
+        assert.equal("UpdateMoney", calls[#calls])
+    end)
+
     it("PLAYER_MONEY updates only the money display", function()
         assert.truthy(hasValue(registered, "PLAYER_MONEY"))
         onEvent(nil, "PLAYER_MONEY")
@@ -89,6 +99,34 @@ describe("Core login wiring", function()
         assert.has_no.errors(function() onEvent(nil, "PLAYER_MONEY") end)
         onEvent(nil, "PLAYER_LOGIN")
         assert.equal(4, #printed) -- UI steps fail soft; the Money steps are skipped silently
+    end)
+
+    it("exports the chat-prefix print as ns.Core.Say", function()
+        assert.is_function(ns.Core.Say)
+        ns.Core.Say("hello")
+        assert.equal(1, #printed)
+        assert.truthy(printed[1]:find("Bagger", 1, true))
+        assert.truthy(printed[1]:find("hello", 1, true))
+    end)
+
+    it("/bagger debug lists HasPickup and HasItemFamily among the Compat flags", function()
+        local savedBuild = _G.GetBuildInfo
+        _G.GetBuildInfo = function() return "1.60.1", "71427", "Dec 10 2026", 16001 end
+        ns.Compat = {
+            HasContainerAPI = true, HasInstantInfo = false, HasQuestInfo = true, HasBagFamily = true,
+            HasPickup = true, HasItemFamily = false,
+            KeyringBag = function() return nil end,
+        }
+        SlashCmdList.BAGGER("debug")
+        _G.GetBuildInfo = savedBuild
+        local line
+        for _, msg in ipairs(printed) do
+            if msg:find("Compat:", 1, true) then line = msg end
+        end
+        assert.truthy(line)
+        assert.truthy(line:find("HasPickup=true", 1, true))
+        assert.truthy(line:find("HasItemFamily=false", 1, true))
+        assert.truthy(line:find("HasContainerAPI=true", 1, true))
     end)
 
     it("/bagger with no argument toggles the window", function()
