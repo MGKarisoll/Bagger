@@ -235,22 +235,30 @@ local FRAME_EDGES = {
     { "TOPRIGHT", "BOTTOMRIGHT", false }, -- right
 }
 
+-- Four lines along the slot's edge on `layer`, `thickness` units wide; the caller colours them.
+local function edgeLines(button, thickness, layer, sublevel)
+    local edges = {}
+    for i, def in ipairs(FRAME_EDGES) do
+        local edge = button:CreateTexture(nil, layer, nil, sublevel)
+        edge:SetPoint(def[1], button, def[1], 0, 0)
+        edge:SetPoint(def[2], button, def[2], 0, 0)
+        if def[3] then
+            edge:SetHeight(thickness)
+        else
+            edge:SetWidth(thickness)
+        end
+        edges[i] = edge
+    end
+    return edges
+end
+
 local function linesOf(button)
     local edges = button.baggerFrame
     if not edges and button.CreateTexture then
-        edges = {}
-        for i, def in ipairs(FRAME_EDGES) do
-            local edge = button:CreateTexture(nil, "BORDER")
-            edge:SetPoint(def[1], button, def[1], 0, 0)
-            edge:SetPoint(def[2], button, def[2], 0, 0)
-            if def[3] then
-                edge:SetHeight(FRAME_THICKNESS)
-            else
-                edge:SetWidth(FRAME_THICKNESS)
-            end
+        edges = edgeLines(button, FRAME_THICKNESS, "BORDER")
+        for _, edge in ipairs(edges) do
             solid(edge, FRAME_COLOR[1], FRAME_COLOR[2], FRAME_COLOR[3], FRAME_COLOR[4])
             edge:Show()
-            edges[i] = edge
         end
         -- IsShown makes button.baggerFrame:IsShown() usable in the /run diagnostic.
         edges.IsShown = function(self)
@@ -292,13 +300,80 @@ local function borderOf(button)
     button.baggerBorderArt = look.border
 end
 
+-- Quality mark of our own (005, research R5): above the icon, below the brackets (5), the dimming
+-- (6) and the count (7). Art is one tinted texture, plain is four lines that fill the gap between
+-- slot edge and icon. Created the first time a slot needs it. UNVERIFIED IN GAME.
+local MARK_SUBLEVEL = 4
+local MARK_THICKNESS = 2 -- px
+local colorSources -- the client's quality colour tables, fetched once per session
+
+local function hideMark(button)
+    if button.baggerMark then
+        button.baggerMark:Hide()
+    end
+    local lines = button.baggerMarkLines
+    if lines then -- no default table: nothing is allocated per refresh
+        for _, line in ipairs(lines) do
+            line:Hide()
+        end
+    end
+end
+
+-- The art mark in the colour, or false when the quality piece is plain (or its art just failed).
+local function artMark(button, r, g, b)
+    local art = ItemButtons.Look().quality
+    if type(art) ~= "table" then
+        return false
+    end
+    local tex = button.baggerMark
+    if not tex then
+        tex = button:CreateTexture(nil, "OVERLAY", nil, MARK_SUBLEVEL)
+        button.baggerMark = tex
+    end
+    if button.baggerMarkArt ~= art then
+        if not applyPiece(tex, button, "quality") then
+            tex:Hide()
+            return false
+        end
+        button.baggerMarkArt = art
+    end
+    tex:SetVertexColor(r, g, b)
+    tex:Show()
+    return true
+end
+
+local function setQuality(button, quality)
+    colorSources = colorSources or ns.Compat.QualityColorSources()
+    local r, g, b = ns.SlotLook.QualityColor(quality, colorSources)
+    if not r or not button.CreateTexture then
+        hideMark(button)
+        return
+    end
+    -- Art is never dropped back to, so a slot that has lines has no art mark left to hide.
+    if artMark(button, r, g, b) then
+        return
+    end
+    if button.baggerMark then
+        button.baggerMark:Hide()
+    end
+    local lines = button.baggerMarkLines
+    if not lines then
+        lines = edgeLines(button, MARK_THICKNESS, "OVERLAY", MARK_SUBLEVEL)
+        button.baggerMarkLines = lines
+    end
+    for _, line in ipairs(lines) do
+        solid(line, r, g, b, 1)
+        line:Show()
+    end
+end
+
 -- The template's own frame art is suppressed so it never adds an inconsistent second frame. The
 -- culprit is not known (normal texture and/or decorative glow fields), so every candidate is
 -- cleared, each inside pcall, with every piece optional. Textures only: safe in combat. The
 -- standard mouse-over `Highlight` and `Cooldown` are left alone.
 local DECORATIVE_FIELDS = {
     "NewItemTexture", "flash", "BattlepayItemTexture", "JunkIcon", "UpgradeIcon", "BagIndicator",
-    "ExtendedSlot",
+    "ExtendedSlot", "IconBorder",
 }
 
 local function hideTexture(tex)
@@ -565,22 +640,7 @@ local function setIcon(button, texture, desaturated)
     end
 end
 
-local function setQuality(button, quality)
-    local border = button.IconBorder
-    if not isType(border, "Texture") then
-        return
-    end
-    local colors = _G.ITEM_QUALITY_COLORS
-    local color = quality and quality > 1 and colors and colors[quality]
-    if color then
-        border:SetVertexColor(color.r, color.g, color.b)
-        border:Show()
-    else
-        border:Hide()
-    end
-end
-
--- Empties the visible state of a button (icon, count, quality border, dimming): used on Release so
+-- Empties the visible state of a button (icon, count, quality mark, dimming): used on Release so
 -- a pooled button never shows a stale item.
 function ItemButtons.Clear(button)
     setIcon(button, nil, false)
@@ -609,7 +669,7 @@ local function setCooldown(button, bag, slot)
     end
 end
 
--- Icon, count, quality border, lock desaturation, cooldown and specialty dimming, set directly on
+-- Icon, count, quality mark, lock desaturation, cooldown and specialty dimming, set directly on
 -- the resolved children (no Blizzard helper that assumes named children). Textures only, so it is
 -- safe in combat.
 function ItemButtons.Update(button, rec)
