@@ -213,7 +213,7 @@ feature: each one chooses between the game's art and a plain fallback that alway
 
 ## Gate results
 
-Open: G2 (T002). T017 waits for it.
+All four gates are answered (2026-12-20): the tier on this client is `metal`.
 
 ### G1 - frame helper, layouts, atlases (T001): passed, 2026-12-20
 
@@ -266,3 +266,58 @@ Run by the user in game. What the screenshots show is Claude's reading, not the 
   screenshot, not a statement by the user; V3 of the in-game checklist confirms it by eye.
 - G4b was not run: it is only needed when the buttons differ.
 - **Decision**: the look of `UIPanelCloseButton` is kept (research R5); T017 sets no textures on it.
+
+### G2 - metal test frame (T002): passed, 2026-12-20
+
+- G2a, run by the user: no error reported. Claude's reading of the user's screenshot, not the
+  user's words: a complete nine-piece frame with joined corners, a portrait ring overhanging the
+  top-left corner, a darker title strip with a thin line under it, the dark body visible inside.
+  The border looks thin and bronze-gold, not grey.
+- **Look approved** by the user on 2026-12-20: "the bronze-gold border is fine". The tier is `metal`.
+  The layout was changed later, see the decision on the ring.
+- G2b on the 300 x 200 test frame (rounded; offsets from the frame's top-left corner):
+
+| Piece | Left | Top | Width | Height |
+|-------|------|-----|-------|--------|
+| TopLeftCorner | -13 | 16 | 95 | 95 |
+| TopRightCorner | 207 | 16 | 95 | 95 |
+| BottomLeftCorner | -13 | -108 | 95 | 100 |
+| BottomRightCorner | 207 | -108 | 95 | 100 |
+
+- Overhang for T017: left 13, right 2 (207 + 95 - 300), top 16, bottom 8 (108 + 100 - 200). It
+  matches the offsets G1b printed.
+- Insets, measured by Claude on the pixels of the G2a screenshot (1 pixel = 1 unit: the dark body is
+  300 wide), in units from the frame's edge inwards: side borders 6, bottom border 6; title strip
+  from 2 to 20 below the top edge, its lower line and shadow down to 26. The portrait ring
+  reaches about 50 below the top edge. Accurate to about 1 unit; V2-V4 confirm them in game.
+- G2c: the user created the test frame in combat, with `ButtonFrameTemplateNoPortrait`, and reported
+  "In combat, no errors". The frame was drawn correctly (Claude's reading of the screenshot). The
+  moment combat ended was not mentioned; V18 and V19 cover it.
+- **Corner icon, the user's wish** on 2026-12-20: "size 50 looks good, but make frame circle radius
+  less". The 50 is the icon on the test frame at TOPLEFT (-1, 3), the same centre as 58 at (-5, 7)
+  in G3; it replaces the size in G3's decision.
+- **Decision on the ring** by the user on 2026-12-20: "use the drawn ring at 42/38" (trial below).
+  It replaces the size 50, which was meant for the game's ring, and the medallion numbers of G3.
+- Attempt to read the insets from the game's own map window (16:50:34, not a quickstart gate): the
+  command failed with "attempt to perform arithmetic on a nil value" at `WorldMapFrameBg`, so a
+  position call returned nil. Whether the map was open is not known. No insets were read.
+- From that error's dump: the reference window, `WorldMapFrame.BorderFrame`, uses the layout
+  `PortraitFrameTemplateMinimizable`, not the `PortraitFrameTemplate` that G2a tested. How the two
+  differ on this client has not been checked. It also has the regions `Bg`, `TitleContainer`,
+  `PortraitContainer`, `NineSlice`, `TopTileStreaks`, `InsetBorderTop`, `Underlay`, `CloseButton`
+  and `MaximizeMinimizeFrame`.
+- The game was running Bagger 0.2.0, not this branch.
+- Trial of a separate, smaller ring (2026-12-20, 300 x 200 test frame), run by the user; no error
+  reported. Read by Claude from the screenshot's pixels, accurate to about 1 unit:
+  - `ButtonFrameTemplateNoPortrait` draws on this client: the same border and title strip, a plain
+    top-left corner, corners joined. This also covers the legend.
+  - A gold `SetColorTexture` disc of 42 with the mask of G3 and the round icon of 38 on top, centred
+    at (16, -12), gives a flat gold ring that ends about 33 below the top edge.
+  - This layout's left border starts 4 units inside the frame and ends at 10; the other sides are
+    as measured above. A body that fills the whole frame shows as a dark 4-unit strip outside the
+    left border.
+  - The icon's own grey edge lines show inside the ring; cropping the texture would remove them.
+- **Decision for T017**: the window and the legend both use `ButtonFrameTemplateNoPortrait`; Bagger
+  draws the ring (gold disc 42, round icon 38, mask file ID 130924) on the window. Not confirmed by
+  the user, to be checked with V2 and V11: the cropped icon and the body starting 4 units inside the
+  left edge.
