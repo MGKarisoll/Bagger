@@ -85,7 +85,7 @@ failure stops the work. G3-G8 choose between fallbacks. G9 is needed only if S12
 | G8 | With nothing on the cursor: `/run local C=C_Container for s=1,C.GetContainerNumSlots(0) do local l=C.GetContainerItemLink(0,s) if l then C.PickupContainerItem(0,s) print(l,GetCursorInfo()) ClearCursor() print(GetCursorInfo()) break end end` | First line: the item, then `item`, its ID and link; second line empty; the item is back in its slot and not greyed out | Tell me what it printed: the "refused drop" recovery (research R13) needs another way |
 | G9 | Only if S12 misses 15 s. Four different items in backpack slots 1-4, then: `/run local P=C_Container and C_Container.PickupContainerItem or PickupContainerItem P(0,1) P(0,2) P(0,3) P(0,4) print(GetCursorInfo())` | Prints an empty line; slots 1 and 2 swap and slots 3 and 4 swap, with no error message | Several moves at once are not possible on this client: the 15-second target goes back to you |
 
-## 4. In-game checklist (UNVERIFIED until run on the client)
+## 4. In-game checklist (run on the client 2026-12-20; results in research.md § Checklist results)
 
 | # | Steps | Expected | Spec |
 |---|-------|----------|------|

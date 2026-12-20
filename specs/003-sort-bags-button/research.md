@@ -498,3 +498,6 @@ Client as above, addon loaded from commit `37f2177` (`003-sort-bags-button` with
 Still not run or not confirmed: S15b, S15c, S20 (enUS), the S12 numbers, the user's confirmation
 of S6b. No family bag (quiver, soul bag, profession bag) was carried in any run, so stowing by
 item family is unit-tested only.
+
+Decision, 2026-12-20: the user closed T035 with S15b, S15c and S20 recorded as not run, S12
+without measured times and S6b as read above.
