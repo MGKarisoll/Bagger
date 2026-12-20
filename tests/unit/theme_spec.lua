@@ -51,7 +51,7 @@ describe("Theme", function()
 
     describe("COLORS", function()
         it("has four numbers in 0..1 for every colour", function()
-            for _, name in ipairs({ "body", "titleBar", "border", "rim", "rimOn", "boxFill", "boxRim" }) do
+            for _, name in ipairs({ "body", "titleBar", "border", "rim", "boxFill", "boxRim" }) do
                 assert.is_table(Theme.COLORS[name], name)
             end
             for name, color in pairs(Theme.COLORS) do
@@ -67,11 +67,6 @@ describe("Theme", function()
             local body, bar = Theme.COLORS.body, Theme.COLORS.titleBar
             assert.is_true(body.a < 1)
             assert.is_true(luminance(bar.r, bar.g, bar.b) < luminance(body.r, body.g, body.b))
-        end)
-
-        it("has a brighter rim for the on state", function()
-            local off, on = Theme.COLORS.rim, Theme.COLORS.rimOn
-            assert.is_true(luminance(on.r, on.g, on.b) > luminance(off.r, off.g, off.b))
         end)
 
         -- FR-013, SC-006. The body colour before 004 gave 3.1 for JUNK, the darkest category.
@@ -116,16 +111,11 @@ describe("Theme", function()
             end
         end)
 
-        -- T030: the buttons may cover the border lines around the title strip, as the close button
-        -- does, but are never taller than it and never reach the item grid.
-        it("has title-bar buttons of 22 that fit beside the close button", function()
+        it("has title-bar buttons of 16 that fit inside the title bar (T032)", function()
             for _, tier in ipairs(TIERS) do
                 local m = Theme.METRICS[tier]
-                assert.equal(22, m.buttonSize, tier)
-                assert.is_true(m.buttonSize <= m.close.size, tier)
-                local middle = m.titleTop + m.titleHeight / 2
-                assert.is_true(middle - m.buttonSize / 2 >= 0, tier .. " top")
-                assert.is_true(middle + m.buttonSize / 2 <= m.inset.top, tier .. " bottom")
+                assert.equal(16, m.buttonSize, tier)
+                assert.is_true(m.buttonSize <= m.titleHeight, tier)
             end
         end)
 

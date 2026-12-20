@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - The bag window and the legend are restyled after the client's map and quest log window: border,
-  dark title bar, bag icon in the top-left corner, three identical gold-rimmed title-bar buttons,
+  dark title bar, bag icon in the top-left corner, three identical square title-bar buttons,
   the free-slot count in its own box, and the client's gold and white text colours. Where the
   client lacks the frame art, a plain border and title bar are drawn instead. Items, their order,
   the saved position and the settings do not change.

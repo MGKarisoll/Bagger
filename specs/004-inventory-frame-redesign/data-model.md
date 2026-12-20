@@ -34,7 +34,7 @@ argument, gives `plain`.
 | `COLORS.body` | near-black, slightly see-through (r, g, b, a) |
 | `COLORS.titleBar` | darker than the body (plain tier only) |
 | `COLORS.border` | grey of the plain border line |
-| `COLORS.rim` | gold of a button rim; `COLORS.rimOn` brighter gold for the on / busy state |
+| `COLORS.rim` | gold of the rim around the corner icon (`plain`, or when the ring art is missing) |
 | `COLORS.boxFill`, `COLORS.boxRim` | counter box |
 | `RING` | atlas with the game's portrait ring, and the part of it to show (metal tier; not needed for the tier decision, its fallback is a gold ring) |
 | `FONTS.title`, `FONTS.readout`, `FONTS.inactive` | ordered candidate lists of client font object names (research R8) |
@@ -54,7 +54,7 @@ SC-006); both tiers have every metric.
 | `inset.left/right/top/bottom` | room the chrome takes inside the window; `top` includes the title bar and the room the corner icon needs, `bottom` the footer |
 | `overhang.left/right/top/bottom` | how far art reaches outside the window rectangle |
 | `titleHeight`, `footerHeight` | heights of the two bars inside the insets |
-| `buttonSize` | side of a title-bar button: 22 in both tiers; may be more than `titleHeight`, never more than the close button |
+| `buttonSize` | side of a title-bar button: 16 in both tiers, never more than `titleHeight` |
 | `buttonGap` | space between title-bar buttons |
 | `close` | offset of the close button from the window's top-right corner (x, y) and its size |
 | `medallion` | corner icon: size, offset from the window's top-left corner, and width of its gold rim |

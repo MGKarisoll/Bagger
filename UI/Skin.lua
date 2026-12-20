@@ -49,22 +49,19 @@ local function setColor(texture, color)
     texture:SetColorTexture(color.r, color.g, color.b, color.a)
 end
 
--- Four lines along the inner edge of `region`, drawn on `owner`. Returns the textures.
+-- Four lines along the inner edge of `region`, drawn on `owner`.
 local function drawRim(owner, region, layer, color)
-    local lines = {}
     local function line(from, to)
         local t = owner:CreateTexture(nil, layer)
         t:SetPoint(from, region, from, 0, 0)
         t:SetPoint(to, region, to, 0, 0)
         setColor(t, color)
-        lines[#lines + 1] = t
         return t
     end
     line("TOPLEFT", "TOPRIGHT"):SetHeight(RIM)
     line("BOTTOMLEFT", "BOTTOMRIGHT"):SetHeight(RIM)
     line("TOPLEFT", "BOTTOMLEFT"):SetWidth(RIM)
     line("TOPRIGHT", "BOTTOMRIGHT"):SetWidth(RIM)
-    return lines
 end
 
 -- A child frame that takes no mouse input, so dragging the window works through it.
@@ -183,7 +180,7 @@ end
 
 -- Title-bar buttons ------------------------------------------------------------------------------
 
--- An ordinary (non-secure) square button: dark fill, gold rim, square highlight. No face yet
+-- An ordinary (non-secure) square button: dark fill, square highlight, no border. No face yet
 -- (Skin.SetFace) and no scripts except hiding the tooltip on leave.
 function Skin.MakeButton(parent)
     local size = Theme.METRICS[Skin.Tier()].buttonSize
@@ -192,7 +189,6 @@ function Skin.MakeButton(parent)
     local fill = button:CreateTexture(nil, "BACKGROUND")
     fill:SetAllPoints(button)
     setColor(fill, Theme.COLORS.boxFill)
-    button.rim = drawRim(button, button, "OVERLAY", Theme.COLORS.rim)
     button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
     button:SetScript("OnLeave", function()
         GameTooltip:Hide()
@@ -200,7 +196,7 @@ function Skin.MakeButton(parent)
     return button
 end
 
--- face.atlas or face.texture: an icon inside the rim, as the button's normal texture. Art with an
+-- face.atlas or face.texture: an icon that fills the button, as its normal texture. Art with an
 -- empty margin is enlarged with face.outset: how far it reaches beyond the button's edges.
 -- face.text: a letter in the title font.
 function Skin.SetFace(button, face)
@@ -212,10 +208,10 @@ function Skin.SetFace(button, face)
         end
         local icon = button:GetNormalTexture()
         if icon then
-            local inset = face.outset and -face.outset or RIM
+            local outset = face.outset or 0
             icon:ClearAllPoints()
-            icon:SetPoint("TOPLEFT", button, "TOPLEFT", inset, -inset)
-            icon:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -inset, inset)
+            icon:SetPoint("TOPLEFT", button, "TOPLEFT", -outset, outset)
+            icon:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", outset, -outset)
         end
     elseif face.text then
         local label = button:CreateFontString(nil, "ARTWORK", Skin.Font("title"))
@@ -224,15 +220,12 @@ function Skin.SetFace(button, face)
     end
 end
 
--- The on (or busy) look: highlight locked and the rim in the brighter gold.
+-- The on (or busy) look: the highlight stays on.
 function Skin.SetOn(button, on)
     if on then
         button:LockHighlight()
     else
         button:UnlockHighlight()
-    end
-    for _, line in ipairs(button.rim) do
-        setColor(line, on and Theme.COLORS.rimOn or Theme.COLORS.rim)
     end
 end
 
