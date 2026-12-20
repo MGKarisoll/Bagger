@@ -247,3 +247,26 @@ Run by the user in game.
   screenshot, not a statement by the user; V3 of the in-game checklist confirms it by eye.
 - G4b was not run: it is only needed when the buttons differ.
 - **Decision**: the look of `UIPanelCloseButton` is kept (research R5); T017 sets no textures on it.
+
+### G2 - metal test frame (T002): in progress, 2026-12-20
+
+- G2a, run by the user: no error reported. Claude's reading of the user's screenshot, not the
+  user's words: a complete nine-piece frame with joined corners, a portrait ring overhanging the
+  top-left corner, a darker title strip with a thin line under it, the dark body visible inside.
+  The border looks thin and bronze-gold, not grey.
+- **Open**: the user has not said yet whether that colour is close enough to the reference. If it
+  is not, the tier is `plain`.
+- G2b on the 300 x 200 test frame (rounded; offsets from the frame's top-left corner):
+
+| Piece | Left | Top | Width | Height |
+|-------|------|-----|-------|--------|
+| TopLeftCorner | -13 | 16 | 95 | 95 |
+| TopRightCorner | 207 | 16 | 95 | 95 |
+| BottomLeftCorner | -13 | -108 | 95 | 100 |
+| BottomRightCorner | 207 | -108 | 95 | 100 |
+
+- Overhang for T017: left 13, right 2 (207 + 95 - 300), top 16, bottom 8 (108 + 100 - 200). It
+  matches the offsets G1b printed.
+- **Open**: the insets. These numbers give neither the visible border thickness inside the frame
+  nor the height of the title strip.
+- **Open**: G2c (the same command in combat).
