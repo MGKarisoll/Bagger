@@ -254,8 +254,8 @@ Run by the user in game.
   user's words: a complete nine-piece frame with joined corners, a portrait ring overhanging the
   top-left corner, a darker title strip with a thin line under it, the dark body visible inside.
   The border looks thin and bronze-gold, not grey.
-- **Open**: the user has not said yet whether that colour is close enough to the reference. If it
-  is not, the tier is `plain`.
+- **Look approved** by the user on 2026-12-20: "the bronze-gold border is fine". The tier is `metal`
+  with `PortraitFrameTemplate`, unless G2c shows an error or a blocked action in combat.
 - G2b on the 300 x 200 test frame (rounded; offsets from the frame's top-left corner):
 
 | Piece | Left | Top | Width | Height |
