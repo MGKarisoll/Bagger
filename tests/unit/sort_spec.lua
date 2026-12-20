@@ -1180,3 +1180,421 @@ describe("Sort.NextMoves (merge)", function()
         end)
     end
 end)
+
+describe("Sort specialty bags", function()
+    local Sort
+
+    -- Bag families (bit masks): 1 = quiver, 4 = soul bag, 8 = leatherworking, 32 = herb bag.
+    local QUIVER = { specialty = true, family = 1 }
+    local HERBS = { specialty = true, family = 32 }
+
+    local function arrow(count)
+        return { "MISC", 2512, { count = count or 200, maxStack = 200, itemFamily = 1 } }
+    end
+
+    local function herb(id, count)
+        return { "CRAFTING", id, { count = count or 20, maxStack = 20, itemFamily = 32 } }
+    end
+
+    before_each(function()
+        Sort = newNS().Sort
+    end)
+
+    describe("Accepts", function()
+        it("is true only when both families are numbers sharing a bit", function()
+            assert.is_true(Sort.Accepts(1, 1))
+            assert.is_true(Sort.Accepts(4, 4))
+            assert.is_false(Sort.Accepts(1, 2))
+            assert.is_false(Sort.Accepts(4, 8))
+            assert.is_false(Sort.Accepts(8, 4))
+        end)
+
+        it("handles several bits", function()
+            assert.is_true(Sort.Accepts(6, 4))    -- 110 and 100
+            assert.is_true(Sort.Accepts(4, 6))
+            assert.is_true(Sort.Accepts(5, 6))    -- 101 and 110 share 100
+            assert.is_false(Sort.Accepts(5, 10))  -- 0101 and 1010
+            assert.is_true(Sort.Accepts(1 + 32 + 512, 32))
+            assert.is_false(Sort.Accepts(1 + 32 + 512, 2 + 64 + 1024))
+        end)
+
+        it("handles high bits", function()
+            assert.is_true(Sort.Accepts(2 ^ 20, 2 ^ 20))
+            assert.is_true(Sort.Accepts(2 ^ 20 + 1, 2 ^ 20 + 2))
+            assert.is_false(Sort.Accepts(2 ^ 20, 2 ^ 21))
+            assert.is_true(Sort.Accepts(2 ^ 31, 2 ^ 31 + 2 ^ 3))
+            assert.is_false(Sort.Accepts(2 ^ 31, 2 ^ 31 - 1))
+        end)
+
+        it("0 and nil accept nothing", function()
+            assert.is_false(Sort.Accepts(0, 0))
+            assert.is_false(Sort.Accepts(0, 4))
+            assert.is_false(Sort.Accepts(4, 0))
+            assert.is_false(Sort.Accepts(nil, 4))
+            assert.is_false(Sort.Accepts(4, nil))
+            assert.is_false(Sort.Accepts(nil, nil))
+            assert.is_false(Sort.Accepts("4", 4))
+            assert.is_false(Sort.Accepts(4, true))
+            assert.is_false(Sort.Accepts(-4, 4))
+        end)
+
+        it("needs no bit library", function()
+            local savedBit = _G.bit
+            _G.bit = nil
+            local ok, result = pcall(Sort.Accepts, 12, 8)
+            _G.bit = savedBit
+            assert.is_true(ok)
+            assert.is_true(result)
+        end)
+    end)
+
+    describe("RefusedKey", function()
+        it("is distinct per (item, bag) pair and stable", function()
+            assert.equal(Sort.RefusedKey(2512, 1), Sort.RefusedKey(2512, 1))
+            local seen = {}
+            for _, pair in ipairs({ { 2512, 1 }, { 2512, 2 }, { 2513, 1 }, { 25, 121 }, { 251, 21 }, { 1, 2512 } }) do
+                local key = Sort.RefusedKey(pair[1], pair[2])
+                assert.is_nil(seen[key])
+                seen[key] = true
+            end
+        end)
+    end)
+
+    describe("stow", function()
+        it("takes the first accepted general slot into the first empty slot of the first such bag", function()
+            local slots = join(
+                bag(0, { { "QUEST", 10 }, herb(785), arrow() }),
+                bag(1, { arrow(), false, false }, QUIVER),
+                bag(2, { false, false }, HERBS),
+                bag(3, { false }, { specialty = true, family = 32 }))
+            local moves, reason = Sort.NextMoves(slots)
+            assert.is_nil(reason)
+            assert.same({ { kind = "stow", fromBag = 0, fromSlot = 2, toBag = 2, toSlot = 1 } }, moves)
+            apply(slots, moves[1])
+            assert.same({ { kind = "stow", fromBag = 0, fromSlot = 3, toBag = 1, toSlot = 2 } },
+                (Sort.NextMoves(slots)))
+        end)
+
+        it("comes after merges and before places", function()
+            local slots = join(
+                bag(0, { { "JUNK", 30 }, { "QUEST", 10 }, herb(785), { "CONSUMABLE", 60, { count = 2, maxStack = 5 } },
+                    { "CONSUMABLE", 60, { count = 2, maxStack = 5 } } }),
+                bag(1, { false, false }, HERBS))
+            local kinds = {}
+            sortAll(Sort, slots, 1, nil, function(move)
+                kinds[#kinds + 1] = move.kind
+            end)
+            assert.equal("merge", kinds[1])
+            assert.equal("stow", kinds[2])
+            for i = 3, #kinds do
+                assert.equal("place", kinds[i])
+            end
+            assert.is_true(#kinds >= 3)
+        end)
+
+        it("never stows an item whose family is nil or 0", function()
+            local slots = join(
+                bag(0, { { "CRAFTING", 785, { maxStack = 20, count = 20 } },
+                    { "CRAFTING", 786, { maxStack = 20, count = 20, itemFamily = 0 } } }),
+                bag(1, { false, false }, HERBS))
+            assert.same({}, (Sort.NextMoves(slots)))
+        end)
+
+        it("never stows into a bag that does not accept the item", function()
+            local slots = join(bag(0, { arrow() }), bag(1, { false }, HERBS))
+            assert.same({}, (Sort.NextMoves(slots)))
+        end)
+
+        it("uses the next accepting bag when the first is full", function()
+            local slots = join(
+                bag(0, { herb(785) }),
+                bag(1, { herb(786) }, HERBS),
+                bag(2, { false, false }, HERBS))
+            assert.same({ { kind = "stow", fromBag = 0, fromSlot = 1, toBag = 2, toSlot = 1 } },
+                (Sort.NextMoves(slots)))
+        end)
+
+        it("with every accepting bag full the item stays in the general region and is placed there", function()
+            local slots = join(
+                bag(0, { { "JUNK", 30 }, herb(785), { "QUEST", 10 } }),
+                bag(1, { herb(786), herb(787) }, HERBS))
+            sortAll(Sort, slots, 1, nil, function(move)
+                assert.equal("place", move.kind)
+                assert.equal(0, move.fromBag)
+                assert.equal(0, move.toBag)
+            end)
+            assert.same({ "0:1=10x1", "0:2=785x20", "0:3=30x1", "1:1=786x20", "1:2=787x20" }, arrangement(slots))
+        end)
+
+        it("sorts the specialty bag inside after stowing", function()
+            local slots = join(
+                bag(0, { herb(790), { "QUEST", 10 }, herb(785) }),
+                bag(1, { false, herb(787), false, false }, HERBS))
+            sortAll(Sort, slots)
+            assert.same({ "0:1=10x1", "0:2=0", "0:3=0", "1:1=785x20", "1:2=787x20", "1:3=790x20", "1:4=0" },
+                arrangement(slots))
+        end)
+
+        it("stows several items in one batch, each into its own slot", function()
+            local slots = join(bag(0, { herb(785), herb(786), herb(787) }), bag(1, { false, false }, HERBS))
+            local moves = Sort.NextMoves(slots, 4)
+            assert.same({
+                { kind = "stow", fromBag = 0, fromSlot = 1, toBag = 1, toSlot = 1 },
+                { kind = "stow", fromBag = 0, fromSlot = 2, toBag = 1, toSlot = 2 },
+            }, moves)
+        end)
+    end)
+
+    describe("merge across regions", function()
+        it("moves a general partial stack onto a partial stack of the same item in a specialty bag", function()
+            local slots = join(bag(0, { { "QUEST", 10 }, herb(785, 4) }), bag(1, { herb(785, 9), false }, HERBS))
+            assert.same({ { kind = "merge", fromBag = 0, fromSlot = 2, toBag = 1, toSlot = 1 } },
+                (Sort.NextMoves(slots)))
+        end)
+
+        it("never the reverse, also when the specialty stack is the smaller one", function()
+            local slots = join(bag(0, { herb(785, 15) }), bag(1, { herb(785, 2) }, HERBS))
+            assert.same({ { kind = "merge", fromBag = 0, fromSlot = 1, toBag = 1, toSlot = 1 } },
+                (Sort.NextMoves(slots)))
+        end)
+
+        it("comes after the merges inside a region", function()
+            local slots = join(bag(0, { herb(785, 4), herb(785, 3) }), bag(1, { herb(785, 9) }, HERBS))
+            assert.same({ { kind = "merge", fromBag = 0, fromSlot = 2, toBag = 0, toSlot = 1 } },
+                (Sort.NextMoves(slots)))
+        end)
+
+        it("does not merge partial stacks in two different specialty bags with each other (US2-2)", function()
+            local slots = join(bag(0, { { "QUEST", 10 } }), bag(1, { herb(785, 4) }, HERBS),
+                bag(2, { herb(785, 9) }, HERBS))
+            assert.same({}, (Sort.NextMoves(slots)))
+        end)
+
+        it("does not merge onto a full stack or into a bag that does not accept the item", function()
+            local slots = join(bag(0, { herb(785, 4) }), bag(1, { herb(785, 20) }, HERBS),
+                bag(2, { { "CRAFTING", 785, { count = 5, maxStack = 20, itemFamily = 32 } } }, QUIVER))
+            assert.same({}, (Sort.NextMoves(slots)))
+        end)
+
+        it("leaves at most one partial stack in each region", function()
+            local slots = join(
+                bag(0, { herb(785, 4), herb(785, 20), herb(785, 19) }),
+                bag(1, { herb(785, 9), herb(785, 20) }, HERBS))
+            local before = totals(Sort, slots)
+            sortAll(Sort, slots)
+            assert.same(before, totals(Sort, slots))
+            -- 72 herbs: the bag is full (40); the general region keeps one full and one partial stack.
+            assert.same({ "0:1=785x20", "0:2=785x12", "0:3=0", "1:1=785x20", "1:2=785x20" }, arrangement(slots))
+        end)
+    end)
+
+    describe("refused pairs", function()
+        local slots, refused
+
+        before_each(function()
+            slots = join(
+                bag(0, { { "JUNK", 30 }, herb(785, 4), { "QUEST", 10 }, herb(786) }),
+                bag(1, { herb(785, 9), false }, HERBS))
+            refused = { [Sort.RefusedKey(785, 1)] = true, [Sort.RefusedKey(786, 1)] = true }
+        end)
+
+        it("are neither stowed nor merged across regions", function()
+            sortAll(Sort, slots, 1, refused, function(move)
+                assert.equal("place", move.kind)
+                assert.equal(0, move.toBag)
+            end)
+        end)
+
+        it("are placed in the general region with the rest", function()
+            sortAll(Sort, slots, 1, refused)
+            assert.same({ "0:1=10x1", "0:2=785x4", "0:3=786x20", "0:4=30x1", "1:1=785x9", "1:2=0" },
+                arrangement(slots))
+        end)
+
+        it("only that item and that bag are left out", function()
+            refused = { [Sort.RefusedKey(785, 1)] = true }
+            local moves = Sort.NextMoves(slots, 1, refused)
+            assert.same({ { kind = "stow", fromBag = 0, fromSlot = 4, toBag = 1, toSlot = 2 } }, moves)
+            -- A pair refused for bag 1 may still go into another accepting bag.
+            slots = join(slots, bag(2, { false }, HERBS))
+            moves = Sort.NextMoves(slots, 1, { [Sort.RefusedKey(785, 1)] = true, [Sort.RefusedKey(786, 1)] = true })
+            assert.same({ { kind = "stow", fromBag = 0, fromSlot = 2, toBag = 2, toSlot = 1 } }, moves)
+        end)
+
+        it("a refused argument that is not a table is ignored", function()
+            assert.equal("merge", Sort.NextMoves(slots, 1, "x")[1].kind)
+            assert.equal("merge", Sort.NextMoves(slots, 1, nil)[1].kind)
+        end)
+    end)
+
+    it("no move leaves a specialty bag or enters a bag that does not accept the item", function()
+        local function inventory(seed)
+            local state = seed
+            local function rnd(n)
+                state = (state * 1103515245 + 12345) % 2147483648
+                return state % n + 1
+            end
+            local function list(n)
+                local out = {}
+                for i = 1, n do
+                    local r = rnd(8)
+                    if r <= 2 then
+                        out[i] = false
+                    elseif r <= 4 then
+                        out[i] = herb(784 + rnd(3), rnd(20))
+                    elseif r == 5 then
+                        out[i] = arrow(rnd(200))
+                    else
+                        out[i] = { ({ "QUEST", "JUNK", "MISC" })[rnd(3)], 100 + rnd(6) }
+                    end
+                end
+                return out
+            end
+            return join(bag(0, list(10)), bag(1, list(6), HERBS), bag(2, list(8)), bag(3, list(4), QUIVER))
+        end
+        for _, batch in ipairs({ 1, 4 }) do
+            for seed = 1, 10 do
+                local slots = inventory(seed)
+                local before = totals(Sort, slots)
+                sortAll(Sort, slots, batch, nil, function(move, current)
+                    local from = find(current, move.fromBag, move.fromSlot)
+                    local to = find(current, move.toBag, move.toSlot)
+                    if from.specialty then
+                        assert.equal(move.fromBag, move.toBag, "an item left a specialty bag")
+                    elseif to.specialty then
+                        assert.is_true(Sort.Accepts(to.family, from.facts.itemFamily), "a bag got a wrong item")
+                    end
+                end)
+                assert.same(before, totals(Sort, slots))
+                assertInOrder(Sort, slots)
+            end
+        end
+    end)
+
+    describe("run:OnRefused", function()
+        local run, slots
+
+        -- Drives the run; the bags in `refusing` (set of bag IDs) refuse every item dropped into
+        -- them from another bag.
+        local function driveRefusing(action, refusing)
+            for _ = 1, 200 do
+                if action.type ~= "move" then
+                    return action
+                end
+                local refusedMove
+                for _, move in ipairs(action.moves) do
+                    if refusing[move.toBag] and move.fromBag ~= move.toBag then
+                        refusedMove = move
+                        break
+                    end
+                    apply(slots, move)
+                end
+                if refusedMove then
+                    action = run:OnRefused(slots, goodEnv(), refusedMove)
+                else
+                    action = run:OnSettled(slots, goodEnv())
+                end
+            end
+            error("the run did not end")
+        end
+
+        before_each(function()
+            run = Sort.NewRun()
+            slots = join(
+                bag(0, { { "JUNK", 30 }, herb(785, 4), { "QUEST", 10 }, herb(786), arrow() }),
+                bag(1, { herb(785, 9), false, false }, HERBS),
+                bag(2, { false, false }, QUIVER))
+        end)
+
+        it("for a merge across regions records the pair, drops the batch and plans on", function()
+            local action = run:Start(slots, goodEnv())
+            local move = action.moves[1]
+            assert.same({ kind = "merge", fromBag = 0, fromSlot = 2, toBag = 1, toSlot = 1 }, move)
+            local nextAction = run:OnRefused(slots, goodEnv(), move)
+            assert.is_true(run.refused[Sort.RefusedKey(785, 1)])
+            assert.is_true(run:IsActive())
+            -- Planned on: the next move is another one, and is the new batch.
+            assert.equal("move", nextAction.type)
+            assert.same({ kind = "stow", fromBag = 0, fromSlot = 4, toBag = 1, toSlot = 2 }, nextAction.moves[1])
+            assert.equal(nextAction.moves, run.moves)
+            assert.is_false(run.settled)
+        end)
+
+        it("for a stow records the pair and plans on", function()
+            slots = join(bag(0, { herb(786), { "QUEST", 10 } }), bag(1, { false }, HERBS))
+            local action = run:Start(slots, goodEnv())
+            assert.equal("stow", action.moves[1].kind)
+            local nextAction = run:OnRefused(slots, goodEnv(), action.moves[1])
+            assert.is_true(run.refused[Sort.RefusedKey(786, 1)])
+            assert.same({ kind = "place", fromBag = 0, fromSlot = 2, toBag = 0, toSlot = 1 }, nextAction.moves[1])
+        end)
+
+        it("finishes when the refused move was the last thing to do", function()
+            slots = join(bag(0, { herb(786) }), bag(1, { false }, HERBS))
+            local action = run:Start(slots, goodEnv())
+            assert.same({ type = "done" }, run:OnRefused(slots, goodEnv(), action.moves[1]))
+            assert.is_false(run:IsActive())
+        end)
+
+        it("runs the Start checks first (step 1)", function()
+            local action = run:Start(slots, goodEnv())
+            assert.same({ type = "stop", reason = "COMBAT" },
+                run:OnRefused(slots, goodEnv({ inCombat = true }), action.moves[1]))
+            assert.is_false(run:IsActive())
+        end)
+
+        it("stops with STUCK at the step limit (step 5)", function()
+            local action = run:Start(slots, goodEnv())
+            run.limit = 1
+            assert.same({ type = "stop", reason = "STUCK" }, run:OnRefused(slots, goodEnv(), action.moves[1]))
+        end)
+
+        it("for a merge inside one region still gives STUCK", function()
+            slots = join(bag(0, { { "QUEST", 10 } }), bag(1, { herb(785, 9), herb(785, 3) }, HERBS))
+            local action = run:Start(slots, goodEnv())
+            assert.same({ kind = "merge", fromBag = 1, fromSlot = 2, toBag = 1, toSlot = 1 }, action.moves[1])
+            assert.same({ type = "stop", reason = "STUCK" }, run:OnRefused(slots, goodEnv(), action.moves[1]))
+        end)
+
+        it("for a move it cannot find gives STUCK", function()
+            run:Start(slots, goodEnv())
+            assert.same({ type = "stop", reason = "STUCK" },
+                run:OnRefused(slots, goodEnv(), { kind = "stow", fromBag = 9, fromSlot = 9, toBag = 1, toSlot = 2 }))
+            run:Start(slots, goodEnv())
+            assert.same({ type = "stop", reason = "STUCK" }, run:OnRefused(slots, goodEnv(), nil))
+        end)
+
+        it("the refused set is empty in a new run, after Stop and at done", function()
+            assert.same({}, run.refused)
+            local action = run:Start(slots, goodEnv())
+            run:OnRefused(slots, goodEnv(), action.moves[1])
+            assert.is_not_nil(next(run.refused))
+            run:Stop("WINDOW")
+            assert.same({}, run.refused)
+
+            action = run:Start(slots, goodEnv())
+            run:OnRefused(slots, goodEnv(), action.moves[1])
+            run:Start(slots, goodEnv()) -- cancel
+            assert.same({}, run.refused)
+            -- The next click tries the bag once more.
+            action = run:Start(slots, goodEnv())
+            assert.equal(1, action.moves[1].toBag)
+
+            run:Stop("CANCELLED")
+            assert.same({ type = "done" }, driveRefusing(run:Start(slots, goodEnv()), { [1] = true }))
+            assert.same({}, run.refused)
+            assert.same({}, Sort.NewRun().refused)
+        end)
+
+        it("a run with a refusing bag ends with everything else sorted", function()
+            local before = totals(Sort, slots)
+            local last = driveRefusing(run:Start(slots, goodEnv()), { [1] = true })
+            assert.same({ type = "done" }, last)
+            assert.same(before, totals(Sort, slots))
+            -- Nothing went into the herb bag; the arrows went into the quiver; the rest is in order.
+            assert.same({ "0:1=10x1", "0:2=785x4", "0:3=786x20", "0:4=30x1", "0:5=0",
+                "1:1=785x9", "1:2=0", "1:3=0", "2:1=2512x200", "2:2=0" }, arrangement(slots))
+            assertInOrder(Sort, slots)
+        end)
+    end)
+end)
