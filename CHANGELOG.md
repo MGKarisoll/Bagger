@@ -36,8 +36,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Notes
 
-- Not yet verified in game: the in-game checklist S1-S21
-  (`specs/003-sort-bags-button/quickstart.md` §4) is still to be run.
+- Verified in game on 2026-12-20 (WoW Forever 1.60.1, ruRU): the checklist of
+  `specs/003-sort-bags-button/quickstart.md` §4 passed, with a reagent bag as the only specialty
+  bag. Not run: S15b and S15c (a specialty bag in a middle bag slot) and S20 (enUS client). The
+  15-second target (S12) was confirmed without measured times. Results:
+  `specs/003-sort-bags-button/research.md` § Checklist results.
 
 ## [0.1.2] - 2026-12-19
 

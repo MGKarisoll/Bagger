@@ -393,7 +393,7 @@ Notes:
 
 ## Checklist results
 
-In-game results of `quickstart.md` §4 (T035). Every row has been reported; S4 failed and is open, S15 to S15c and S20 were skipped.
+In-game results of `quickstart.md` §4 (T035). S4 failed on the first build and passed after T038; S15b, S15c and S20 were not run.
 
 ### S1 to S6b: reported 2026-12-20
 
@@ -483,3 +483,18 @@ interface 16001`; `keyring bag: -1, slots: 8`; `hooks missing on this build: Tog
 
 Open after this report: S4 (failed, needs the reagent-bag readings), S15 to S15c (after the S4
 fix), S20 (skipped), the S12 numbers, and the user's confirmation of S6b.
+
+### Re-run after T038: reported 2026-12-20
+
+Client as above, addon loaded from commit `37f2177` (`003-sort-bags-button` with T038).
+
+| Row | The user's report | Result |
+|-----|-------------------|--------|
+| S4 | "ok" | PASSED (was FAILED on `03f45b4`) |
+| S15 | "ok" | PASSED, with the reagent bag as the specialty bag: the first stow seen in game |
+| S15a | "ok" | PASSED, with the reagent bag full |
+| S15b, S15c | not reported | NOT RUN: they need a specialty bag in a middle bag slot; the reagent bag is always the last bag. Unit-tested only (T028, T030) |
+
+Still not run or not confirmed: S15b, S15c, S20 (enUS), the S12 numbers, the user's confirmation
+of S6b. No family bag (quiver, soul bag, profession bag) was carried in any run, so stowing by
+item family is unit-tested only.
