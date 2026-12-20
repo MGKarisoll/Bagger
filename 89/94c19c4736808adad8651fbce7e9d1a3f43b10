@@ -1,0 +1,21 @@
+Compat.lua
+  s_6b6dca36911ac5::t_b150bb20642693 230-282
+specs/005-item-slot-redesign/tasks.md
+  s_6b6dca36911ac5::t_31a6569a87148d 61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8994c19c4736808adad8651fbce7e9d1a3f43b10",
+  "prompts": {},
+  "sessions": {
+    "s_6b6dca36911ac5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "444cc114-ed79-4bed-bf5a-ec328dc8598f",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
