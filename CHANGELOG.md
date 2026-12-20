@@ -5,6 +5,37 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Sort button in the title bar (the default bag clean-up icon, left of the groups button). One
+  click puts the carried bags in a fixed order: Hearthstone, then the categories in the window's
+  order, empty slots last; inside a category by quality, item type, item subtype, item ID and
+  stack size, by numbers only, so the result is the same on ruRU and enUS and the same items always
+  end in the same arrangement.
+- The sort combines partial stacks of the same item before it places anything.
+- The sort moves items into a specialty bag that accepts them (quiver, soul bag, profession bag)
+  while it has room, and sorts each specialty bag inside. Nothing is moved out of a specialty bag,
+  and the keyring is never touched. A move a specialty bag refuses is skipped for that sort.
+- A second click on the button during a sort cancels it; the button looks busy while a sort runs.
+- A sort does not start in combat and stops, with one chat message and without resuming, when
+  combat starts, when the player picks up or uses up an item, when the bag contents change (loot),
+  when the window closes, when a vendor, bank, mail or trade window opens or closes, when item data
+  is still loading, or when the game does not answer in time. Nothing is left on the cursor.
+- `/bagger debug` shows `HasPickup` and `HasItemFamily` among the Compat flags.
+
+### Changed
+
+- Inside a category group the window now shows the items in general-purpose bags first and the
+  items in specialty bags after them. This only changes the picture when a specialty bag sits in a
+  middle bag slot; with no specialty bag, or with it in the last slot, the window looks as before.
+- Bagger now moves items, but only while a sort the player started with the sort button is
+  running; it still never sells, deletes, uses, equips, mails or trades an item.
+
+### Notes
+
+- Not yet verified in game: the in-game checklist S1-S21
+  (`specs/003-sort-bags-button/quickstart.md` §4) is still to be run.
+
 ## [0.1.2] - 2026-12-19
 
 ### Added
