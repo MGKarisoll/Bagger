@@ -125,6 +125,12 @@ ns.Compat.ClearCursor()       -- calls the global ClearCursor when it exists; el
 -- (gate G7). The call returns nil until the item is loaded.
 -- quality: unchanged when the container API gives a number >= 0; else the 3rd return of the
 -- same GetItemInfo call; else nil. GetItemInfo is still called once per occupied slot per scan.
+-- isReagent (boolean, T038): true when the 17th return of that same GetItemInfo call is true.
+ns.Compat.IsReagentBag(bag) -> boolean   -- T038: true for NUM_BAG_SLOTS < bag <= MaxBag() when
+                              -- NUM_REAGENTBAG_SLOTS is a number; false otherwise. Inventory
+                              -- sets rec.reagentBag from it and counts such a bag as specialty.
+                              -- ns.Sort lets an item into a reagent bag only when
+                              -- facts.isReagent == true (the bag's family is 0 on this client).
 ns.Compat.HasItemFamily       -- diagnostic flag (shown by /bagger debug): true when either
                               -- form of GetItemFamily exists
 ns.Compat.HasAtlas(name) -> boolean   -- true when C_Texture.GetAtlasInfo exists and returns

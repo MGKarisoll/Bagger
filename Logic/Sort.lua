@@ -134,9 +134,10 @@ end
 
 -- Planner (data-model.md § Sortable slot and regions, § Move) ------------------------------------
 -- Working data of one NextMoves call:
---   region = { entries = { entry, ... }, specialty = boolean, bag = number, family = number }
+--   region = { entries = { entry, ... }, specialty = boolean, bag = number, family = number,
+--              reagent = boolean (a reagent bag: takes reagents, whatever its family) }
 --   entry  = { slot = BagSlot, item = item or nil, locked = boolean }
---   item   = { id, count, max, family, src = the BagSlot it was read from, pos }
+--   item   = { id, count, max, family, reagent, src = the BagSlot it was read from, pos }
 -- Planned moves are applied to this copy only (never to the caller's slots), so a batch of
 -- several moves is planned from the state the earlier moves of the batch will leave.
 
@@ -159,7 +160,8 @@ local function build(slots)
                 local bagKey = slot.bag ~= nil and slot.bag or "?"
                 region = byBag[bagKey]
                 if not region then
-                    region = { entries = {}, specialty = true, bag = slot.bag, family = slot.family }
+                    region = { entries = {}, specialty = true, bag = slot.bag, family = slot.family,
+                        reagent = slot.reagentBag == true }
                     byBag[bagKey] = region
                     regions[#regions + 1] = region
                 end
@@ -176,6 +178,7 @@ local function build(slots)
                     count = type(facts.count) == "number" and facts.count or 1,
                     max = facts.maxStack,
                     family = facts.itemFamily,
+                    reagent = facts.isReagent == true,
                     src = slot,
                 }
             end
@@ -285,7 +288,12 @@ end
 
 -- May `item` (in the general region) go into the specialty bag of `region`?
 local function mayEnter(region, item, refused)
-    if not Sort.Accepts(region.family, item.family) then
+    if region.reagent then
+        -- A reagent bag has no family on the client; it takes what the client flags as a reagent.
+        if not item.reagent then
+            return false
+        end
+    elseif not Sort.Accepts(region.family, item.family) then
         return false
     end
     return not (refused and refused[Sort.RefusedKey(item.id, region.bag)])

@@ -11,6 +11,8 @@ at schema version 2.
 | `facts.itemFamily` | number or nil | **New.** The item's bag-family bit mask (0 = fits no specialty bag); `nil` when the client cannot tell (research R10). |
 | `facts.quality` | number or nil | **Amended.** Still the container API's value; when that is missing or negative, the 3rd return of `GetItemInfo`, else `nil` (research R5). |
 | `family` | number | **New**, on the slot record. The bag's family bit mask; 0 for a general-purpose bag. Set on every scan next to `specialty`. |
+| `facts.isReagent` | boolean | **New (T038).** `true` when the 17th return of `GetItemInfo` is `true` (the client's crafting-reagent flag); `false` otherwise, also while the item is not loaded. |
+| `reagentBag` | boolean | **New (T038)**, on the slot record. `true` for the slots of a reagent bag (bag IDs above `NUM_BAG_SLOTS`). Such a bag has `family == 0` on this client and `specialty == true`. |
 
 ## Sortable slot and regions
 
@@ -18,10 +20,12 @@ A BagSlot takes part in sorting when `keyring ~= true` (spec FR-005; research R1
 are split into **regions** (research R10), each kept in bag order:
 
 - the **general region**: every sortable slot with `specialty == false`;
-- one **specialty region** per carried specialty bag (`specialty == true`, `family ~= 0`).
+- one **specialty region** per carried specialty bag (`specialty == true`: `family ~= 0`, or
+  `reagentBag == true`).
 
 A specialty bag **accepts** an item when `facts.itemFamily` is a number and shares at least one bit
-with the bag's `family`. Each region has its own target order; an item never leaves a specialty
+with the bag's `family`. A reagent bag (`reagentBag == true`) is the exception: it accepts an item
+when `facts.isReagent == true`, whatever the two families are (T038). Each region has its own target order; an item never leaves a specialty
 region.
 
 A sortable slot is **ready** when it is empty, or when `facts.quality`, `facts.classID`,

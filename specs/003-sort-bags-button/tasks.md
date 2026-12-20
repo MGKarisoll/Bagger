@@ -182,6 +182,12 @@ shuffle, sort again and compare (quickstart S6, S6a, S6b, S15b, S15c, S20).
 
 ---
 
+## Phase 9: Fixes from in-game verification
+
+- [x] T038 Fix for checklist row S4 (failed in T035, `research.md` § Checklist results): the reagent bag (bag IDs above `NUM_BAG_SLOTS`) reports bag family 0 on this client and was sorted as a general-purpose bag, so the game refused the moves. Tests first (must fail) in `tests/unit/compat_maxbag_spec.lua`, `tests/unit/compat_pickup_spec.lua`, `tests/unit/inventory_spec.lua` and `tests/unit/sort_spec.lua`, then: `Compat.IsReagentBag(bag)` and `facts.isReagent` (17th return of `GetItemInfo`, `true` only) in `Compat.lua`; `rec.reagentBag` and `specialty = true` for a reagent bag in `Inventory.lua`; in `Logic/Sort.lua` a reagent bag is a region of its own that accepts an item only when `facts.isReagent == true`. Update `contracts/sort.md`, `data-model.md`, `research.md` R10, `quickstart.md` (S4, S15) and `CHANGELOG.md`. In game: S4 and S15-S15c are re-run in T035. Depends on T034
+
+---
+
 ## Dependencies & Execution Order
 
 - **Gates**: T001 -> T002 -> everything else. T003 follows T002; its results are needed by T006
@@ -197,6 +203,7 @@ shuffle, sort again and compare (quickstart S6, S6a, S6b, S15b, S15c, S20).
 - **US4**: T027 after T026; T029 after T027; T028 any time after Phase 2; T030 after T028.
 - **Polish**: T031 after T022; T032 any time after T002; T033 after T030; T034 after all code;
   T035 after T034; T036 after T035, conditional.
+- **Fixes**: T038 after T034; T035 closes only after T038's rows are re-run.
 - `tests/unit/sort_spec.lua` and `Logic/Sort.lua` are each edited by one task at a time: T011, T012,
   T013, T019, T023, T025, T027 and T014, T015, T020, T024, T026, T029 run strictly in that order.
   `tests/unit/sorter_spec.lua` and `Sorter.lua`: T037, T016, T021, T022 in that order.

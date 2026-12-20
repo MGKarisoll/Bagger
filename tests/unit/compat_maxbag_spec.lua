@@ -21,3 +21,39 @@ describe("Compat.MaxBag", function()
         assert.equal(5, maxbag())
     end)
 end)
+
+-- T038: the reagent bag slots are the carried-bag IDs above NUM_BAG_SLOTS.
+describe("Compat.IsReagentBag", function()
+    local function compat()
+        return load.load("Compat.lua", {}).Compat
+    end
+    after_each(function() _G.NUM_BAG_SLOTS, _G.NUM_REAGENTBAG_SLOTS = nil, nil end)
+
+    it("is false for every bag on a client without reagent bag slots", function()
+        local c = compat()
+        for bag = -2, 6 do
+            assert.is_false(c.IsReagentBag(bag))
+        end
+        _G.NUM_BAG_SLOTS = 4
+        c = compat()
+        assert.is_false(c.IsReagentBag(5))
+    end)
+
+    it("is true for the bag IDs above NUM_BAG_SLOTS up to MaxBag", function()
+        _G.NUM_BAG_SLOTS, _G.NUM_REAGENTBAG_SLOTS = 4, 1
+        local c = compat()
+        for bag = -2, 4 do
+            assert.is_false(c.IsReagentBag(bag))
+        end
+        assert.is_true(c.IsReagentBag(5))
+        assert.is_false(c.IsReagentBag(6))
+    end)
+
+    it("is false with zero reagent slots and for a value that is not a number", function()
+        _G.NUM_BAG_SLOTS, _G.NUM_REAGENTBAG_SLOTS = 4, 0
+        local c = compat()
+        assert.is_false(c.IsReagentBag(5))
+        assert.is_false(c.IsReagentBag(nil))
+        assert.is_false(c.IsReagentBag("5"))
+    end)
+end)

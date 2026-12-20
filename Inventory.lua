@@ -6,8 +6,8 @@ local _, ns = ...
 local Inventory = {}
 ns.Inventory = Inventory
 
--- slots[bag][slot] = BagSlot { bag, slot, specialty, family, keyring, facts, category, pending, classifiedItemID,
--- button }
+-- slots[bag][slot] = BagSlot { bag, slot, specialty, family, keyring, reagentBag, facts, category,
+-- pending, classifiedItemID, button }
 Inventory.slots = {}
 
 local function maxBag()
@@ -78,7 +78,10 @@ function Inventory.ScanBag(bag)
     local isKeyring = bag == keyringBag()
     -- family: the bag's family bit mask, 0 for general-purpose bags and the keyring (003).
     local family = isKeyring and 0 or (compat.GetBagFamily(bag) or 0)
-    local specialty = isKeyring or family ~= 0
+    -- The reagent bag reports family 0 too, but takes reagents only: a specialty bag (003 S4).
+    local reagentBag = not isKeyring and type(compat.IsReagentBag) == "function"
+        and compat.IsReagentBag(bag) == true
+    local specialty = isKeyring or family ~= 0 or reagentBag
     local list = Inventory.slots[bag]
     if not list then
         list = {}
@@ -93,6 +96,7 @@ function Inventory.ScanBag(bag)
         rec.specialty = specialty
         rec.family = family
         rec.keyring = isKeyring
+        rec.reagentBag = reagentBag
         rec.facts = compat.GetSlotFacts(bag, slot)
         classify(rec)
     end
