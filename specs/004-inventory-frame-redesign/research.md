@@ -359,7 +359,7 @@ Whether `C_Texture.GetAtlasInfo` knows the seven names was not tested (G1c was s
 ### Title-bar buttons without the dark fill (T033), 2026-12-20
 
 - The user: "remove the dark fill behind the buttons". Only the sort icon and the two letters show on
-  the title bar. This replaces the fill of R6; the counter box keeps its own.
+  the title bar. This replaces the fill of R6; the counter box kept its own until T035.
 - On and busy are still shown by the locked highlight alone. The user has not said whether that is
   clear enough, so nothing was added; quickstart V8 checks it.
 
@@ -375,3 +375,13 @@ Whether `C_Texture.GetAtlasInfo` knows the seven names was not tested (G1c was s
 - The button ends 25 (`metal`) and 27 (`plain`) below the top edge, above the first slots at 38 and
   33. The clamp rectangle already reaches 13 and 6 up, so it is unchanged. The title loses 4 units in
   `metal` and 3 in `plain`.
+
+### Free-slot count without a box (T035), 2026-12-20
+
+- The user: "remove border for free items count". Asked whether the dark background should go too or
+  only the rim: "Remove both". This replaces the counter box of R7.
+- The count is a font string on the content frame, as the money's text fallback is, so it stays above
+  the border art. `Skin.MakeBox`, `COLORS.boxFill` and `COLORS.boxRim` had no other use and are gone.
+- Place (Claude's choice): the text starts where the box began, at the inset plus the margin of 8, in
+  line with the first item column (grid padding 8). It was 6 further right, behind the box's padding.
+  Its height is unchanged: centred in the footer, as the money is. The money did not move.

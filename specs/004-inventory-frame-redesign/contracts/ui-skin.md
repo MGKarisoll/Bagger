@@ -29,8 +29,8 @@ of those contracts are unchanged. Shapes: [data-model.md](../data-model.md).
 | Buttons | Right to left: close, legend `?`, groups, sort. Three identical squares of 16, inside the title strip: only the icon or letter, no fill, no border, square highlight on hover | FR-006 |
 | Button states | Groups on and sort busy: highlight locked; sort busy also desaturates its icon (as today) | FR-007 |
 | Tooltips | Unchanged texts and anchors | FR-007 |
-| Counter box | Free/total (`FREE_SLOTS`) in a box with dark fill and 1 px grey rim, bottom left, in the readout font | FR-008 |
-| Money | Bottom right, inside the inset, same baseline as the counter box | FR-009 |
+| Counter | Free/total (`FREE_SLOTS`) as plain text in the readout font, bottom left, in line with the first item column; no fill, no border | FR-008 |
+| Money | Bottom right, inside the inset, centred on the same line as the counter | FR-009 |
 | Dragging | Drag anywhere on the window that is not a button or item; the corner icon does not block it; the window and its overhanging art stay on screen | FR-015 |
 
 Size: the item grid is at most 1000 x 620 UI units as before (this corrects the 001 sentence,
@@ -64,7 +64,6 @@ the keyring row unchanged. Opens beside the window with a gap that keeps the two
 | `Skin.MakeButton(parent)` | Square title-bar button (highlight; no fill, no border), no face, no scripts except hiding the tooltip on leave |
 | `Skin.SetFace(button, face)` | `face.atlas`, `face.texture` or `face.text`; exactly one is used, in that order of preference. `face.outset` (optional) enlarges an icon whose art has an empty margin |
 | `Skin.SetOn(button, on)` | Locks or unlocks the highlight |
-| `Skin.MakeBox(parent)` | Counter box; returns a frame with `SetText(text)` that also resizes the box to the text |
 | `Skin.Font(kind)` | Font object name for `"title"`, `"readout"` or `"inactive"`, or nil |
 
 ## `ns.Compat` (amended)
@@ -86,7 +85,7 @@ The game names behind these (`NineSliceUtil`, `NineSliceLayouts`, `SetPortraitTo
   once, and builds the three buttons with `Skin.MakeButton`. `UI.BuildLegendButton`,
   `UI.BuildGroupsButton`, `UI.BuildSortButton` keep their names, arguments, scripts and tooltips.
 - `UI.UpdateGroupsButton` and `UI.UpdateSortButton` use `Skin.SetOn`.
-- `UI.UpdateFooter` sets the counter box's text.
+- `UI.UpdateFooter` sets the counter's text.
 - `layoutAll` places buttons at `Theme.GridOrigin` plus the layout position and sizes the window
   with `Theme.WindowSize`. `UI.TITLE_HEIGHT` and `UI.FOOTER_HEIGHT` are removed; `UI.MIN_WIDTH`
   stays.

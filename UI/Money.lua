@@ -23,7 +23,7 @@ local function copper()
     return 0
 end
 
--- Bottom right inside the border, centred in the footer's height like the counter box (004).
+-- Bottom right inside the border, centred in the footer's height like the free-slot counter (004).
 local function place(region, parent)
     local metrics = ns.Theme.METRICS[ns.Skin.Tier()]
     region:ClearAllPoints()

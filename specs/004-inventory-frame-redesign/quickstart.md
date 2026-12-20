@@ -28,7 +28,7 @@ Expected unit coverage:
 - `Theme.ClampInsets`: covers the overhang and the part of the corner icon outside the window.
 - `Theme.TitleWidth`: positive at the minimum window width for both tiers (spec edge case
   "narrow window", SC-003).
-- Footer fit: counter box for `999/999` plus the money width fits the minimum width.
+- Footer fit: counter for `999/999` plus the money width fits the minimum width.
 - `Theme` constants: every colour has four numbers in 0..1; the body is see-through; both tiers
   have every metric; each category colour of `ns.Categories` keeps the minimum contrast against
   the body colour (FR-013).
@@ -80,14 +80,14 @@ Run with `/console scriptErrors 1` (or BugSack). Record the tier first: `/bagger
 | V7 | Hover each button | Highlight and the same tooltip as before | US2-2, FR-007 |
 | V8 | Click the groups button twice | Layout switches both ways; the on state is visibly different (highlight stays on) | US2-3 |
 | V9 | Start a sort on shuffled bags | The sort button looks busy while it runs; a second click cancels | US2-4 |
-| V10 | Look at the footer | Free/total in a bordered box at the left, money at the right, both inside the border | US2-5, FR-008, FR-009 |
+| V10 | Look at the footer | Free/total as plain text (no border, no dark background) at the left, in line with the first item column, money at the right, both inside the border | US2-5, FR-008, FR-009 |
 | V11 | Open the legend | Same border and body as the window; title gold, rows white; swatch colours as before; keyring row present when the keyring exists | US3, FR-011 |
 | V12 | Move the window to each screen edge and corner, legend open | The corner icon and the close button stay on screen; the legend stays on screen and its border does not overlap the window's | FR-015, edge case |
 | V13 | Drag the window by the title bar, by the body between slots, and by the corner icon | It moves each time; after `/reload` it is where it was left | US4-5, FR-015 |
 | V14 | On a character whose position was saved before the update | The window opens at the saved place | US4-1, SC-007 |
 | V15 | Backpack only (unequip the bags or use a fresh character) | Border, title bar and footer intact; title, buttons and icon do not overlap | Edge cases, SC-003 |
 | V16 | Largest bags available plus the keyring | Same as V15; if the window is scaled down, border pieces stay joined at the corners | Edge cases, FR-016 |
-| V17 | Carry more than 999 gold (or check the widest amount available) | Money and counter box do not touch | Edge case |
+| V17 | Carry more than 999 gold (or check the widest amount available) | Money and counter do not touch | Edge case |
 | V18 | In combat: open, close, reopen; use a potion from the window; drag an item; shift-click a link | All work; no "action blocked", no error | US4-2, US4-3, FR-014, FR-021 |
 | V19 | Loot during combat with the window open, then leave combat | Icons update in combat; the layout and window size update after combat; the border follows the new size | FR-016 |
 | V20 | Compare items with a screenshot taken before the update (same bags) | Same order, columns, category brackets, dimmed specialty slots, keyring section | US4-4, FR-012, FR-013 |

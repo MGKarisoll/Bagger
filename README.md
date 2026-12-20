@@ -50,7 +50,7 @@ The window also opens and closes with the normal bag keys and bag buttons; the d
   - **`?`** opens the legend: each category name next to its colour, plus the dimmed-slot swatch
     for specialty and keyring slots.
   - **`G`** (`Г` on ruRU) toggles *separate groups*: each non-empty group starts on its own row.
-- A **free/total slot counter**, in a small box at the bottom left, shows free slots in general-purpose bags only. Slots of specialty
+- A **free/total slot counter**, at the bottom left, shows free slots in general-purpose bags only. Slots of specialty
   bags (quiver, ammo pouch, soul shard, herb, enchanting …), the keyring and reagent-type bags are
   not counted.
 - Your **money** is shown in the window.

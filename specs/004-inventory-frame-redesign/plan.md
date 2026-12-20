@@ -8,8 +8,8 @@
 
 Restyle the bag window and the legend panel after the client's map and quest log window: a grey
 metallic border, a dark title bar, a round bag icon in the top-left corner, the standard red and
-gold close button, three identical title-bar buttons, the free-slot count in a small
-box, and the client's gold / white / grey text colours. Items, order, columns, colours, combat
+gold close button, three identical title-bar buttons, the free-slot count,
+and the client's gold / white / grey text colours. Items, order, columns, colours, combat
 behaviour and the saved position do not change, and nothing new can be clicked or configured.
 
 Technical approach (research R1-R14): a pure module `ns.Theme` holds colours, font candidates and
@@ -38,7 +38,7 @@ extended), luacheck; in-game checklist for everything that touches the client
 
 **Project Type**: single project (WoW addon; repository root is the addon folder)
 
-**Performance Goals**: no added work per refresh beyond one text-box resize; chrome built once
+**Performance Goals**: no added work per refresh beyond one text change; chrome built once
 per session (about 30 textures and 3 frames for the window, about 12 textures for the legend on
 first use); no visible delay on open (SC-005)
 
@@ -62,7 +62,7 @@ close button's look
 | Principle | Result |
 |-----------|--------|
 | I. Client API fidelity | PASS with gates. New client names: `NineSliceUtil` (`ApplyLayoutByName`, `GetLayout`), `NineSliceLayouts`, `SetPortraitToTexture`, `CreateMaskTexture`, `SetClampRectInsets`, the metal frame atlases. Each is feature-checked with a working fallback (the `plain` tier, the square icon, the unclamped overhang), the helper and portrait names are routed through `ns.Compat`, and each has a `/run` check (G1-G4). Nothing is assumed to exist: with every check failing the window is the `plain` tier, built only from calls the addon already uses. |
-| II. Combat-safe, taint-free | PASS - every new frame is unnamed, non-secure and built once; the decoration takes no mouse input. After build the only frame calls are the ones `layoutAll` already makes out of combat (`SetSize`, item `SetPoint`), plus text and size of the non-secure counter box. No hook, no Blizzard global overwritten. Item buttons keep the secure template and are not restyled. The game's frame helper runs once on our own frame; G2c checks it in combat. |
+| II. Combat-safe, taint-free | PASS - every new frame is unnamed, non-secure and built once; the decoration takes no mouse input. After build the only frame calls are the ones `layoutAll` already makes out of combat (`SetSize`, item `SetPoint`), plus the text of the counter. No hook, no Blizzard global overwritten. Item buttons keep the secure template and are not restyled. The game's frame helper runs once on our own frame; G2c checks it in combat. |
 | III. Non-destructive | PASS - no item call is added or changed; the greps of 001 and 003 quickstart §1 keep their results. |
 | IV. Lightweight performance | PASS - no event, timer or `OnUpdate`; nothing created per refresh; no cache. |
 | V. Simplicity | PASS - no library, no setting, no global, no locale key. Two tiers, not a theme system: one is the request, the other is the fallback FR-019 requires. Two new files: pure constants and decisions, and the drawing code. |
@@ -98,10 +98,10 @@ specs/004-inventory-frame-redesign/
 Bagger.toc               # add Logic/Theme.lua (after Logic/Layout.lua) and UI/Skin.lua (before UI/Frame.lua)
 Logic/Theme.lua          # NEW, pure: COLORS, FONTS, ICON, layout and atlas names, METRICS; PickTier, WindowSize,
                          # GridOrigin, ClampInsets, TitleWidth, PickFont
-UI/Skin.lua              # NEW, WoW-facing: Tier, ApplyWindow, MakeButton, SetFace, SetOn, MakeBox, Font
+UI/Skin.lua              # NEW, WoW-facing: Tier, ApplyWindow, MakeButton, SetFace, SetOn, Font
 Compat.lua               # HasNineSlice, ApplyNineSlice, SetPortrait
 UI/Frame.lua             # BuildFrame uses the skin; buttons via Skin.MakeButton; title anchored both sides;
-                         # counter box; layoutAll uses Theme.GridOrigin / Theme.WindowSize; clamp insets;
+                         # counter; layoutAll uses Theme.GridOrigin / Theme.WindowSize; clamp insets;
                          # TITLE_HEIGHT and FOOTER_HEIGHT removed
 UI/Legend.lua            # same skin, title in the title bar, row font, paddings from the tier
 UI/Money.lua             # anchor from the tier's inset
@@ -127,7 +127,7 @@ creates frames and textures from it. `Logic/Layout.lua` is deliberately not in t
 | FR-004, FR-016 | research R3; data-model § Metrics, § Derived; `theme_spec.lua`; V4, V15, V16, V19 |
 | FR-005 | research R5; G4; V5 |
 | FR-006, FR-007 | research R6; contract § `ns.Skin` (`MakeButton`, `SetFace`, `SetOn`); V6-V9 |
-| FR-008, FR-009 | research R7; `Skin.MakeBox`; footer-fit unit test; V10, V17 |
+| FR-008, FR-009 | research R7; footer-fit unit test; V10, V17 |
 | FR-010, FR-020 | research R8; `Theme.FONTS`, `Skin.Font`; V11, V25 |
 | FR-011 | research R10; contract § Legend panel; V11, V12 |
 | FR-012, FR-013 | `Logic/Layout.lua` and item buttons untouched; contrast unit test; V20, V21 |
@@ -144,7 +144,7 @@ creates frames and textures from it. `Logic/Layout.lua` is deliberately not in t
 3. `Compat` additions with their tests.
 4. `UI/Skin.lua`; `UI/Frame.lua` chrome, title, close button, grid origin, window size, clamp
    (US1, US4).
-5. Title-bar buttons, counter box, money anchor (US2).
+5. Title-bar buttons, counter, money anchor (US2).
 6. Legend (US3).
 7. Debug line, `.toc`, `.luacheckrc`, README, CHANGELOG, 001 contract note.
 8. In-game checklist V1-V26.

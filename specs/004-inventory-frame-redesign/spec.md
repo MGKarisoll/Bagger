@@ -31,6 +31,8 @@ golden", "`/run BSZ(50,16,-12)` looks good"). The title-bar buttons have no bord
 fill, unlike the reference's secondary buttons, and are 16 units ("remove border for title buttons",
 "use 16", "remove the dark fill behind the buttons"). The close button is larger, 28 units, at the
 top-right corner (the user's own tested command, 0 across and 3 up).
+The free-slot count has no box, unlike the reference's counter ("remove border for free items
+count"; asked whether the dark background goes too: "Remove both").
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -67,7 +69,7 @@ border, title bar, corner icon, close button and body colour by eye.
 
 The sort, groups and legend buttons in the title bar, the free-slot counter and the money readout
 are drawn in the same style as the frame: square buttons with a clear hover state, the
-counter in its own small bordered box, and text in the reference colours.
+counter as plain text without a box, and text in the reference colours.
 
 **Why this priority**: A new border around old controls looks unfinished, but the window is
 already usable and recognisably restyled without this.
@@ -87,7 +89,7 @@ hover highlight, text colour; then use each control and check that it does what 
 4. **Given** a sort is running, **When** the player looks at the sort button, **Then** it still
    looks busy, as it does today.
 5. **Given** the window is open, **When** the player looks at the footer, **Then** the free/total
-   slot count is shown in a small bordered box at the left and the money at the right, both fully
+   slot count is shown as plain text, without a box, at the left and the money at the right, both fully
    inside the border.
 
 ---
@@ -182,8 +184,8 @@ restyled window; every item passes unchanged.
   (icon or letter only, without a border or a fill), placed in a row left of the close button.
 - **FR-007**: Each title-bar button MUST keep its current action, tooltip, hover highlight and
   state display (groups on/off, sort busy).
-- **FR-008**: The free/total slot count MUST be shown in its own small bordered box in the footer,
-  as the counter box in the reference.
+- **FR-008**: The free/total slot count MUST be shown in the footer at the left, inside the border, as
+  plain text without a border or a background.
 - **FR-009**: The money readout MUST stay in the footer at the right, inside the border.
 - **FR-010**: Text MUST follow the reference colours: gold-yellow for the window title and the
   legend title, white for readouts and legend rows, grey for inactive or dimmed text.
@@ -253,7 +255,7 @@ restyled window; every item passes unchanged.
   the reference window uses, so the bag window follows the client's own style. Which pieces exist
   in the client is verified in game during planning.
 - **Size.** The window may become slightly larger than today to make room for the border, the
-  title bar and the footer box; the item slot size and the column count do not change.
+  title bar and the footer; the item slot size and the column count do not change.
 - **No options.** There is no switch between the old and the new look.
 - **Dependencies.** Features 001 (combined window), 002 (keyring section) and 003 (sort button)
   are in place; this feature changes only how their window is drawn.
