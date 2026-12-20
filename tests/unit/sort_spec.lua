@@ -1327,9 +1327,12 @@ describe("Sort specialty bags", function()
         end)
 
         it("sorts the specialty bag inside after stowing", function()
+            local function herbOf(category, id)
+                return { category, id, { count = 20, maxStack = 20, itemFamily = 32 } }
+            end
             local slots = join(
-                bag(0, { herb(790), { "QUEST", 10 }, herb(785) }),
-                bag(1, { false, herb(787), false, false }, HERBS))
+                bag(0, { herbOf("JUNK", 790), { "QUEST", 10 }, herbOf("QUEST", 785) }),
+                bag(1, { false, herbOf("MISC", 787), false, false }, HERBS))
             sortAll(Sort, slots)
             assert.same({ "0:1=10x1", "0:2=0", "0:3=0", "1:1=785x20", "1:2=787x20", "1:3=790x20", "1:4=0" },
                 arrangement(slots))
@@ -1383,8 +1386,12 @@ describe("Sort specialty bags", function()
             local before = totals(Sort, slots)
             sortAll(Sort, slots)
             assert.same(before, totals(Sort, slots))
-            -- 72 herbs: the bag is full (40); the general region keeps one full and one partial stack.
-            assert.same({ "0:1=785x20", "0:2=785x12", "0:3=0", "1:1=785x20", "1:2=785x20" }, arrangement(slots))
+            -- 72 herbs. General region: 4 goes onto 19 (20, rest 3); the rest 3 goes onto the
+            -- bag's 9. Each region ends with at most one partial stack, and nothing left the bag.
+            assert.same({ "0:1=785x20", "0:2=785x20", "0:3=0" }, { unpack(arrangement(slots), 1, 3) })
+            local inBag = { slots[4].facts.count, slots[5].facts.count }
+            table.sort(inBag)
+            assert.same({ 12, 20 }, inBag)
         end)
     end)
 
@@ -1596,5 +1603,277 @@ describe("Sort specialty bags", function()
                 "1:1=785x9", "1:2=0", "1:3=0", "2:1=2512x200", "2:2=0" }, arrangement(slots))
             assertInOrder(Sort, slots)
         end)
+    end)
+end)
+
+describe("Sort order inside a group (full key)", function()
+    local ns, Sort
+
+    -- An occupied slot whose facts are given in full.
+    local function one(bagID, index, category, id, o)
+        return slot(bagID, index, category, facts(id, o), o and o.slotOpts)
+    end
+
+    -- Asserts a sorts before b and not the other way round.
+    local function before(a, b)
+        assert.is_true(Sort.Less(a, b))
+        assert.is_false(Sort.Less(b, a))
+    end
+
+    before_each(function()
+        ns = newNS()
+        Sort = ns.Sort
+    end)
+
+    describe("Less", function()
+        it("puts higher quality first", function()
+            before(one(1, 1, "MISC", 500, { quality = 4 }), one(0, 1, "MISC", 100, { quality = 2 }))
+            before(one(1, 1, "MISC", 500, { quality = 1 }), one(0, 1, "MISC", 100, { quality = 0 }))
+        end)
+
+        it("then the lower class ID", function()
+            before(one(1, 1, "MISC", 500, { classID = 1 }), one(0, 1, "MISC", 100, { classID = 15 }))
+        end)
+
+        it("then the lower subclass ID", function()
+            before(one(1, 1, "MISC", 500, { subclassID = 2 }), one(0, 1, "MISC", 100, { subclassID = 7 }))
+        end)
+
+        it("then the lower item ID", function()
+            before(one(1, 1, "MISC", 100), one(0, 1, "MISC", 500))
+        end)
+
+        it("then the larger stack", function()
+            before(one(1, 1, "MISC", 100, { count = 20, maxStack = 20 }),
+                one(0, 1, "MISC", 100, { count = 3, maxStack = 20 }))
+        end)
+
+        it("each rule decides only when all earlier ones tie", function()
+            -- Category beats quality.
+            before(one(1, 1, "QUEST", 500, { quality = 0 }), one(0, 1, "JUNK", 100, { quality = 5 }))
+            -- Quality beats class, subclass, item ID and count.
+            before(one(1, 1, "MISC", 900, { quality = 3, classID = 15, subclassID = 9, count = 1, maxStack = 20 }),
+                one(0, 1, "MISC", 100, { quality = 2, classID = 0, subclassID = 0, count = 20, maxStack = 20 }))
+            -- Class beats subclass, item ID and count.
+            before(one(1, 1, "MISC", 900, { classID = 3, subclassID = 9, count = 1, maxStack = 20 }),
+                one(0, 1, "MISC", 100, { classID = 7, subclassID = 0, count = 20, maxStack = 20 }))
+            -- Subclass beats item ID and count.
+            before(one(1, 1, "MISC", 900, { subclassID = 1, count = 1, maxStack = 20 }),
+                one(0, 1, "MISC", 100, { subclassID = 4, count = 20, maxStack = 20 }))
+            -- Item ID beats count.
+            before(one(1, 1, "MISC", 100, { count = 1, maxStack = 20 }),
+                one(0, 1, "MISC", 900, { count = 20, maxStack = 20 }))
+        end)
+
+        it("orders two different items that tie on quality and kind by item ID", function()
+            local a = one(0, 2, "EQUIPMENT", 2100, { quality = 3, classID = 4, subclassID = 2 })
+            local b = one(0, 1, "EQUIPMENT", 2200, { quality = 3, classID = 4, subclassID = 2 })
+            before(a, b)
+        end)
+
+        it("orders several copies of a pinned item by stack size", function()
+            ns.Layout.PINNED_ITEMS = { 6948, 777 }
+            before(one(1, 1, "MISC", 777, { count = 5, maxStack = 5 }),
+                one(0, 1, "MISC", 777, { count = 2, maxStack = 5 }))
+        end)
+
+        it("pinned items ignore quality and kind (FR-007c)", function()
+            ns.Layout.PINNED_ITEMS = { 6948, 777 }
+            -- The pinned-list order decides, not quality or class.
+            before(one(1, 1, "MISC", 6948, { quality = 1, classID = 15 }),
+                one(0, 1, "MISC", 777, { quality = 5, classID = 0 }))
+            -- Copies of one pinned item: only the stack size counts.
+            before(one(1, 1, "MISC", 777, { quality = 0, classID = 15, subclassID = 9, count = 4, maxStack = 5 }),
+                one(0, 1, "MISC", 777, { quality = 5, classID = 0, subclassID = 0, count = 3, maxStack = 5 }))
+        end)
+
+        it("never reads a name: facts that differ only in link or name text compare equal (FR-007a)", function()
+            local a = one(0, 1, "MISC", 100, { link = "|Hitem:100|h[Zzz Яблоко]|h" })
+            local b = one(0, 2, "MISC", 100, { link = "|Hitem:100|h[Aaa Apple]|h" })
+            a.facts.name, b.facts.name = "Яблоко", "Apple"
+            -- Only bag order tells them apart, whichever text each one carries.
+            before(a, b)
+            a.facts.link, b.facts.link = b.facts.link, a.facts.link
+            a.facts.name, b.facts.name = b.facts.name, a.facts.name
+            before(a, b)
+            -- A text field that cannot be compared proves it is not looked at.
+            local poison = setmetatable({}, { __lt = function() error("a name was compared") end,
+                __eq = function() error("a name was compared") end })
+            a.facts.link, a.facts.name, b.facts.link, b.facts.name = poison, poison, poison, poison
+            assert.has_no.errors(function() before(a, b) end)
+        end)
+
+        it("stays a strict order", function()
+            local list = {
+                one(0, 1, "MISC", 100, { quality = 2 }), one(0, 2, "MISC", 100, { quality = 2 }),
+                one(0, 3, "QUEST", 6948), one(0, 4, "JUNK", 30, { count = 3, maxStack = 5 }),
+                one(1, 1, "JUNK", 30, { count = 5, maxStack = 5 }),
+            }
+            for _, a in ipairs(list) do
+                assert.is_false(Sort.Less(a, a))
+                for _, b in ipairs(list) do
+                    if a ~= b then
+                        assert.are_not.equal(Sort.Less(a, b), Sort.Less(b, a))
+                    end
+                end
+            end
+        end)
+    end)
+
+    -- A mixed set of one category and a few others: { category, itemID, opts }.
+    local SET = {
+        { "EQUIPMENT", 2100, { quality = 2, classID = 4, subclassID = 1 } },
+        { "EQUIPMENT", 2101, { quality = 4, classID = 2, subclassID = 7 } },
+        { "EQUIPMENT", 2102, { quality = 2, classID = 2, subclassID = 7 } },
+        { "EQUIPMENT", 2103, { quality = 2, classID = 2, subclassID = 0 } },
+        { "EQUIPMENT", 2099, { quality = 2, classID = 2, subclassID = 7 } },
+        { "CONSUMABLE", 858, { quality = 1, classID = 0, subclassID = 1, count = 5, maxStack = 5 } },
+        { "CONSUMABLE", 858, { quality = 1, classID = 0, subclassID = 1, count = 5, maxStack = 5 } },
+        { "CONSUMABLE", 858, { quality = 1, classID = 0, subclassID = 1, count = 2, maxStack = 5 } },
+        { "CONSUMABLE", 4536, { quality = 1, classID = 0, subclassID = 5, count = 20, maxStack = 20 } },
+        { "MISC", 6948 },
+        { "JUNK", 30, { quality = 0 } },
+        { "QUEST", 10 },
+    }
+
+    -- The set, in the order given by `order` (indexes into SET; 0 = an empty slot), in bags of 5.
+    local function arrange(order, o)
+        local out = {}
+        for i, index in ipairs(order) do
+            local bagID, at = math.floor((i - 1) / 5), (i - 1) % 5 + 1
+            local def = SET[index]
+            if def then
+                -- Fresh facts per slot: the simulation changes them.
+                local opts = {}
+                for k, v in pairs(def[3] or {}) do
+                    opts[k] = v
+                end
+                out[i] = slot(bagID, at, def[1], facts(def[2], opts), o)
+            else
+                out[i] = slot(bagID, at, nil, nil, o)
+            end
+        end
+        return out
+    end
+
+    -- The contents in slot order, without the positions.
+    local function contents(slots)
+        local out = {}
+        for i, s in ipairs(slots) do
+            out[i] = s.facts and (s.facts.itemID .. "x" .. s.facts.count) or "0"
+        end
+        return out
+    end
+
+    it("orders a known set by the rules (the target order)", function()
+        local slots = arrange({ 1, 2, 3, 0, 4, 5, 6, 7, 8, 9, 10, 0, 11, 12 })
+        sortAll(Sort, slots)
+        -- Hearthstone; Quest; Equipment: the epic first, then class 2 before class 4, subclass 0
+        -- before 7, the lower item ID first; Consumables: subclass 1 before 5, full stacks before
+        -- the partial one; Junk; empty slots last.
+        assert.same({ "6948x1", "10x1", "2101x1", "2103x1", "2099x1", "2102x1", "2100x1",
+            "858x5", "858x5", "858x2", "4536x20", "30x1", "0", "0" }, contents(slots))
+    end)
+
+    it("the same items in 3 different starting arrangements end in the same arrangement (SC-008)", function()
+        local results = {}
+        for i, order in ipairs({
+            { 1, 2, 3, 0, 4, 5, 6, 7, 8, 9, 10, 0, 11, 12 },
+            { 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 0 },
+            { 0, 7, 3, 12, 0, 9, 1, 6, 11, 4, 8, 2, 10, 5 },
+        }) do
+            local slots = arrange(order)
+            sortAll(Sort, slots)
+            results[i] = contents(slots)
+        end
+        assert.same(results[1], results[2])
+        assert.same(results[1], results[3])
+        assert.equal(14, #results[1])
+    end)
+
+    it("uses the same key in a specialty region as in the general region (FR-005b, FR-007e)", function()
+        local general = arrange({ 9, 8, 7, 6, 5, 4, 3, 2, 1, 0 })
+        local special = arrange({ 9, 8, 7, 6, 5, 4, 3, 2, 1, 0 }, { specialty = true, family = 8 })
+        -- One specialty bag: give every slot the same bag ID so it is one region.
+        for i, s in ipairs(special) do
+            s.bag, s.slot = 1, i
+        end
+        sortAll(Sort, general)
+        sortAll(Sort, special)
+        assert.same(contents(general), contents(special))
+    end)
+
+    it("after a run every neighbouring pair inside each part of every group follows the rules (SC-007)", function()
+        -- Checked against the rules written out here, not against Sort.Less.
+        local CATEGORY = { QUEST = 1, EQUIPMENT = 2, CONSUMABLE = 3, CRAFTING = 4, MISC = 5, JUNK = 6 }
+        local function key(s)
+            local f = s.facts
+            if f.itemID == 6948 then
+                return { 0, 0, 0, 0, 0, 0, -f.count }
+            end
+            return { 1, CATEGORY[s.category], -f.quality, f.classID, f.subclassID, f.itemID, -f.count }
+        end
+        local function notAfter(a, b)
+            local ka, kb = key(a), key(b)
+            for i = 1, #ka do
+                if ka[i] ~= kb[i] then
+                    return ka[i] < kb[i]
+                end
+            end
+            return true
+        end
+        local cats = { "QUEST", "EQUIPMENT", "CONSUMABLE", "CRAFTING", "MISC", "JUNK" }
+        for seed = 1, 10 do
+            local state = seed * 7919
+            local function rnd(n)
+                state = (state * 1103515245 + 12345) % 2147483648
+                return state % n + 1
+            end
+            local function list(n)
+                local out = {}
+                for i = 1, n do
+                    if rnd(6) == 1 then
+                        out[i] = false
+                    elseif rnd(15) == 1 then
+                        out[i] = { "MISC", 6948 }
+                    else
+                        local c = rnd(6)
+                        local max = ({ 1, 5, 20 })[rnd(3)]
+                        -- Item IDs fix the kind, as in the game: one ID, one quality and class.
+                        local id = c * 1000 + rnd(5)
+                        out[i] = { cats[c], id, { quality = id % 4, classID = id % 3, subclassID = id % 2,
+                            count = rnd(max), maxStack = max } }
+                    end
+                end
+                return out
+            end
+            local slots = join(bag(0, list(12)), bag(1, list(8), { specialty = true, family = 8 }),
+                bag(2, list(12)), bag(3, list(6), { specialty = true, family = 32 }))
+            local sum = totals(Sort, slots)
+            sortAll(Sort, slots)
+            assert.same(sum, totals(Sort, slots))
+            local last = {}
+            for _, s in ipairs(slots) do
+                local region = s.specialty and ("bag" .. s.bag) or "general"
+                local prev = last[region]
+                if prev and s.facts then
+                    assert.is_table(prev.facts, "an empty slot precedes an item")
+                    assert.is_true(notAfter(prev, s), "two neighbours break the rules (seed " .. seed .. ")")
+                end
+                last[region] = s
+            end
+        end
+    end)
+
+    it("when a full and a partial stack of one item must trade places, from is the larger stack", function()
+        local slots = bag(0, { { "MISC", 40, { count = 5, maxStack = 20 } }, { "JUNK", 30 },
+            { "MISC", 40, { count = 20, maxStack = 20 } } })
+        local moves, reason = Sort.NextMoves(slots)
+        assert.is_nil(reason)
+        -- One partial stack only, so nothing is merged; the full stack is picked up and dropped
+        -- on the partial one, which the game turns into an exchange of the counts (gate G6).
+        assert.same({ { kind = "place", fromBag = 0, fromSlot = 3, toBag = 0, toSlot = 1 } }, moves)
+        sortAll(Sort, slots)
+        assert.same({ "0:1=40x20", "0:2=40x5", "0:3=30x1" }, arrangement(slots))
     end)
 end)
