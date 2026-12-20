@@ -213,7 +213,7 @@ feature: each one chooses between the game's art and a plain fallback that alway
 
 ## Gate results
 
-Open: G2 (T002) and G3 (T003). T017 waits for both.
+Open: G2 (T002). T017 waits for it.
 
 ### G1 - frame helper, layouts, atlases (T001): passed, 2026-12-20
 
@@ -239,6 +239,25 @@ Run by the user in game.
   `Logic/Theme.lua` are right. The eight atlas names above are the list for T017.
 - **Not known**: the atlas names of `ButtonFrameTemplateNoPortrait` (legend); only the layout's
   existence was checked.
+
+### G3 - round bag icon (T003): passed with the game's own mask, 2026-12-20
+
+Run by the user in game. What the screenshots show is Claude's reading, not the user's words.
+
+- G3a printed `nil` and a function: `SetPortraitToTexture` does not exist on this client,
+  `CreateMaskTexture` does, so the round crop has to come from a mask.
+- The game's own map window rounds its portrait with a mask texture of file ID 130924
+  (`WorldMapFrame.BorderFrame.PortraitContainer.CircleMask`, no atlas).
+- G3b, changed to use a mask: the icon `Interface\Icons\INV_Misc_Bag_08`, 58 x 58 at TOPLEFT
+  (-5, 7) of the test frame, with a mask of file ID 130924 and both wrap modes
+  `CLAMPTOBLACKADDITIVE`, is round and sits in the portrait ring, without corners or a gap.
+- The path `Interface\CharacterFrame\TempPortraitAlphaMask` is neither verified nor disproved. An
+  attempt with it "stayed square", but the test frame may have been missing at that moment.
+- **Decision for T017**: medallion size 58, x -5, y 7 in the metal tier. `Compat.SetPortrait` has to
+  use file ID 130924 instead of the path before the metal tier is switched on.
+- **Finding for T017**: the ring reaches about 50 units below the window's top edge, below the title
+  strip. With a top inset of only the title strip it would cover the first item slots, so the
+  metal `inset.top` has to leave room for it.
 
 ### G4 - close button (T004): template's look kept, 2026-12-20
 
