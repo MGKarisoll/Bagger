@@ -11,6 +11,7 @@ Locale/ruRU.lua
 Logic/Categories.lua
 Logic/Classifier.lua
 Logic/Layout.lua
+Logic/Theme.lua
 Logic/Sort.lua
 Logic/DB.lua
 Logic/Hooks.lua
@@ -18,6 +19,7 @@ Logic/Money.lua
 Compat.lua
 Inventory.lua
 Sorter.lua
+UI/Skin.lua
 UI/Frame.lua
 UI/ItemButtons.lua
 UI/Legend.lua

@@ -131,14 +131,100 @@ function Compat.ClearCursor()
     end
 end
 
--- True when the client knows the atlas `name`. Never errors.
-function Compat.HasAtlas(name)
+-- What the client says about the atlas `name`, or nil. Never errors.
+local function atlasInfo(name)
     local t = C_Texture
     if type(t) ~= "table" or type(t.GetAtlasInfo) ~= "function" then
-        return false
+        return nil
     end
     local ok, info = pcall(t.GetAtlasInfo, name)
-    return ok and info ~= nil and info ~= false
+    return ok and info or nil
+end
+
+-- True when the client knows the atlas `name`. Never errors.
+function Compat.HasAtlas(name)
+    return atlasInfo(name) ~= nil
+end
+
+-- Shows a part of an atlas on `texture`: `part` has left, right, top and bottom as fractions (0..1)
+-- of the atlas. Returns false, with the texture untouched, when the client lacks the art.
+function Compat.SetAtlasPart(texture, name, part)
+    local info = atlasInfo(name)
+    if type(info) ~= "table" then
+        return false
+    end
+    local file = info.file or info.filename
+    local left, right, top, bottom =
+        info.leftTexCoord, info.rightTexCoord, info.topTexCoord, info.bottomTexCoord
+    if not (file and left and right and top and bottom) then
+        return false
+    end
+    local width, height = right - left, bottom - top
+    texture:SetTexture(file)
+    texture:SetTexCoord(left + width * part.left, left + width * part.right,
+        top + height * part.top, top + height * part.bottom)
+    return true
+end
+
+-- Frame art (004, contracts/ui-skin.md § ns.Compat): the game's nine-slice helper and the round
+-- portrait crop. Their names appear in this file only.
+
+local function applyLayoutFn()
+    local util = NineSliceUtil
+    if type(util) == "table" and type(util.ApplyLayoutByName) == "function" then
+        return util.ApplyLayoutByName
+    end
+    return nil
+end
+
+-- True when the game's frame helper exists and knows the layout `layoutName`. Never errors.
+function Compat.HasNineSlice(layoutName)
+    if type(layoutName) ~= "string" or not applyLayoutFn() then
+        return false
+    end
+    if type(NineSliceUtil.GetLayout) == "function" then
+        local ok, layout = pcall(NineSliceUtil.GetLayout, layoutName)
+        return ok and type(layout) == "table"
+    end
+    return type(NineSliceLayouts) == "table" and type(NineSliceLayouts[layoutName]) == "table"
+end
+
+-- Draws the layout's border pieces on `frame`. Returns true on success.
+function Compat.ApplyNineSlice(frame, layoutName)
+    local apply = applyLayoutFn()
+    if not apply then
+        return false
+    end
+    return (pcall(apply, frame, layoutName))
+end
+
+-- File ID of the mask the game's own map window uses for its portrait (004 gate G3).
+local PORTRAIT_MASK = 130924
+
+local function addRoundMask(texture)
+    local mask = texture:GetParent():CreateMaskTexture()
+    mask:SetAllPoints(texture)
+    mask:SetTexture(PORTRAIT_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    texture:AddMaskTexture(mask)
+end
+
+-- Crops `texture` to a circle. Returns false when the client cannot mask textures.
+function Compat.MaskRound(texture)
+    return (pcall(addRoundMask, texture))
+end
+
+-- Shows the image `path` round on `texture` with the first method the client has. Returns
+-- "portrait", "mask" or "square" (no round crop: the plain image).
+function Compat.SetPortrait(texture, path)
+    local setPortrait = legacyFn("SetPortraitToTexture")
+    if setPortrait and pcall(setPortrait, texture, path) then
+        return "portrait"
+    end
+    texture:SetTexture(path)
+    if Compat.MaskRound(texture) then
+        return "mask"
+    end
+    return "square"
 end
 
 -- Slot count as the container API reports it (for the keyring that is its maximum, 32).

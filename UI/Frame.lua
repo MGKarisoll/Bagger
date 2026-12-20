@@ -10,46 +10,27 @@ ns.UI = UI
 
 UI.WIDTH = 520
 UI.HEIGHT = 420
-UI.TITLE_HEIGHT = 24
-UI.FOOTER_HEIGHT = 22
-UI.PADDING = 8
 -- Free-slot text on the left plus a money display of up to 6-digit gold on the right (FR-015).
+-- Applies to the item grid; the window adds the insets of the skin (004, ns.Theme.WindowSize).
 UI.MIN_WIDTH = 320
 
 UI.layoutPending = false -- a re-layout was requested in combat; redone at PLAYER_REGEN_ENABLED
 UI.lastRefreshMs = nil   -- duration of the last full refresh (SC-002)
 
 local frame
+local tier -- the look the window was built with (ns.Skin), "metal" or "plain"
 
--- A 20x20 title-bar button with `text`. Falls back to a plain Button when the panel template is
--- missing on this client.
-local function makeTitleButton(parent, text)
-    local button
-    local ok, created = pcall(CreateFrame, "Button", nil, parent, "UIPanelButtonTemplate")
-    if ok and created then
-        button = created
-        button:SetText(text)
-    else
-        button = CreateFrame("Button", nil, parent)
-        local label = button:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        label:SetAllPoints(button)
-        label:SetText(text)
-        button:SetFontString(label)
-        local hl = button:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetAllPoints(button)
-        hl:SetColorTexture(1, 1, 1, 0.2)
-    end
-    button:SetSize(20, 20)
-    button:SetScript("OnLeave", function()
-        GameTooltip:Hide()
-    end)
-    return button
+-- The title-bar buttons share one look (ns.Skin.MakeButton, 004) and stand in a row to the left
+-- of the close button: legend, groups, sort, right to left.
+local function placeLeftOf(button, neighbour)
+    button:SetPoint("RIGHT", neighbour, "LEFT", -ns.Theme.METRICS[ns.Skin.Tier()].buttonGap, 0)
 end
 
 -- The "?" title-bar button (FR-012): toggles the legend panel; its tooltip is ns.L.LEGEND.
 function UI.BuildLegendButton(parent, closeButton)
-    local button = makeTitleButton(parent, "?")
-    button:SetPoint("RIGHT", closeButton, "LEFT", 2, 0)
+    local button = ns.Skin.MakeButton(parent)
+    ns.Skin.SetFace(button, { text = "?" })
+    placeLeftOf(button, closeButton)
     button:SetScript("OnClick", function()
         if ns.Legend and ns.Legend.Toggle then
             ns.Legend:Toggle()
@@ -69,10 +50,11 @@ local function showGroupsTooltip(button)
     GameTooltip:Show()
 end
 
--- The separate-groups toggle (FR-017), left of the "?" button. Highlight stays locked while on.
+-- The separate-groups toggle (FR-017), left of the "?" button. Skin.SetOn shows the on state.
 function UI.BuildGroupsButton(parent, legendButton)
-    local button = makeTitleButton(parent, ns.L.GROUPS_BUTTON)
-    button:SetPoint("RIGHT", legendButton, "LEFT", 0, 0)
+    local button = ns.Skin.MakeButton(parent)
+    ns.Skin.SetFace(button, { text = ns.L.GROUPS_BUTTON })
+    placeLeftOf(button, legendButton)
     button:SetScript("OnClick", function(self)
         UI:ToggleSeparateGroups()
         showGroupsTooltip(self) -- the pointer is on the button: refresh the state in the tooltip
@@ -87,6 +69,7 @@ end
 -- missing texture path cannot be noticed at run time (research R7). The atlas lookup lives in
 -- ns.Compat.HasAtlas.
 local SORT_ATLAS = "bags-button-autosort-up"
+local SORT_ATLAS_OUTSET = 2 -- the atlas has an empty margin around the icon (004 T030, T032)
 local SORT_FALLBACK_TEXTURE = "Interface\\Icons\\INV_Pet_Broom"
 
 local function sortActive()
@@ -99,31 +82,26 @@ local function showSortTooltip(button)
     GameTooltip:Show()
 end
 
--- An ordinary (non-secure) 20x20 icon button. A click starts a sort, or cancels the running one;
+-- An ordinary (non-secure) icon button. A click starts a sort, or cancels the running one;
 -- nothing else starts a sort (FR-004).
 function UI.BuildSortButton(parent, groupsButton)
-    local button = CreateFrame("Button", nil, parent)
-    button:SetSize(20, 20)
-    button:SetPoint("RIGHT", groupsButton, "LEFT", 0, 0)
+    local button = ns.Skin.MakeButton(parent)
+    placeLeftOf(button, groupsButton)
     if type(button.SetNormalAtlas) == "function" and ns.Compat.HasAtlas(SORT_ATLAS) then
-        button:SetNormalAtlas(SORT_ATLAS)
+        ns.Skin.SetFace(button, { atlas = SORT_ATLAS, outset = SORT_ATLAS_OUTSET })
     else
-        button:SetNormalTexture(SORT_FALLBACK_TEXTURE)
+        ns.Skin.SetFace(button, { texture = SORT_FALLBACK_TEXTURE })
     end
-    button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
     button:SetScript("OnClick", function()
         if ns.Sorter then
             ns.Sorter.Start()
         end
     end)
     button:SetScript("OnEnter", showSortTooltip)
-    button:SetScript("OnLeave", function()
-        GameTooltip:Hide()
-    end)
     return button
 end
 
--- Busy look while a sort runs: highlight locked and the icon desaturated. The button stays
+-- Busy look while a sort runs: the on look of Skin.SetOn and the icon desaturated. The button stays
 -- enabled, because a click during a run cancels it. Called by ns.Sorter after every state change.
 function UI.UpdateSortButton()
     local button = frame and frame.sortButton
@@ -131,11 +109,7 @@ function UI.UpdateSortButton()
         return
     end
     local active = sortActive()
-    if active then
-        button:LockHighlight()
-    else
-        button:UnlockHighlight()
-    end
+    ns.Skin.SetOn(button, active)
     local icon = button:GetNormalTexture()
     if icon and icon.SetDesaturated then
         icon:SetDesaturated(active)
@@ -174,18 +148,20 @@ function UI.BuildFrame()
         end
     end)
 
-    -- Plain backdrop texture: avoids relying on the backdrop API of a given client build.
-    local bg = frame:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints(frame)
-    bg:SetColorTexture(0.05, 0.05, 0.07, 0.92)
+    -- Border, title bar, body and corner icon (004).
+    local chrome = ns.Skin.ApplyWindow(frame, { portrait = true })
+    tier = chrome.tier
+    local metrics = ns.Theme.METRICS[tier]
+    local inset = metrics.inset
 
-    local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    title:SetPoint("TOPLEFT", frame, "TOPLEFT", UI.PADDING, -6)
-    title:SetText(ns.L.TITLE)
-    frame.title = title
+    -- The art outside the window rectangle (corner icon, border) stays on screen too (FR-015).
+    if type(frame.SetClampRectInsets) == "function" then
+        frame:SetClampRectInsets(ns.Theme.ClampInsets(tier))
+    end
 
     local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 2, 2)
+    close:SetSize(metrics.close.size, metrics.close.size)
+    close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", metrics.close.x, metrics.close.y)
     frame.closeButton = close
 
     frame.legendButton = UI.BuildLegendButton(frame, close)
@@ -194,15 +170,29 @@ function UI.BuildFrame()
     frame.sortButton = UI.BuildSortButton(frame, frame.groupsButton)
     UI.UpdateSortButton()
 
+    -- One line between the corner icon and the sort button; the client shortens it when it does
+    -- not fit (research R9).
+    local title = chrome.titleBar:CreateFontString(nil, "OVERLAY", ns.Skin.Font("title"))
+    local iconRight = metrics.medallion.x + metrics.medallion.size - inset.left
+    title:SetPoint("LEFT", chrome.titleBar, "LEFT", iconRight + metrics.margin, 0)
+    title:SetPoint("RIGHT", frame.sortButton, "LEFT", -metrics.margin, 0)
+    title:SetJustifyH("LEFT")
+    title:SetWordWrap(false)
+    title:SetText(ns.L.TITLE)
+    frame.title = title
+
     -- Item buttons are placed here by T022.
     local content = CreateFrame("Frame", nil, frame)
-    content:SetPoint("TOPLEFT", frame, "TOPLEFT", UI.PADDING, -UI.TITLE_HEIGHT)
-    content:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -UI.PADDING, UI.FOOTER_HEIGHT)
+    content:SetPoint("TOPLEFT", frame, "TOPLEFT", inset.left, -inset.top)
+    content:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset.right, inset.bottom)
     frame.content = content
     UI.content = content
 
-    local footer = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    footer:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", UI.PADDING, 6)
+    -- Free-slot counter, centred in the footer's height; the money display (UI/Money.lua) is on
+    -- the same line. On the content frame, which is above the border art.
+    local footer = content:CreateFontString(nil, "OVERLAY", ns.Skin.Font("readout"))
+    footer:SetPoint("LEFT", frame, "BOTTOMLEFT", inset.left + metrics.margin,
+        inset.bottom - metrics.footerHeight / 2)
     frame.footer = footer
     UI.footer = footer
 
@@ -220,7 +210,7 @@ function UI.BuildFrame()
 end
 
 -- Free/total over general-purpose slots only (FR-005); specialty and keyring slots are excluded.
--- Cheap: no frame work beyond SetText.
+-- Cheap and safe in combat: only the text changes.
 function UI.UpdateFooter()
     if not UI.footer then
         return
@@ -442,11 +432,7 @@ function UI.UpdateGroupsButton()
     if not button then
         return
     end
-    if UI.GetSeparateGroups() then
-        button:LockHighlight()
-    else
-        button:UnlockHighlight()
-    end
+    ns.Skin.SetOn(button, UI.GetSeparateGroups())
 end
 
 -- Stores the choice, updates the button at once and re-lays out (deferred in combat by Refresh).
@@ -488,7 +474,8 @@ end
 
 -- Full re-layout of every slot (carried bags, then the keyring; pinned Hearthstone first via
 -- Layout.Group), out of combat only. Positions come from ns.Layout (top-left
--- offsets, growing right and down); `dirty` is unused until T030 re-classifies per bag.
+-- offsets, growing right and down), moved to the grid origin of the skin; `dirty` is unused until
+-- T030 re-classifies per bag.
 local function layoutAll()
     local ItemButtons = ns.ItemButtons
     local f = UI.BuildFrame()
@@ -498,6 +485,7 @@ local function layoutAll()
 
     local sections = ns.Layout.Group(ns.Inventory:OrderedSlots())
     local layout = ns.Layout.Compute(sections, { separateGroups = UI.GetSeparateGroups() })
+    local originX, originY = ns.Theme.GridOrigin(tier)
 
     generation = generation + 1
     local index = 0
@@ -509,7 +497,7 @@ local function layoutAll()
                 local button = ItemButtons.Acquire(rec.bag, rec.slot)
                 if button and pos then
                     button:ClearAllPoints()
-                    button:SetPoint("TOPLEFT", f, "TOPLEFT", pos.x, -(pos.y + UI.TITLE_HEIGHT))
+                    button:SetPoint("TOPLEFT", f, "TOPLEFT", originX + pos.x, -(originY + pos.y))
                     button:Show()
                     rec.button = button
                     ItemButtons.Update(button, rec)
@@ -539,7 +527,7 @@ local function layoutAll()
         end
     end
 
-    f:SetSize(math.max(layout.width, UI.MIN_WIDTH), layout.height + UI.TITLE_HEIGHT + UI.FOOTER_HEIGHT)
+    f:SetSize(ns.Theme.WindowSize(layout.width, layout.height, tier, UI.MIN_WIDTH))
     local scale = layout.scale
     if f:GetScale() ~= scale then
         f:SetScale(scale)
