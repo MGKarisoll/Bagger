@@ -161,67 +161,62 @@ local function solid(tex, r, g, b, a)
     end
 end
 
--- Slot background owned by Bagger: the client's own empty-slot art on BACKGROUND, filling the
--- button, created lazily once per button and always shown (empty and occupied slots; icons draw
--- above it), so empty slots stay visible even when the template's frame art is absent. The art is
--- the first working candidate below; ItemButtons.emptySlotArt names the one chosen ("solid" = the
--- plain dark square fallback), printed by /bagger debug. UNVERIFIED IN GAME.
-local ART_CANDIDATES = {
-    { kind = "atlas", name = "bags-item-slot64" },
-    { kind = "file", name = "Interface\\Buttons\\UI-EmptySlot-Disabled" },
-    { kind = "file", name = "Interface\\Buttons\\UI-Slot-Background" },
-    { kind = "file", name = "Interface\\PaperDoll\\UI-Backpack-EmptySlot" },
-    { kind = "file", name = "Interface\\Buttons\\UI-EmptySlot" },
-}
-ItemButtons.ArtCandidates = ART_CANDIDATES
+-- The slot's look (005, contracts/item-slots.md): client art or the plain version per piece, chosen
+-- when the first slot is drawn and kept for the session.
+local look
 
-local function tryCandidate(tex, c)
-    if c.kind == "atlas" then
-        local api = _G.C_Texture
-        if not (tex.SetAtlas and api and api.GetAtlasInfo and api.GetAtlasInfo(c.name)) then
-            return false
-        end
-        return pcall(tex.SetAtlas, tex, c.name) and true or false
+function ItemButtons.Look()
+    if not look then
+        look = ns.SlotLook.Choose(ns.Compat.HasArt)
     end
-    if not pcall(tex.SetTexture, tex, c.name) then
+    return look
+end
+
+-- Anchors the art around the slot (data-model § Art record): `outset` on all sides, shifted x, y.
+local function place(tex, button, record)
+    local outset, x, y = record.outset or 0, record.x or 0, record.y or 0
+    if tex.ClearAllPoints then
+        tex:ClearAllPoints()
+    end
+    tex:SetPoint("TOPLEFT", button, "TOPLEFT", x - outset, y + outset)
+    tex:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", x + outset, y - outset)
+end
+
+-- Applies the piece's art record to `tex`. Returns false when the piece is not art; art that fails
+-- to apply is dropped for the session, so every slot follows at its next update.
+local function applyPiece(tex, button, piece)
+    local record = look[piece]
+    if type(record) ~= "table" then
         return false
     end
-    return tex.GetTexture ~= nil and tex:GetTexture() ~= nil
+    place(tex, button, record)
+    if ns.Compat.SetArt(tex, record) then
+        return true
+    end
+    ns.SlotLook.Drop(look, piece, ns.Compat.HasArt)
+    return false
 end
 
--- Applies the empty-slot art to `tex`; picks (and remembers) the first candidate that works.
-local function applyArt(tex)
-    local chosen = ItemButtons.emptySlotArt
-    if chosen == nil then
-        for _, c in ipairs(ART_CANDIDATES) do
-            if tryCandidate(tex, c) then
-                ItemButtons.emptySlotArt = c.name
-                return
-            end
-        end
-        ItemButtons.emptySlotArt = "solid"
-        chosen = "solid"
-    end
-    if chosen == "solid" then
-        solid(tex, 0.05, 0.05, 0.07, 0.9)
-        return
-    end
-    for _, c in ipairs(ART_CANDIDATES) do
-        if c.name == chosen then
-            tryCandidate(tex, c)
-            return
-        end
-    end
-end
-
+-- Slot background owned by Bagger, on BACKGROUND: created once per button and always shown (icons
+-- draw above it), so empty slots stay visible even when the template's art is absent. Redrawn only
+-- when the look changed. UNVERIFIED IN GAME.
 local function backgroundOf(button)
     local bg = button.baggerBg
-    if not bg and button.CreateTexture then
+    if not bg then
+        if not button.CreateTexture then
+            return nil
+        end
         bg = button:CreateTexture(nil, "BACKGROUND")
-        bg:SetAllPoints(button)
-        applyArt(bg)
-        bg:Show()
         button.baggerBg = bg
+    end
+    local art = ItemButtons.Look().background
+    if button.baggerBgArt ~= art then
+        if not applyPiece(bg, button, "background") then
+            place(bg, button, {})
+            solid(bg, 0.05, 0.05, 0.07, 0.9)
+        end
+        button.baggerBgArt = look.background
+        bg:Show()
     end
     return bg
 end

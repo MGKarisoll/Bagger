@@ -13,7 +13,12 @@ local function texture(name)
     function t.GetTexture(self) return self.tex end
     function t.SetAtlas(self, n) self.atlas = n end
     function t.SetAllPoints() end
-    function t.SetPoint(self, ...) self.points = { ... } end
+    function t.SetPoint(self, ...)
+        self.points = { ... }
+        self.anchors = self.anchors or {}
+        self.anchors[#self.anchors + 1] = self.points
+    end
+    function t.ClearAllPoints(self) self.anchors = nil end
     function t.SetTexCoord(self, ...) self.coords = { ... } end
     function t.SetColorTexture(self, r, g, b, a) self.color = { r, g, b, a } end
     function t.Show(self) self.shown = true end
@@ -62,12 +67,24 @@ local function button(opts)
     return b
 end
 
+-- A fresh addon table with the real slot look and Compat (their game names are absent unless a
+-- test sets them, so every piece is plain by default); `compat` overrides single Compat members.
+local function newNs(compat)
+    local ns = load.load("Compat.lua", {})
+    load.load("Logic/SlotLook.lua", ns)
+    load.load("UI/ItemButtons.lua", ns)
+    ns.Compat.MaxBag = function() return 4 end
+    ns.Compat.GetCooldown = function() return 0, 0, 0 end
+    for k, v in pairs(compat or {}) do
+        ns.Compat[k] = v
+    end
+    return ns
+end
+
 describe("ItemButtons", function()
     local ItemButtons
     before_each(function()
-        local ns = load.load("UI/ItemButtons.lua", {})
-        ns.Compat = { MaxBag = function() return 4 end, GetCooldown = function() return 0, 0, 0 end }
-        ItemButtons = ns.ItemButtons
+        ItemButtons = newNs().ItemButtons
     end)
 
     it("sizes the pool as (NUM_BAG_SLOTS + 1) x 36", function()
@@ -144,71 +161,104 @@ describe("ItemButtons", function()
     end)
 
     describe("own slot background", function()
-        local function layerCount(b, name)
-            local n = 0
+        local DARK = { 0.05, 0.05, 0.07, 0.9 }
+
+        local function layer(b, name)
+            local out = {}
             for _, t in ipairs(b.allTex or {}) do
-                if t.layerName == name then n = n + 1 end
+                if t.layerName == name then out[#out + 1] = t end
             end
-            return n
+            return out
         end
-        local function find(b, name)
-            for _, t in ipairs(b.allTex) do
-                if t.layerName == name then return t end
+        local function background(b)
+            local list = layer(b, "BACKGROUND")
+            assert.equals(1, #list)
+            return list[1]
+        end
+        local function atlases(...)
+            local known = {}
+            for _, n in ipairs({ ... }) do known[n] = true end
+            _G.C_Texture = { GetAtlasInfo = function(n) return known[n] and {} or nil end }
+        end
+        -- A button whose textures refuse atlases.
+        local function refusingButton()
+            local b = button()
+            local orig = b.CreateTexture
+            function b.CreateTexture(self, ...)
+                local t = orig(self, ...)
+                function t.SetAtlas() error("no such art") end
+                return t
             end
+            return b
         end
 
         after_each(function() _G.C_Texture = nil end)
 
         it("is created once per button on BACKGROUND and stays shown for empty and occupied slots", function()
+            atlases("bags-item-slot64")
             local b = button()
             ItemButtons.Update(b, { bag = 0, slot = 1 })
-            assert.equals(1, layerCount(b, "BACKGROUND"))
-            local bg = find(b, "BACKGROUND")
-            assert.equals("Interface\\Buttons\\UI-EmptySlot-Disabled", bg.tex)
+            local bg = background(b)
             ItemButtons.Update(b, rec)
             ItemButtons.Update(b, { bag = 0, slot = 1, specialty = true })
             ItemButtons.Clear(b)
-            assert.equals(1, layerCount(b, "BACKGROUND"))
+            assert.equals(bg, background(b))
             assert.is_true(bg.shown)
         end)
 
-        it("prefers the atlas when it exists and records the choice", function()
-            _G.C_Texture = { GetAtlasInfo = function(n) return n == "bags-item-slot64" and {} or nil end }
+        it("shows the client's art, filling the slot", function()
+            atlases("bags-item-slot64")
             local b = button()
             ItemButtons.Update(b, { bag = 0, slot = 1 })
-            assert.equals("bags-item-slot64", find(b, "BACKGROUND").atlas)
-            assert.equals("bags-item-slot64", ItemButtons.emptySlotArt)
-            local b2 = button()
-            ItemButtons.Update(b2, { bag = 0, slot = 2 })
-            assert.equals("bags-item-slot64", find(b2, "BACKGROUND").atlas)
+            local bg = background(b)
+            assert.equals("bags-item-slot64", bg.atlas)
+            assert.is_nil(bg.color)
+            assert.same({ { "TOPLEFT", b, "TOPLEFT", 0, 0 }, { "BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0 } },
+                bg.anchors)
         end)
 
-        it("skips candidates whose texture does not resolve", function()
+        it("places the art by the record's outset and shift", function()
+            local ns = newNs()
+            ns.SlotLook.CANDIDATES.background = { { kind = "atlas", name = "a", outset = 3, x = 1, y = -2 } }
+            atlases("a")
             local b = button()
-            local orig = b.CreateTexture
-            function b.CreateTexture(self, ...)
-                local t = orig(self, ...)
-                function t.SetTexture(s, v)
-                    if v and v:find("UI%-Slot%-Background") then s.tex = v end
-                end
-                return t
-            end
-            ItemButtons.Update(b, { bag = 0, slot = 1 })
-            assert.equals("Interface\\Buttons\\UI-Slot-Background", ItemButtons.emptySlotArt)
+            ns.ItemButtons.Update(b, { bag = 0, slot = 1 })
+            assert.same({ { "TOPLEFT", b, "TOPLEFT", -2, 1 }, { "BOTTOMRIGHT", b, "BOTTOMRIGHT", 4, -5 } },
+                background(b).anchors)
         end)
 
-        it("falls back to a plain dark square when no candidate works", function()
+        it("is a plain dark square without the art", function()
             local b = button()
-            local orig = b.CreateTexture
-            function b.CreateTexture(self, ...)
-                local t = orig(self, ...)
-                function t.SetTexture() end
-                function t.GetTexture() return nil end
-                return t
-            end
             ItemButtons.Update(b, { bag = 0, slot = 1 })
-            assert.equals("solid", ItemButtons.emptySlotArt)
-            assert.same({ 0.05, 0.05, 0.07, 0.9 }, find(b, "BACKGROUND").color)
+            assert.same(DARK, background(b).color)
+            assert.is_nil(background(b).atlas)
+            assert.equals("plain", ItemButtons.Look().background)
+        end)
+
+        it("drops failing art for the session, also on slots drawn earlier", function()
+            atlases("bags-item-slot64")
+            local first = button()
+            ItemButtons.Update(first, { bag = 0, slot = 1 })
+            local second = refusingButton()
+            assert.has_no.errors(function() ItemButtons.Update(second, { bag = 0, slot = 2 }) end)
+            assert.same(DARK, background(second).color)
+            assert.equals("plain", ItemButtons.Look().background)
+            ItemButtons.Update(first, { bag = 0, slot = 1 })
+            assert.same(DARK, background(first).color)
+        end)
+
+        it("chooses the look once for all buttons", function()
+            local asked = 0
+            local ns = newNs({ HasArt = function()
+                asked = asked + 1
+                return true
+            end })
+            local look = ns.ItemButtons.Look()
+            local n = asked
+            ns.ItemButtons.Update(button(), { bag = 0, slot = 1 })
+            ns.ItemButtons.Update(button(), { bag = 0, slot = 2 })
+            assert.equals(look, ns.ItemButtons.Look())
+            assert.equals(n, asked)
         end)
 
         it("keeps the specialty dimming overlay on top for empty slots", function()
@@ -233,14 +283,10 @@ describe("ItemButtons", function()
             return f
         end
         local function setup(keyBag)
-            local ns = load.load("UI/ItemButtons.lua", {})
-            ns.Compat = {
-                MaxBag = function() return 4 end,
+            return newNs({
                 KeyringBag = function() return keyBag end,
                 GetNumSlots = function(bag) return bag == keyBag and keySize or 0 end,
-                GetCooldown = function() return 0, 0, 0 end,
-            }
-            return ns.ItemButtons
+            }).ItemButtons
         end
         before_each(function()
             frames, combat, keySize = {}, false, 8
@@ -394,8 +440,7 @@ describe("ItemButtons", function()
         local item = { texture = "t", count = 1 }
 
         local function setup(cats)
-            local ns = load.load("UI/ItemButtons.lua", {})
-            ns.Compat = { MaxBag = function() return 4 end, GetCooldown = function() return 0, 0, 0 end }
+            local ns = newNs()
             ns.Categories = cats
             return ns.ItemButtons
         end
