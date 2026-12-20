@@ -1,0 +1,27 @@
+specs/004-inventory-frame-redesign/contracts/ui-skin.md
+  s_0ee68f553eb36e::t_33cf2fe7c84b33 1-105
+specs/004-inventory-frame-redesign/data-model.md
+  s_0ee68f553eb36e::t_5a887063856981 1-95
+specs/004-inventory-frame-redesign/quickstart.md
+  s_0ee68f553eb36e::t_7a762dc4a14ae0 1-103
+specs/004-inventory-frame-redesign/plan.md
+  s_0ee68f553eb36e::t_a1caa42217ff76 1-154
+specs/004-inventory-frame-redesign/research.md
+  s_0ee68f553eb36e::t_17887d5557b543 1-216
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d6ad261e21f8aa502aaffb6c2ace48dc80d60c71",
+  "prompts": {},
+  "sessions": {
+    "s_0ee68f553eb36e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f2aa0a09-0c46-4623-8e7d-30b2a1e34ad4",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
