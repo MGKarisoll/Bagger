@@ -21,35 +21,17 @@ UI.lastRefreshMs = nil   -- duration of the last full refresh (SC-002)
 local frame
 local tier -- the look the window was built with (ns.Skin), "metal" or "plain"
 
--- A 20x20 title-bar button with `text`. Falls back to a plain Button when the panel template is
--- missing on this client.
-local function makeTitleButton(parent, text)
-    local button
-    local ok, created = pcall(CreateFrame, "Button", nil, parent, "UIPanelButtonTemplate")
-    if ok and created then
-        button = created
-        button:SetText(text)
-    else
-        button = CreateFrame("Button", nil, parent)
-        local label = button:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        label:SetAllPoints(button)
-        label:SetText(text)
-        button:SetFontString(label)
-        local hl = button:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetAllPoints(button)
-        hl:SetColorTexture(1, 1, 1, 0.2)
-    end
-    button:SetSize(20, 20)
-    button:SetScript("OnLeave", function()
-        GameTooltip:Hide()
-    end)
-    return button
+-- The title-bar buttons share one look (ns.Skin.MakeButton, 004) and stand in a row to the left
+-- of the close button: legend, groups, sort, right to left.
+local function placeLeftOf(button, neighbour)
+    button:SetPoint("RIGHT", neighbour, "LEFT", -ns.Theme.METRICS[ns.Skin.Tier()].buttonGap, 0)
 end
 
 -- The "?" title-bar button (FR-012): toggles the legend panel; its tooltip is ns.L.LEGEND.
 function UI.BuildLegendButton(parent, closeButton)
-    local button = makeTitleButton(parent, "?")
-    button:SetPoint("RIGHT", closeButton, "LEFT", 2, 0)
+    local button = ns.Skin.MakeButton(parent)
+    ns.Skin.SetFace(button, { text = "?" })
+    placeLeftOf(button, closeButton)
     button:SetScript("OnClick", function()
         if ns.Legend and ns.Legend.Toggle then
             ns.Legend:Toggle()
@@ -69,10 +51,11 @@ local function showGroupsTooltip(button)
     GameTooltip:Show()
 end
 
--- The separate-groups toggle (FR-017), left of the "?" button. Highlight stays locked while on.
+-- The separate-groups toggle (FR-017), left of the "?" button. Skin.SetOn shows the on state.
 function UI.BuildGroupsButton(parent, legendButton)
-    local button = makeTitleButton(parent, ns.L.GROUPS_BUTTON)
-    button:SetPoint("RIGHT", legendButton, "LEFT", 0, 0)
+    local button = ns.Skin.MakeButton(parent)
+    ns.Skin.SetFace(button, { text = ns.L.GROUPS_BUTTON })
+    placeLeftOf(button, legendButton)
     button:SetScript("OnClick", function(self)
         UI:ToggleSeparateGroups()
         showGroupsTooltip(self) -- the pointer is on the button: refresh the state in the tooltip
@@ -99,31 +82,26 @@ local function showSortTooltip(button)
     GameTooltip:Show()
 end
 
--- An ordinary (non-secure) 20x20 icon button. A click starts a sort, or cancels the running one;
+-- An ordinary (non-secure) icon button. A click starts a sort, or cancels the running one;
 -- nothing else starts a sort (FR-004).
 function UI.BuildSortButton(parent, groupsButton)
-    local button = CreateFrame("Button", nil, parent)
-    button:SetSize(20, 20)
-    button:SetPoint("RIGHT", groupsButton, "LEFT", 0, 0)
+    local button = ns.Skin.MakeButton(parent)
+    placeLeftOf(button, groupsButton)
     if type(button.SetNormalAtlas) == "function" and ns.Compat.HasAtlas(SORT_ATLAS) then
-        button:SetNormalAtlas(SORT_ATLAS)
+        ns.Skin.SetFace(button, { atlas = SORT_ATLAS })
     else
-        button:SetNormalTexture(SORT_FALLBACK_TEXTURE)
+        ns.Skin.SetFace(button, { texture = SORT_FALLBACK_TEXTURE })
     end
-    button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
     button:SetScript("OnClick", function()
         if ns.Sorter then
             ns.Sorter.Start()
         end
     end)
     button:SetScript("OnEnter", showSortTooltip)
-    button:SetScript("OnLeave", function()
-        GameTooltip:Hide()
-    end)
     return button
 end
 
--- Busy look while a sort runs: highlight locked and the icon desaturated. The button stays
+-- Busy look while a sort runs: the on look of Skin.SetOn and the icon desaturated. The button stays
 -- enabled, because a click during a run cancels it. Called by ns.Sorter after every state change.
 function UI.UpdateSortButton()
     local button = frame and frame.sortButton
@@ -131,11 +109,7 @@ function UI.UpdateSortButton()
         return
     end
     local active = sortActive()
-    if active then
-        button:LockHighlight()
-    else
-        button:UnlockHighlight()
-    end
+    ns.Skin.SetOn(button, active)
     local icon = button:GetNormalTexture()
     if icon and icon.SetDesaturated then
         icon:SetDesaturated(active)
@@ -455,11 +429,7 @@ function UI.UpdateGroupsButton()
     if not button then
         return
     end
-    if UI.GetSeparateGroups() then
-        button:LockHighlight()
-    else
-        button:UnlockHighlight()
-    end
+    ns.Skin.SetOn(button, UI.GetSeparateGroups())
 end
 
 -- Stores the choice, updates the button at once and re-lays out (deferred in combat by Refresh).
