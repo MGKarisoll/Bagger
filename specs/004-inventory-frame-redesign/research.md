@@ -273,8 +273,9 @@ Run by the user in game. What the screenshots show is Claude's reading, not the 
   user's words: a complete nine-piece frame with joined corners, a portrait ring overhanging the
   top-left corner, a darker title strip with a thin line under it, the dark body visible inside.
   The border looks thin and bronze-gold, not grey.
-- **Look approved** by the user on 2026-12-20: "the bronze-gold border is fine". The tier is `metal`
-  with `PortraitFrameTemplate`, unless G2c shows an error or a blocked action in combat.
+- **Look approved** by the user on 2026-12-20: "the bronze-gold border is fine". The tier is `metal`,
+  unless G2c shows an error or a blocked action in combat. The layout was changed later, see the
+  decision on the ring.
 - G2b on the 300 x 200 test frame (rounded; offsets from the frame's top-left corner):
 
 | Piece | Left | Top | Width | Height |
@@ -290,14 +291,12 @@ Run by the user in game. What the screenshots show is Claude's reading, not the 
   300 wide), in units from the frame's edge inwards: side borders 6, bottom border 6; title strip
   from 2 to 20 below the top edge, its lower line and shadow down to 26. The portrait ring
   reaches about 50 below the top edge. Accurate to about 1 unit; V2-V4 confirm them in game.
-- **Open**: G2c (the same command in combat).
+- **Open**: G2c (the test-frame command in combat, now with `ButtonFrameTemplateNoPortrait`).
 - **Corner icon, the user's wish** on 2026-12-20: "size 50 looks good, but make frame circle radius
   less". The 50 is the icon on the test frame at TOPLEFT (-1, 3), the same centre as 58 at (-5, 7)
   in G3; it replaces the size in G3's decision.
-- **Open**: how the ring gets smaller. It is part of the atlas
-  `UI-Frame-PortraitMetal-CornerTopLeft` and cannot shrink alone: either the whole border art is
-  scaled, or the window uses the layout without a portrait and a separate, smaller ring. T017 sets
-  no medallion, grid start or title-bar numbers before the user has chosen.
+- **Decision on the ring** by the user on 2026-12-20: "use the drawn ring at 42/38" (trial below).
+  It replaces the size 50, which was meant for the game's ring, and the medallion numbers of G3.
 - Attempt to read the insets from the game's own map window (16:50:34, not a quickstart gate): the
   command failed with "attempt to perform arithmetic on a nil value" at `WorldMapFrameBg`, so a
   position call returned nil. Whether the map was open is not known. No insets were read.
@@ -317,4 +316,7 @@ Run by the user in game. What the screenshots show is Claude's reading, not the 
     as measured above. A body that fills the whole frame shows as a dark 4-unit strip outside the
     left border.
   - The icon's own grey edge lines show inside the ring; cropping the texture would remove them.
-- **Open**: the user has not chosen between this ring, another size and the scaled border.
+- **Decision for T017**: the window and the legend both use `ButtonFrameTemplateNoPortrait`; Bagger
+  draws the ring (gold disc 42, round icon 38, mask file ID 130924) on the window. Not confirmed by
+  the user, to be checked with V2 and V11: the cropped icon and the body starting 4 units inside the
+  left edge.
