@@ -95,7 +95,7 @@ window (quickstart V12-V14, V18-V23, V26).
 
 ### Implementation for User Story 4
 
-- [ ] T018 [US4] In `UI/Frame.lua` `UI.BuildFrame` call `SetClampRectInsets` once with `Theme.ClampInsets(tier)`, only when the frame has that method, so that the corner icon and the close button stay on screen (FR-015, research R3); `SetClampedToScreen`, the drag scripts, `UI.SavePosition` and `UI.RestorePosition` stay unchanged. Depends on T015
+- [X] T018 [US4] In `UI/Frame.lua` `UI.BuildFrame` call `SetClampRectInsets` once with `Theme.ClampInsets(tier)`, only when the frame has that method, so that the corner icon and the close button stay on screen (FR-015, research R3); `SetClampedToScreen`, the drag scripts, `UI.SavePosition` and `UI.RestorePosition` stay unchanged. Depends on T015
 - [ ] T019 [US4] Check the window code of T012-T018 against the base branch and fix what deviates in `UI/Skin.lua` and `UI/Frame.lua`: `git diff main...HEAD -- Logic/Layout.lua Logic/DB.lua Logic/Categories.lua Locale UI/ItemButtons.lua Inventory.lua Sorter.lua` is empty; the only changed existing spec is `tests/unit/core_spec.lua`, by addition; no new event, timer, `OnUpdate`, hook, global, locale key or setting; no frame created, moved, shown or hidden in combat by the new code; no secure template on a new frame (research R11, R12, data-model.md § Invariants). Depends on T016, T018
 
 **Checkpoint**: US1 and US4 together are the first build fit for daily use.

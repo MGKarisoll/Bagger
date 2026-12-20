@@ -180,6 +180,11 @@ function UI.BuildFrame()
     local metrics = ns.Theme.METRICS[tier]
     local inset = metrics.inset
 
+    -- The art outside the window rectangle (corner icon, border) stays on screen too (FR-015).
+    if type(frame.SetClampRectInsets) == "function" then
+        frame:SetClampRectInsets(ns.Theme.ClampInsets(tier))
+    end
+
     local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
     close:SetSize(metrics.close.size, metrics.close.size)
     close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", metrics.close.x, metrics.close.y)
