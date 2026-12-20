@@ -254,7 +254,10 @@ Run by the user in game.
 - **Consequence**: `Compat.SetPortrait` uses that same path, so in the metal tier it would show a
   square icon and still return `"mask"`. It has to change before the metal tier is switched on:
   another mask, or no mask step and the square icon (research R4).
-- **Open**: which mask the game's own portrait uses, and whether the icon sits in the ring.
+- The map window's own corner, read from `WorldMapFrame.BorderFrame.PortraitContainer`: `portrait`
+  is a Texture (file ID 136797), `CircleMask` is a MaskTexture with file ID 130924, no atlas.
+- **Open**: whether a mask with file ID 130924 makes the icon round, whether that ID is the file of
+  the failed path (then the failure had another cause), and whether the icon sits in the ring.
 
 ### G4 - close button (T004): template's look kept, 2026-12-20
 
