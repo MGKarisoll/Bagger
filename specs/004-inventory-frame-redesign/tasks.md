@@ -130,7 +130,7 @@ colours; the swatches show the same colours as before (quickstart V11, V12).
 
 ### Implementation for User Story 3
 
-- [ ] T024 [US3] In `UI/Legend.lua` call `Skin.ApplyWindow(panel, { portrait = false })` in `build` instead of the flat background, put the title in the title bar in `Skin.Font("title")`, the rows in `Skin.Font("readout")`, all above the chrome; take the paddings and the panel height from the tier's insets; in `place` widen the gap to the window by both overhangs, on either side, and use the same gap in the "no room on the right" test (contracts/ui-skin.md § `ns.Legend`, research R10). Swatch colours, row order, the specialty row, the keyring row, `Legend.Rows` and `Legend:Toggle` stay as they are. Look `ns.Skin` up inside the functions, not at file load: `tests/unit/legend_spec.lua` loads the file without it and must pass unchanged. Depends on T013
+- [X] T024 [US3] In `UI/Legend.lua` call `Skin.ApplyWindow(panel, { portrait = false })` in `build` instead of the flat background, put the title in the title bar in `Skin.Font("title")`, the rows in `Skin.Font("readout")`, all above the chrome; take the paddings and the panel height from the tier's insets; in `place` widen the gap to the window by both overhangs, on either side, and use the same gap in the "no room on the right" test (contracts/ui-skin.md § `ns.Legend`, research R10). Swatch colours, row order, the specialty row, the keyring row, `Legend.Rows` and `Legend:Toggle` stay as they are. Look `ns.Skin` up inside the functions, not at file load: `tests/unit/legend_spec.lua` loads the file without it and must pass unchanged. Depends on T013
 
 **Checkpoint**: All stories are implemented.
 

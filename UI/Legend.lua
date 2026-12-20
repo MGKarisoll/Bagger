@@ -12,9 +12,9 @@ ns.Legend = Legend
 local SPECIALTY_KEY = "SPECIALTY_SLOT"
 local ROW_HEIGHT = 18
 local SWATCH = 12
-local PAD = 8
-local TITLE_HEIGHT = 18
-local WIDTH = 190
+local LABEL_GAP = 6
+local WIDTH = 190 -- without the side insets of the skin
+local GAP = 4     -- between the borders of the window and the panel
 
 -- Pure: ordered rows { key, labelKey, color } for ns.Categories.list (display order).
 -- `categories` is ns.Categories; the specialty row is added by the frame code.
@@ -37,17 +37,6 @@ function Legend.Rows(categories, hasKeyring)
     return rows
 end
 
-local FONT_CANDIDATES = { "GameFontNormalSmall", "GameFontNormal", "GameFontHighlightSmall" }
-
-local function fontObject()
-    for _, name in ipairs(FONT_CANDIDATES) do
-        if _G[name] then
-            return name
-        end
-    end
-    return nil
-end
-
 local function setColor(texture, r, g, b, a)
     if texture.SetColorTexture then
         texture:SetColorTexture(r, g, b, a)
@@ -57,28 +46,38 @@ local function setColor(texture, r, g, b, a)
 end
 
 local panel          -- built once, lazily, on the first Toggle
+local content        -- holds swatches and labels, above the chrome
+local metrics        -- ns.Theme.METRICS of the look the panel was built with
 local keyringLabel   -- text-only row, shown only while a keyring exists
 local rowCount       -- rows without the keyring row
 
-local function addRow(index, text)
-    local y = -(PAD + TITLE_HEIGHT + (index - 1) * ROW_HEIGHT)
-    local slot = panel:CreateTexture(nil, "ARTWORK")
-    slot:SetSize(SWATCH, SWATCH)
-    slot:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, y - 2)
-    local label = panel:CreateFontString(nil, "OVERLAY", fontObject())
+-- Top-left corner of row `index` inside the panel, below the title bar.
+local function rowOrigin(index)
+    local inset = metrics.inset
+    return inset.left + metrics.margin, -(inset.top + metrics.margin + (index - 1) * ROW_HEIGHT) - 2
+end
+
+local function addLabel(text)
+    local label = content:CreateFontString(nil, "OVERLAY", ns.Skin.Font("readout"))
     label:SetJustifyH("LEFT")
-    label:SetPoint("LEFT", slot, "RIGHT", 6, 0)
     label:SetText(text)
+    return label
+end
+
+local function addRow(index, text)
+    local x, y = rowOrigin(index)
+    local slot = content:CreateTexture(nil, "ARTWORK")
+    slot:SetSize(SWATCH, SWATCH)
+    slot:SetPoint("TOPLEFT", panel, "TOPLEFT", x, y)
+    addLabel(text):SetPoint("LEFT", slot, "RIGHT", LABEL_GAP, 0)
     return slot
 end
 
 -- Text only, aligned with the other labels; no swatch.
 local function addTextRow(index, text)
-    local y = -(PAD + TITLE_HEIGHT + (index - 1) * ROW_HEIGHT)
-    local label = panel:CreateFontString(nil, "OVERLAY", fontObject())
-    label:SetJustifyH("LEFT")
-    label:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD + SWATCH + 6, y - 2)
-    label:SetText(text)
+    local x, y = rowOrigin(index)
+    local label = addLabel(text)
+    label:SetPoint("TOPLEFT", panel, "TOPLEFT", x + SWATCH + LABEL_GAP, y)
     return label
 end
 
@@ -90,21 +89,27 @@ local function refreshKeyring()
     else
         keyringLabel:Hide()
     end
-    panel:SetHeight(PAD * 2 + TITLE_HEIGHT + (rowCount + (has and 1 or 0)) * ROW_HEIGHT)
+    -- The panel has no footer: below the rows only the border's part of the bottom inset.
+    local inset = metrics.inset
+    panel:SetHeight(inset.top + 2 * metrics.margin + (rowCount + (has and 1 or 0)) * ROW_HEIGHT
+        + inset.bottom - metrics.footerHeight)
 end
 
 local function build(anchor)
     panel = CreateFrame("Frame", nil, UIParent)
-    panel:SetSize(WIDTH, 1)
     panel:SetFrameStrata(anchor:GetFrameStrata() or "MEDIUM")
     panel:SetClampedToScreen(true)   -- stays on screen even when the window sits at an edge
-    local bg = panel:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints(panel)
-    setColor(bg, 0.05, 0.05, 0.08, 0.92)
 
-    local title = panel:CreateFontString(nil, "OVERLAY", fontObject())
-    title:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, -PAD)
+    local chrome = ns.Skin.ApplyWindow(panel, { portrait = false })
+    metrics = ns.Theme.METRICS[chrome.tier]
+    panel:SetSize(WIDTH + metrics.inset.left + metrics.inset.right, 1) -- height: refreshKeyring
+
+    local title = chrome.titleBar:CreateFontString(nil, "OVERLAY", ns.Skin.Font("title"))
+    title:SetPoint("LEFT", chrome.titleBar, "LEFT", metrics.margin, 0)
     title:SetText(ns.L.LEGEND or "LEGEND")
+
+    content = CreateFrame("Frame", nil, panel)
+    content:SetAllPoints(panel)
 
     local rows = Legend.Rows(ns.Categories)
     for i, row in ipairs(rows) do
@@ -116,7 +121,7 @@ local function build(anchor)
     local n = #rows + 1
     local slot = addRow(n, ns.L[SPECIALTY_KEY] or SPECIALTY_KEY)
     setColor(slot, 0.2, 0.2, 0.2, 1)
-    local dim = panel:CreateTexture(nil, "OVERLAY")
+    local dim = content:CreateTexture(nil, "OVERLAY")
     dim:SetAllPoints(slot)
     setColor(dim, 0, 0, 0, 0.55)
 
@@ -132,15 +137,21 @@ local function build(anchor)
     end
 end
 
--- Plain (non-secure) frame: never anchors to or moves BaggerFrame's own points.
+-- Plain (non-secure) frame: never anchors to or moves BaggerFrame's own points. The gap is
+-- widened by what the two frames draw outside their rectangles, on the left also by the window's
+-- corner icon, so the borders never overlap.
 local function place(anchor)
     panel:ClearAllPoints()
+    local over = metrics.overhang
+    local windowLeft, windowRight = ns.Theme.ClampInsets(ns.Skin.Tier())
+    local gapRight = GAP + windowRight + over.left
+    local gapLeft = GAP - windowLeft + over.right
     local right = anchor.GetRight and anchor:GetRight()
     local screen = UIParent and UIParent.GetRight and UIParent:GetRight()
-    if right and screen and right + WIDTH + 4 > screen then
-        panel:SetPoint("TOPRIGHT", anchor, "TOPLEFT", -4, 0)   -- no room on the right: go left
+    if right and screen and right + gapRight + panel:GetWidth() + over.right > screen then
+        panel:SetPoint("TOPRIGHT", anchor, "TOPLEFT", -gapLeft, 0)   -- no room on the right: go left
     else
-        panel:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 4, 0)
+        panel:SetPoint("TOPLEFT", anchor, "TOPRIGHT", gapRight, 0)
     end
 end
 
