@@ -10,10 +10,9 @@ ns.UI = UI
 
 UI.WIDTH = 520
 UI.HEIGHT = 420
-UI.TITLE_HEIGHT = 24
-UI.FOOTER_HEIGHT = 22
 UI.PADDING = 8
 -- Free-slot text on the left plus a money display of up to 6-digit gold on the right (FR-015).
+-- Applies to the item grid; the window adds the insets of the skin (004, ns.Theme.WindowSize).
 UI.MIN_WIDTH = 320
 
 UI.layoutPending = false -- a re-layout was requested in combat; redone at PLAYER_REGEN_ENABLED
@@ -196,8 +195,9 @@ function UI.BuildFrame()
 
     -- Item buttons are placed here by T022.
     local content = CreateFrame("Frame", nil, frame)
-    content:SetPoint("TOPLEFT", frame, "TOPLEFT", UI.PADDING, -UI.TITLE_HEIGHT)
-    content:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -UI.PADDING, UI.FOOTER_HEIGHT)
+    local inset = ns.Theme.METRICS[ns.Skin.Tier()].inset
+    content:SetPoint("TOPLEFT", frame, "TOPLEFT", inset.left, -inset.top)
+    content:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset.right, inset.bottom)
     frame.content = content
     UI.content = content
 
@@ -488,7 +488,8 @@ end
 
 -- Full re-layout of every slot (carried bags, then the keyring; pinned Hearthstone first via
 -- Layout.Group), out of combat only. Positions come from ns.Layout (top-left
--- offsets, growing right and down); `dirty` is unused until T030 re-classifies per bag.
+-- offsets, growing right and down), moved to the grid origin of the skin; `dirty` is unused until
+-- T030 re-classifies per bag.
 local function layoutAll()
     local ItemButtons = ns.ItemButtons
     local f = UI.BuildFrame()
@@ -498,6 +499,8 @@ local function layoutAll()
 
     local sections = ns.Layout.Group(ns.Inventory:OrderedSlots())
     local layout = ns.Layout.Compute(sections, { separateGroups = UI.GetSeparateGroups() })
+    local tier = ns.Skin.Tier()
+    local originX, originY = ns.Theme.GridOrigin(tier)
 
     generation = generation + 1
     local index = 0
@@ -509,7 +512,7 @@ local function layoutAll()
                 local button = ItemButtons.Acquire(rec.bag, rec.slot)
                 if button and pos then
                     button:ClearAllPoints()
-                    button:SetPoint("TOPLEFT", f, "TOPLEFT", pos.x, -(pos.y + UI.TITLE_HEIGHT))
+                    button:SetPoint("TOPLEFT", f, "TOPLEFT", originX + pos.x, -(originY + pos.y))
                     button:Show()
                     rec.button = button
                     ItemButtons.Update(button, rec)
@@ -539,7 +542,7 @@ local function layoutAll()
         end
     end
 
-    f:SetSize(math.max(layout.width, UI.MIN_WIDTH), layout.height + UI.TITLE_HEIGHT + UI.FOOTER_HEIGHT)
+    f:SetSize(ns.Theme.WindowSize(layout.width, layout.height, tier, UI.MIN_WIDTH))
     local scale = layout.scale
     if f:GetScale() ~= scale then
         f:SetScale(scale)
