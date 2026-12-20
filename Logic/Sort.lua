@@ -15,6 +15,27 @@ function Sort.Sortable(slot)
     return type(slot) == "table" and slot.keyring ~= true
 end
 
+-- True when both families are numbers that share a bit: the bag takes the item. Plain
+-- arithmetic, because Lua 5.1 has no bit operators and Logic/ may not use the client's library.
+function Sort.Accepts(bagFamily, itemFamily)
+    if type(bagFamily) ~= "number" or type(itemFamily) ~= "number" then
+        return false
+    end
+    local a, b = math.floor(bagFamily), math.floor(itemFamily)
+    while a > 0 and b > 0 do
+        if a % 2 == 1 and b % 2 == 1 then
+            return true
+        end
+        a, b = (a - a % 2) / 2, (b - b % 2) / 2
+    end
+    return false
+end
+
+-- Key of a (item, destination bag) pair in a run's refused set.
+function Sort.RefusedKey(itemID, bag)
+    return tostring(itemID) .. ":" .. tostring(bag)
+end
+
 -- Sort order (data-model.md § Sort order) -------------------------------------------------------
 
 local function pinnedRank(itemID)
@@ -83,7 +104,7 @@ end
 -- Working data of one NextMoves call:
 --   region = { entries = { entry, ... }, specialty = boolean, bag = number, family = number }
 --   entry  = { slot = BagSlot, item = item or nil, locked = boolean }
---   item   = { id, count, max, src = the BagSlot it was read from, pos }
+--   item   = { id, count, max, family, src = the BagSlot it was read from, pos }
 -- Planned moves are applied to this copy only (never to the caller's slots), so a batch of
 -- several moves is planned from the state the earlier moves of the batch will leave.
 
@@ -122,6 +143,7 @@ local function build(slots)
                     id = facts.itemID,
                     count = type(facts.count) == "number" and facts.count or 1,
                     max = facts.maxStack,
+                    family = facts.itemFamily,
                     src = slot,
                 }
             end
@@ -229,13 +251,83 @@ local function findMerge(region, used)
     return nil, nil, blocked
 end
 
--- The next move in planning order: merges, then places (general region first, then each
--- specialty bag in bag order). While a merge still waits for a slot of this batch, nothing
--- later in the order is planned.
-local function planOne(regions, used)
+-- May `item` (in the general region) go into the specialty bag of `region`?
+local function mayEnter(region, item, refused)
+    if not Sort.Accepts(region.family, item.family) then
+        return false
+    end
+    return not (refused and refused[Sort.RefusedKey(item.id, region.bag)])
+end
+
+-- Merge across regions: a partial stack in the general region goes onto a partial stack of the
+-- same item in a specialty bag that takes it, never the other way and never between two
+-- specialty bags. Same returns as findMerge.
+local function findCrossMerge(regions, used, refused)
+    local entries = regions[1].entries
+    local blocked = false
+    for i = 1, #entries do
+        local from = entries[i]
+        local item = from.item
+        if item and item.id ~= nil and item.count < item.max then
+            for r = 2, #regions do
+                local region = regions[r]
+                if mayEnter(region, item, refused) then
+                    local targets = region.entries
+                    for j = 1, #targets do
+                        local to = targets[j]
+                        local other = to.item
+                        if other and other.id == item.id and other.count < other.max then
+                            if used[from] or used[to] then
+                                blocked = true
+                            else
+                                return from, to, false
+                            end
+                            break
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return nil, nil, blocked
+end
+
+-- Stow: the first general-region slot whose item some specialty bag with an empty slot takes
+-- goes to the first empty slot of the first such bag in bag order. Same returns as findMerge.
+local function findStow(regions, used, refused)
+    local entries = regions[1].entries
+    for i = 1, #entries do
+        local from = entries[i]
+        local item = from.item
+        if item then
+            for r = 2, #regions do
+                local region = regions[r]
+                if mayEnter(region, item, refused) then
+                    local targets = region.entries
+                    for j = 1, #targets do
+                        local to = targets[j]
+                        if to.item == nil then
+                            if used[from] or used[to] then
+                                return nil, nil, true
+                            end
+                            return from, to, false
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return nil, nil, false
+end
+
+-- The next move in planning order: merges, then stows, then places (general region first,
+-- then each specialty bag in bag order). While an earlier kind still waits for a slot of this
+-- batch, nothing later in the order is planned.
+local function planOne(regions, used, refused)
+    local from, to, waits
     local blocked = false
     for r = 1, #regions do
-        local from, to, waits = findMerge(regions[r], used)
+        from, to, waits = findMerge(regions[r], used)
         if from then
             return from, to, "merge"
         end
@@ -244,10 +336,24 @@ local function planOne(regions, used)
     if blocked then
         return nil
     end
+    from, to, waits = findCrossMerge(regions, used, refused)
+    if from then
+        return from, to, "merge"
+    end
+    if waits then
+        return nil
+    end
+    from, to, waits = findStow(regions, used, refused)
+    if from then
+        return from, to, "stow"
+    end
+    if waits then
+        return nil
+    end
     for r = 1, #regions do
-        local from, to, kind = findPlace(regions[r], used)
+        from, to = findPlace(regions[r], used)
         if from then
-            return from, to, kind
+            return from, to, "place"
         end
     end
     return nil
@@ -270,7 +376,9 @@ local function applyMove(from, to)
     end
 end
 
-function Sort.NextMoves(slots, maxMoves)
+-- refused (optional): set keyed by Sort.RefusedKey(itemID, bag); no stow and no merge across
+-- regions is planned for a pair in it.
+function Sort.NextMoves(slots, maxMoves, refused)
     local moves = {}
     if type(slots) ~= "table" then
         return moves, nil
@@ -280,9 +388,12 @@ function Sort.NextMoves(slots, maxMoves)
     if notReady then
         return moves, "NOT_READY"
     end
+    if type(refused) ~= "table" then
+        refused = nil
+    end
     local used = {}
     while #moves < limit do
-        local from, to, kind = planOne(regions, used)
+        local from, to, kind = planOne(regions, used, refused)
         if not from then
             break
         end
@@ -321,6 +432,7 @@ function Sort.NewRun()
         beforeID = {},     -- content of every sortable slot when the batch was issued,
         beforeCount = {},  -- in slot-list order (0 = empty)
         recorded = 0,
+        refused = {},      -- moves into a specialty bag the game refused during this run
         steps = 0,         -- moves issued in this run
         limit = 0,         -- 3 x the sortable slots at the start
         token = 0,
@@ -400,6 +512,7 @@ local function reset(self)
     self.state = "IDLE"
     self.moves = {}
     self.settled = false
+    self.refused = {}
     self.token = self.token + 1
 end
 
@@ -410,7 +523,7 @@ end
 
 -- Step 6 of the common step: ask the planner and turn its answer into an action.
 local function plan(self, slots)
-    local moves, reason = Sort.NextMoves(slots, Sort.BATCH)
+    local moves, reason = Sort.NextMoves(slots, Sort.BATCH, self.refused)
     if reason == "NOT_READY" then
         return stop(self, "NOT_READY")
     end
@@ -524,13 +637,59 @@ function Run:OnLock(slots, env, bag, slot, locked)
     return step(self, slots, env)
 end
 
--- The caller's pickup pair for a move was refused and the item is back in its slot: the run
--- cannot go on (research R13).
-function Run:OnRefused()
+local function findSlot(slots, bag, index)
+    if type(slots) ~= "table" then
+        return nil
+    end
+    for i = 1, #slots do
+        local slot = slots[i]
+        if type(slot) == "table" and slot.bag == bag and slot.slot == index then
+            return slot
+        end
+    end
+    return nil
+end
+
+-- The refused-set key of a move that went into a specialty bag (a stow, or a merge from the
+-- general region onto a stack in a specialty bag); nil for any other move.
+local function refusalKey(slots, move)
+    if type(move) ~= "table" then
+        return nil
+    end
+    local from = findSlot(slots, move.fromBag, move.fromSlot)
+    local to = findSlot(slots, move.toBag, move.toSlot)
+    if not from or not to or type(from.facts) ~= "table" then
+        return nil
+    end
+    local into = move.kind == "stow"
+        or (move.kind == "merge" and to.specialty == true and from.specialty ~= true)
+    if not into then
+        return nil
+    end
+    return Sort.RefusedKey(from.facts.itemID, move.toBag)
+end
+
+-- The caller's pickup pair for `move` was refused and the item is back in its slot. A move
+-- into a specialty bag is remembered as refused and the run plans on without it (steps 1, 5
+-- and 6 of the common step); any other refused move ends the run (research R10, R13).
+function Run:OnRefused(slots, env, move)
     if self.state ~= "WAITING" then
         return { type = "wait" }
     end
-    return stop(self, "STUCK")
+    local key = refusalKey(slots, move)
+    if not key then
+        return stop(self, "STUCK")
+    end
+    self.refused[key] = true
+    self.moves = {} -- the batch is dropped
+    local reason = startCheck(env)
+    if reason then
+        return stop(self, reason)
+    end
+    if self.steps >= self.limit then
+        return stop(self, "STUCK")
+    end
+    return plan(self, slots)
 end
 
 function Run:Stop(reason)
