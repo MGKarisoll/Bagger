@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-20
+
 ### Changed
 
 - The bag window and the legend are restyled after the client's map and quest log window: border,
