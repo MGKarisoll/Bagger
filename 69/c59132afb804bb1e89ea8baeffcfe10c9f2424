@@ -1,0 +1,21 @@
+.specify/memory/constitution.md
+  s_7f0d15cda71499::t_20a23d46b968a2 11-13,103
+CLAUDE.md
+  s_7f0d15cda71499::t_78b6dd21258c20 106-107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "69c59132afb804bb1e89ea8baeffcfe10c9f2424",
+  "prompts": {},
+  "sessions": {
+    "s_7f0d15cda71499": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2fd157b3-d256-4eb0-98ce-6bd1f6a12349",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
