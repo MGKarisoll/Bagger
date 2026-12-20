@@ -550,16 +550,109 @@ describe("ItemButtons", function()
             return nt
         end
 
-        it("creates the frame once per button and keeps it shown for empty and occupied slots", function()
+        local function atlases(...)
+            local known = {}
+            for _, n in ipairs({ ... }) do known[n] = true end
+            _G.C_Texture = { GetAtlasInfo = function(n) return known[n] and {} or nil end }
+        end
+        -- A module whose candidates are the given atlases (the client has all of them).
+        local function withLook(background, border)
+            local ns = newNs()
+            ns.SlotLook.CANDIDATES.background = { background }
+            ns.SlotLook.CANDIDATES.border = { border }
+            atlases(background and background.name, border and border.name)
+            return ns.ItemButtons
+        end
+        local function borders(b)
+            local out = {}
+            for _, t in ipairs(b.allTex or {}) do
+                if t.layerName == "BORDER" then out[#out + 1] = t end
+            end
+            return out
+        end
+        local recs = {
+            { bag = 0, slot = 1 },
+            rec,
+            { bag = 0, slot = 1, specialty = true },
+            { bag = -1, slot = 1, specialty = true },
+        }
+
+        after_each(function() _G.C_Texture = nil end)
+
+        it("draws plain lines once per button, on empty, filled, specialty and keyring slots", function()
             local b = button()
-            ItemButtons.Update(b, { bag = 0, slot = 1 })
-            assert.equals(4, framed(b))
-            ItemButtons.Update(b, rec)
-            ItemButtons.Update(b, { bag = 0, slot = 1, specialty = true })
+            for _, r in ipairs(recs) do
+                ItemButtons.Update(b, r)
+                assert.equals(4, framed(b))
+                assert.is_true(b.baggerFrame:IsShown())
+                assert.same(ItemButtons.FRAME_COLOR, b.baggerFrame[1].color)
+            end
             ItemButtons.Clear(b)
             assert.equals(4, framed(b))
             assert.is_true(b.baggerFrame:IsShown())
-            assert.same(ItemButtons.FRAME_COLOR, b.baggerFrame[1].color)
+        end)
+
+        it("draws the border art as one texture and no lines", function()
+            local IB = withLook({ kind = "atlas", name = "bg" },
+                { kind = "atlas", name = "edge", outset = 2, y = -1 })
+            local b = button()
+            for _, r in ipairs(recs) do
+                IB.Update(b, r)
+                assert.equals(1, framed(b))
+            end
+            local edge = borders(b)[1]
+            assert.equals("edge", edge.atlas)
+            assert.is_true(edge.shown)
+            assert.same({ { "TOPLEFT", b, "TOPLEFT", -2, 1 }, { "BOTTOMRIGHT", b, "BOTTOMRIGHT", 2, -3 } },
+                edge.anchors)
+            assert.is_nil(b.baggerFrame)
+        end)
+
+        it("draws nothing when the border is part of the background art", function()
+            local IB = withLook({ kind = "atlas", name = "bg", bordered = true }, { kind = "atlas", name = "edge" })
+            local b = button()
+            IB.Update(b, rec)
+            assert.equals(0, framed(b))
+            assert.is_nil(b.baggerFrame)
+        end)
+
+        it("drops failing border art alone, also on slots drawn earlier", function()
+            local IB = withLook({ kind = "atlas", name = "bg" }, { kind = "atlas", name = "edge" })
+            local first = button()
+            IB.Update(first, rec)
+            local second = button()
+            local orig = second.CreateTexture
+            function second.CreateTexture(self, _, layerName, ...)
+                local t = orig(self, _, layerName, ...)
+                if layerName == "BORDER" then
+                    function t.SetAtlas() error("no such art") end
+                end
+                return t
+            end
+            IB.Update(second, rec)
+            assert.equals("plain", IB.Look().border)
+            assert.equals("bg", IB.Look().background.name)
+            assert.is_true(second.baggerFrame:IsShown())
+            IB.Update(first, rec)
+            assert.is_false(borders(first)[1].shown)
+            assert.is_true(first.baggerFrame:IsShown())
+        end)
+
+        it("chooses the border again when a bordered background fails", function()
+            local IB = withLook({ kind = "atlas", name = "bg", bordered = true }, { kind = "atlas", name = "edge" })
+            local b = button()
+            local orig = b.CreateTexture
+            function b.CreateTexture(self, _, layerName, ...)
+                local t = orig(self, _, layerName, ...)
+                if layerName == "BACKGROUND" then
+                    function t.SetAtlas() error("no such art") end
+                end
+                return t
+            end
+            IB.Update(b, rec)
+            assert.equals("plain", IB.Look().background)
+            assert.equals("edge", borders(b)[1].atlas)
+            assert.is_nil(b.baggerFrame)
         end)
 
         it("clears the normal texture on create-time suppression and on every Update", function()
@@ -626,10 +719,17 @@ describe("ItemButtons", function()
             local b = button()
             ItemButtons.Update(b, rec)
             assert.matches("normal texture none", ItemButtons.DiagnosticLine(b))
-            assert.matches("frame shown true", ItemButtons.DiagnosticLine(b))
+            assert.matches("Bagger lines shown true", ItemButtons.DiagnosticLine(b))
             withTemplateArt(b)
             assert.matches("UI%-Quickslot2", ItemButtons.DiagnosticLine(b))
             assert.matches("no bound button", ItemButtons.DiagnosticLine(nil))
+        end)
+
+        it("reports no Bagger lines with border art", function()
+            local IB = withLook({ kind = "atlas", name = "bg" }, { kind = "atlas", name = "edge" })
+            local b = button()
+            IB.Update(b, rec)
+            assert.matches("Bagger lines shown false", IB.DiagnosticLine(b))
         end)
     end)
 end)
