@@ -129,6 +129,22 @@ describe("Core login wiring", function()
         assert.truthy(line:find("HasContainerAPI=true", 1, true))
     end)
 
+    it("/bagger debug names the look in use (004)", function()
+        local savedBuild = _G.GetBuildInfo
+        _G.GetBuildInfo = function() return "1.60.1", "71542", "Dec 16 2026", 16001 end
+        for _, tier in ipairs({ "metal", "plain" }) do
+            printed = {}
+            ns.Skin = { Tier = function() return tier end }
+            SlashCmdList.BAGGER("debug")
+            local found = false
+            for _, msg in ipairs(printed) do
+                if msg:find("skin: " .. tier, 1, true) then found = true end
+            end
+            assert.is_true(found, tier)
+        end
+        _G.GetBuildInfo = savedBuild
+    end)
+
     it("/bagger with no argument toggles the window", function()
         SlashCmdList.BAGGER("")
         assert.same({ "Toggle" }, calls)
