@@ -1194,9 +1194,9 @@ describe("ns.Layout", function()
             assert.same({ "0:1", "2:4", "4:1", "1:1", "3:2", "3:1" }, places(find(L.Group(slots), "MISC")))
         end)
 
-        it("applies to every category section, also to an unknown category counted as MISC", function()
+        it("applies to every category section, also to a slot without a category (counted as MISC)", function()
             local slots = {
-                item(1, 1, "JUNK", true), item(1, 2, "NO_SUCH", true), item(1, 3, "EQUIPMENT", true),
+                item(1, 1, "JUNK", true), item(1, 2, nil, true), item(1, 3, "EQUIPMENT", true),
                 item(2, 1, "EQUIPMENT"), item(2, 2, "JUNK"), item(2, 3, "MISC"),
             }
             local sections = L.Group(slots)
