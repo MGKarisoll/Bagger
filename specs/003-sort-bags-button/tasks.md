@@ -164,7 +164,7 @@ shuffle, sort again and compare (quickstart S6, S6a, S6b, S15b, S15c, S20).
 
 ### Implementation for User Story 4
 
-- [ ] T029 [US4] In `Logic/Sort.lua` complete `Sort.Less` with components 3-7 of `data-model.md` § Sort order, by numbers only (no name, link text or localized string). Makes T027 pass. Depends on T027
+- [x] T029 [US4] In `Logic/Sort.lua` complete `Sort.Less` with components 3-7 of `data-model.md` § Sort order, by numbers only (no name, link text or localized string). Makes T027 pass. Depends on T027
 - [ ] T030 [US4] In `Logic/Layout.lua` change `Layout.Group` so each category section lists general-purpose slots before specialty slots, each part in bag order (contracts/sort.md § `ns.Layout`, research R14), and update the header comment that describes section order. Makes T028 pass; the existing 001 and 002 layout cases stay green. Depends on T028
 
 **Checkpoint**: All stories pass their unit tests.
