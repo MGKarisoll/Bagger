@@ -184,7 +184,8 @@ function Skin.MakeButton(parent)
     return button
 end
 
--- face.atlas or face.texture: an icon inside the rim, as the button's normal texture.
+-- face.atlas or face.texture: an icon inside the rim, as the button's normal texture. Art with an
+-- empty margin is enlarged with face.outset: how far it reaches beyond the button's edges.
 -- face.text: a letter in the title font.
 function Skin.SetFace(button, face)
     if face.atlas or face.texture then
@@ -195,9 +196,10 @@ function Skin.SetFace(button, face)
         end
         local icon = button:GetNormalTexture()
         if icon then
+            local inset = face.outset and -face.outset or RIM
             icon:ClearAllPoints()
-            icon:SetPoint("TOPLEFT", button, "TOPLEFT", RIM, -RIM)
-            icon:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -RIM, RIM)
+            icon:SetPoint("TOPLEFT", button, "TOPLEFT", inset, -inset)
+            icon:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -inset, inset)
         end
     elseif face.text then
         local label = button:CreateFontString(nil, "ARTWORK", Skin.Font("title"))

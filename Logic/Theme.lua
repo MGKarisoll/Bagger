@@ -55,7 +55,7 @@ Theme.METRICS = {
         titleTop = 1, -- from the window's top edge down to the title bar
         titleHeight = 24,
         footerHeight = 24,
-        buttonSize = 20,
+        buttonSize = 22,
         buttonGap = 2,
         close = { x = -1, y = -1, size = 24 },              -- from the window's top-right corner
         medallion = { x = -6, y = 6, size = 32, rim = 1 },  -- from the window's top-left corner
@@ -72,7 +72,7 @@ Theme.METRICS = {
         titleTop = 2,
         titleHeight = 18,
         footerHeight = 24,
-        buttonSize = 18,
+        buttonSize = 22, -- covers the lines around the strip, as the close button does
         buttonGap = 2,
         close = { x = 0, y = 1, size = 24 },
         medallion = { x = -5, y = 9, size = 42, rim = 2 },
