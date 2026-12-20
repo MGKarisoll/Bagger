@@ -1,0 +1,21 @@
+specs/004-inventory-frame-redesign/checklists/requirements.md
+  s_0ee68f553eb36e::t_501a69d4fabb35 1-41
+specs/004-inventory-frame-redesign/spec.md
+  s_0ee68f553eb36e::t_8ee35e1c9cd44c 1-250
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ca7a9532dcc7b2b2c8c0c365b59aea8b1c9e4f12",
+  "prompts": {},
+  "sessions": {
+    "s_0ee68f553eb36e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f2aa0a09-0c46-4623-8e7d-30b2a1e34ad4",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
