@@ -1,0 +1,19 @@
+specs/004-inventory-frame-redesign/tasks.md
+  s_2455a6d3be03d5::t_27aa8445e508ba 1-212
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "adfacbc7f3a0a1314d65730436886a3fddba62be",
+  "prompts": {},
+  "sessions": {
+    "s_2455a6d3be03d5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "52ae7e72-54d5-4d47-8175-f2b98585d20f",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
