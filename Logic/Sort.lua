@@ -190,7 +190,60 @@ local function findPlace(region, used)
     return nil
 end
 
+-- Merge inside one region: an item with two or more partial stacks (count < maxStack) gets
+-- its smallest stack moved onto its largest; on equal counts the later one in bag order moves.
+-- Returns from, to, or nil and whether a merge exists that needs a slot this batch already uses.
+local function findMerge(region, used)
+    local entries = region.entries
+    local order, byID = {}, {}
+    for i = 1, #entries do
+        local entry = entries[i]
+        local item = entry.item
+        if item and item.id ~= nil and item.count < item.max then
+            local found = byID[item.id]
+            if not found then
+                found = { n = 0 }
+                byID[item.id] = found
+                order[#order + 1] = found
+            end
+            found.n = found.n + 1
+            if not found.to or item.count > found.to.item.count then
+                found.to = entry -- the largest; the earliest of equals
+            end
+            if not found.from or item.count <= found.from.item.count then
+                found.from = entry -- the smallest; the latest of equals
+            end
+        end
+    end
+    local blocked = false
+    for i = 1, #order do
+        local found = order[i]
+        if found.n >= 2 then
+            if used[found.from] or used[found.to] then
+                blocked = true
+            else
+                return found.from, found.to, false
+            end
+        end
+    end
+    return nil, nil, blocked
+end
+
+-- The next move in planning order: merges, then places (general region first, then each
+-- specialty bag in bag order). While a merge still waits for a slot of this batch, nothing
+-- later in the order is planned.
 local function planOne(regions, used)
+    local blocked = false
+    for r = 1, #regions do
+        local from, to, waits = findMerge(regions[r], used)
+        if from then
+            return from, to, "merge"
+        end
+        blocked = blocked or waits
+    end
+    if blocked then
+        return nil
+    end
     for r = 1, #regions do
         local from, to, kind = findPlace(regions[r], used)
         if from then
