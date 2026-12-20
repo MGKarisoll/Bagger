@@ -145,6 +145,31 @@ describe("Core login wiring", function()
         _G.GetBuildInfo = savedBuild
     end)
 
+    it("/bagger debug names the slot look per piece (005)", function()
+        local savedBuild = _G.GetBuildInfo
+        _G.GetBuildInfo = function() return "1.60.1", "71542", "Dec 16 2026", 16001 end
+        load("Logic/SlotLook.lua", ns)
+        local art = { kind = "atlas", name = "bags-item-slot64", bordered = true }
+        local cases = {
+            { { background = art, border = "shared", quality = "plain" },
+                { "slot background: client art (bags-item-slot64)",
+                    "slot border: client art (part of bags-item-slot64)", "slot quality: plain" } },
+            { { background = "plain", border = art, quality = "plain" },
+                { "slot background: plain", "slot border: client art (bags-item-slot64)", "slot quality: plain" } },
+        }
+        for _, case in ipairs(cases) do
+            printed = {}
+            ns.ItemButtons.Look = function() return case[1] end
+            SlashCmdList.BAGGER("debug")
+            local text = table.concat(printed, "\n")
+            for _, expected in ipairs(case[2]) do
+                assert.truthy(text:find(expected, 1, true), expected)
+            end
+            assert.falsy(text:find("empty slot art", 1, true))
+        end
+        _G.GetBuildInfo = savedBuild
+    end)
+
     it("/bagger with no argument toggles the window", function()
         SlashCmdList.BAGGER("")
         assert.same({ "Toggle" }, calls)
