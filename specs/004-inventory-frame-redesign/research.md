@@ -270,3 +270,12 @@ Run by the user in game.
 - **Open**: the insets. These numbers give neither the visible border thickness inside the frame
   nor the height of the title strip.
 - **Open**: G2c (the same command in combat).
+- Attempt to read the insets from the game's own map window (16:50:34, not a quickstart gate): the
+  command failed with "attempt to perform arithmetic on a nil value" at `WorldMapFrameBg`, so a
+  position call returned nil. Whether the map was open is not known. No insets were read.
+- From that error's dump: the reference window, `WorldMapFrame.BorderFrame`, uses the layout
+  `PortraitFrameTemplateMinimizable`, not the `PortraitFrameTemplate` that G2a tested. How the two
+  differ on this client has not been checked. It also has the regions `Bg`, `TitleContainer`,
+  `PortraitContainer`, `NineSlice`, `TopTileStreaks`, `InsetBorderTop`, `Underlay`, `CloseButton`
+  and `MaximizeMinimizeFrame`.
+- The game was running Bagger 0.2.0, not this branch.
