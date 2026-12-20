@@ -1,0 +1,183 @@
+# Research: Item Slot Redesign
+
+Inputs: [spec.md](./spec.md), the constitution, the current code (`UI/ItemButtons.lua`,
+`Inventory.lua`, `Compat.lua`, `Logic/Theme.lua`, `UI/Skin.lua`), and what earlier features verified
+on this client.
+
+Nothing here was run in the game. Every statement about client art is a candidate until its gate in
+[quickstart.md](./quickstart.md) §3 is run. No gate blocks the feature: each one chooses between
+client art and a plain version that always renders, or supplies a number.
+
+## Starting point
+
+Known from earlier features, with the source:
+
+- The slot background already is client art: `/bagger debug` prints
+  `empty slot art: bags-item-slot64` (001 research, 2026-12-18). Whether the client's own bags use
+  that atlas, and whether it has a border drawn in, was never checked.
+- The template's own "blue frame" appeared on some slots only, so 001 (issue #158) cleared the
+  normal texture and drew the present 1 px line. The source of the blue frame is not known.
+- The slot template has no named `Count` or icon; a listing by region *name* found only `Cooldown`
+  and `IconQuestTexture`, plus 11 unnamed textures (001 research). 001 concludes that there is no
+  `IconBorder`. A listing by name cannot show a region stored as a field, so gate G2a checks it.
+- **Consequence**: `setQuality` colours `button.IconBorder` and returns when it is missing. If
+  001 is right, no slot shows a quality colour today. FR-008 therefore needs a texture of our own.
+
+## R1 - One look per piece, chosen once (spec FR-011)
+
+- **Decision**: A pure module `ns.SlotLook` (`Logic/SlotLook.lua`) holds an ordered candidate list
+  per piece (`background`, `border`, `quality`) and `SlotLook.Choose(exists)`. The result has one
+  entry per piece: an art record, or `plain`. `UI/ItemButtons.lua` calls it once, when the first
+  button is drawn, and keeps the result for the session. If applying a chosen art raises an error,
+  that piece alone becomes `plain` for the rest of the session.
+- **Rationale**: Same pattern as 004 (pure decision, existence check in `Compat`, drop on failure),
+  but per piece and not per tier: FR-011 asks for independent fallbacks, and the pieces do not have
+  to join at corners as the window border does. `exists` is a parameter, so busted tests the choice.
+- **Alternatives considered**:
+  - *Extend `Logic/Theme.lua`.* Rejected: its tier is one value for whole frames; per-piece slot
+    choices would share nothing with it except the file.
+  - *Keep the choice in `UI/ItemButtons.lua`, as `applyArt` does today.* Rejected: it is mixed with
+    texture calls and calls `C_Texture` outside `Compat`.
+
+## R2 - Finding out whether art exists (Principle I)
+
+- **Decision**: `ns.Compat.HasArt(art)`:
+  - atlas: the existing `Compat.HasAtlas`;
+  - file: `GetFileIDFromPath(path)` when the client has that function (true for a number above 0);
+    without it, `true`.
+  Because the last case is a blind yes, a **file** goes into a candidate list only after gates G1b
+  and G3 or G4 have shown it on this client.
+- **Rationale**: 003 R7 states that a missing path cannot be noticed by setting it; the present code
+  assumes the opposite (`GetTexture() ~= nil`). G1b settles it with a path that does not exist.
+- **What G1b decides**: if `GetFileIDFromPath` is missing but `GetTexture()` is `nil` for the bad
+  path only, `HasArt` uses that instead of the blind yes. If neither tells them apart, the blind
+  yes stays, and the fallback for files is decided by the gates and not at run time (the same
+  answer as 003 R7 for its broom icon).
+
+## R3 - Slot background (spec FR-001, FR-004)
+
+- **Decision**: First candidate: atlas `bags-item-slot64`, filling the slot. The four file paths of
+  today's list are dropped unless a gate confirms one. Plain: the dark square used today
+  (0.05, 0.05, 0.07, 0.9). The background is on every slot, under the icon.
+- **What G2 and G3 decide**: G2 prints the art of the client's own empty bag slot. If it is another
+  atlas or file, that one becomes the first candidate and `bags-item-slot64` the second.
+- **Alternatives considered**: the template's own background region (rejected: not present in the
+  same form on every slot, the reason for 001's issue #158).
+
+## R4 - Slot border (spec FR-002, FR-003, FR-005)
+
+- **Decision**: One texture of our own per slot on the `BORDER` layer, between background and icon,
+  with one of three outcomes:
+
+  | Outcome | When | Drawn |
+  |---------|------|-------|
+  | `shared` | the chosen background art has the client's slot border drawn in (`bordered = true`) | nothing extra; the 2-unit gap between slot edge and icon shows it, on filled slots too |
+  | art | separate border art was confirmed | that texture, placed with the numbers of G3 |
+  | `plain` | neither | today's four 1-unit lines, same colour |
+
+  Candidate for separate art: the file `Interface\Buttons\UI-Quickslot2`, a 64-unit image made for a
+  37-unit button, centred 1 unit lower. The addon's lines are created only in the `plain`
+  outcome, so two frames can never be seen together. `bordered` takes effect only when that
+  background is the one in use; if the background falls back, the border makes its own choice.
+- **Starting value until G3 is run**: `plain`, and `bordered` unset. Nothing is claimed unseen.
+- **Fit**: an art record has `reach`, how far its *visible* part goes beyond the slot's edge.
+  It must be at most 1 unit, half the gap between slots, so neighbours never touch (edge case "art
+  that does not fit"). Transparent margins do not count. A unit test checks it for every record.
+- **Alternatives considered**:
+  - *Give the template its normal texture back.* Rejected: it is the art that was inconsistent
+    between slots, and the template may change it on its own updates.
+  - *Draw the border above the icon.* Not chosen: the spec's layer list puts it below. If G3 shows
+    that the client's border must overlap the icon to look right, report it; that is a spec change.
+
+## R5 - Quality mark (spec FR-006 to FR-010)
+
+- **Decision**: One texture of our own per slot, `OVERLAY` sub-level 4: above the icon, below the
+  category brackets (5), the dimming (6) and the count (7). The order of the others is unchanged.
+  It is created the first time a slot needs it and then shown, recoloured or hidden.
+  - Candidate art: the file `Interface\Common\WhiteIconFrame` (a border, tinted with the vertex
+    colour), then the atlas `bags-glow-white` (a glow, tinted the same way).
+  - Plain: four lines in the quality colour, 2 units thick. They fill the gap between slot edge and
+    icon, so they cover the plain border and not the icon.
+  - The template's `IconBorder`, if G2a finds one, is added to the suppressed template art. Then
+    every slot has the same single mark (FR-008).
+- **What the gates decide**: G2 shows which art the client uses on an uncommon item, G4 how it looks
+  at 37 units and beside the brackets. The winner becomes the first candidate.
+- **Alternatives considered**:
+  - *`SetItemButtonQuality`* (exists, 001 research R7). Rejected: it works on the template's own
+    `IconBorder`, and the count helper of the same family already failed on this template.
+  - *Keep colouring `IconBorder`.* Rejected: FR-008 forbids depending on it.
+- **Collision with the brackets**: the brackets are 6-unit angles in two corners, drawn on top; the
+  mark runs all round. Shape and place differ even when both are green (edge case).
+
+## R6 - Threshold and colour (spec FR-006, FR-007, edge case "qualities above epic")
+
+- **Decision**: `SlotLook.QualityColor(quality, sources)`, pure. It returns r, g, b, or nil when
+  the quality is not a number, is below `SlotLook.MIN_QUALITY` (2, uncommon), or has no colour in any
+  source. `sources` comes from `ns.Compat.QualityColorSources()`: the client's tables
+  `BAG_ITEM_QUALITY_COLORS`, then `ITEM_QUALITY_COLORS`, those that exist. The list is fetched once
+  per session; it holds references to the client's tables, not copies.
+- **Rationale**: Numeric quality only, so ruRU and enUS behave the same (FR-017). No upper limit in
+  the code: a quality above epic is coloured exactly when the client has a colour for it.
+- **VERIFY IN-GAME**: G4c prints both tables. If they differ, the colour G2 prints for the client's
+  own slot decides the order.
+- **Spec assumption at risk**: the client may mark common items too. G2 includes a common item. If
+  it has a mark, FR-007 still wins; the difference is reported to the user and not built.
+
+## R7 - Quality that arrives late (spec FR-009, edge case "not known yet")
+
+- **Finding**: `Inventory.OnItemInfo` re-reads a pending slot when its data arrives, but asks for a
+  redraw only if the *category* changed. An item that was Miscellaneous while pending and stays
+  Miscellaneous would get its quality in `rec.facts` and not on the screen.
+- **Decision**: `OnItemInfo` also (a) re-reads occupied slots of that item whose `facts.quality` is
+  nil, and (b) calls the existing cosmetic `UI:RefreshButtons` for every slot it re-read. The
+  re-layout rule does not change.
+- **Rationale**: The smallest change that meets the edge case. `RefreshButtons` touches textures
+  only and already runs in combat for locks and cooldowns.
+
+## R8 - Highlights (spec FR-005)
+
+- **Decision**: The template's hover and pressed textures stay. G5 prints their art and size. If
+  the hover highlight is not the slot's size, `createButton` anchors it to the slot once
+  (`SetAllPoints`); otherwise no code.
+- **Known limit**: the pressed texture is probably below Bagger's icon (`ARTWORK` 7), so on filled
+  slots it may show only at the edge. That is today's behaviour and stays; V5 records it.
+
+## R9 - Combat, taint, performance (Principles II, IV)
+
+- Only textures of the slot buttons are created, shown, hidden and coloured, as today. Nothing on a
+  button is moved, resized, shown or hidden; no hook is added (the existing `OnShow` hook is kept).
+- Per slot: 1 background, at most 1 border (4 lines in `plain`) and at most 1 quality texture (4
+  in `plain`), all lazily. With client art that is fewer textures than today.
+- A refresh allocates nothing new per slot: the look and the colour sources are cached once.
+
+## R10 - Diagnostics (spec FR-012)
+
+- **Decision**: `/bagger debug` replaces `empty slot art: ...` by three lines, `slot background:`,
+  `slot border:` and `slot quality:`, each with `client art (<name>)` or `plain`; a shared border
+  reads `client art (part of <name>)`. The `slot frame:` line keeps the normal-texture part, which
+  still traces a template frame that comes back, and says `Bagger lines shown` for the plain border.
+
+## R11 - Effect on earlier documents
+
+- 001 `contracts/ui-window.md` § Item button: a note that 005 amends the frame and the quality
+  border. 001 `quickstart.md` §3: a note on the changed debug lines. The numbered checklists of
+  001 to 004 are not edited (SC-004).
+- `README.md`: the "same Bagger-drawn frame" sentence and the `/bagger debug` description.
+- No change to `BaggerDB`, locale tables, `Logic/Layout.lua`, `Logic/Theme.lua`, the legend.
+
+## Open items resolved by gates
+
+| Gate | Question | Decides | If the answer is no, or the gate is not run |
+|------|----------|---------|----------------------------------------------|
+| G1a | Which candidate atlases exist? | Which atlases may be listed | Not listed |
+| G1b | Which files exist, and what reveals a missing one? | The check in `Compat.HasArt`; which files may be listed | Files not listed |
+| G2a | Does the template have `IconBorder` or other art as fields? | Additions to the suppressed art | Nothing added beyond `IconBorder`, which is harmless if absent |
+| G2b | What do the client's own slots use (empty, common, uncommon)? | First candidate of each piece; confirms the threshold | Candidates above, in their order |
+| G3 | Is the border part of the background, or separate, and at what size? | `bordered`, or the border record's numbers | Border is `plain` |
+| G4 | Which quality art matches; which colour table? | Quality candidate order, its numbers, source order | Quality is `plain`; order of R6 |
+| G5 | Are the highlights the slot's size? | Whether `createButton` anchors the highlight | Highlight untouched |
+
+## Gate results
+
+None yet. To be filled in from the user's output, with the date, the printed lines, and what was
+read from a screenshot marked as such.
