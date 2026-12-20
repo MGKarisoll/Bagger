@@ -286,8 +286,10 @@ Run by the user in game. What the screenshots show is Claude's reading, not the 
 
 - Overhang for T017: left 13, right 2 (207 + 95 - 300), top 16, bottom 8 (108 + 100 - 200). It
   matches the offsets G1b printed.
-- **Open**: the insets. These numbers give neither the visible border thickness inside the frame
-  nor the height of the title strip.
+- Insets, measured by Claude on the pixels of the G2a screenshot (1 pixel = 1 unit: the dark body is
+  300 wide), in units from the frame's edge inwards: side borders 6, bottom border 6; title strip
+  from 2 to 20 below the top edge, its lower line and shadow down to 26. The portrait ring
+  reaches about 50 below the top edge. Accurate to about 1 unit; V2-V4 confirm them in game.
 - **Open**: G2c (the same command in combat).
 - Attempt to read the insets from the game's own map window (16:50:34, not a quickstart gate): the
   command failed with "attempt to perform arithmetic on a nil value" at `WorldMapFrameBg`, so a
