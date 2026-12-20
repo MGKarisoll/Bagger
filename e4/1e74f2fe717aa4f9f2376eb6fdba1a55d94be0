@@ -1,0 +1,23 @@
+UI/ItemButtons.lua
+  s_6b6dca36911ac5::t_36dfb82e6ea76f 164-166,168-170,172,175-179,181-190,192-194,196-197,200-202,205-208,212-220
+specs/005-item-slot-redesign/tasks.md
+  s_6b6dca36911ac5::t_1d0caefe48593d 78
+tests/unit/itembuttons_spec.lua
+  s_6b6dca36911ac5::t_58f6002140b432 16-21,70-83,87,164-167,169,171-176,178-190,192,198,201,205,209-210,213-217,220-223,225-227,230,233-261,286,289,443
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e41e74f2fe717aa4f9f2376eb6fdba1a55d94be0",
+  "prompts": {},
+  "sessions": {
+    "s_6b6dca36911ac5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "444cc114-ed79-4bed-bf5a-ec328dc8598f",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
