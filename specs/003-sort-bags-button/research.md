@@ -436,10 +436,25 @@ C_Container.GetContainerNumSlots(b), C_Container.GetContainerNumFreeSlots(b)) en
 | `5 8 4 0` | the reagent bag: 8 slots, 4 free, **family 0** |
 
 Explanation 1 is confirmed: the reagent bag reports family 0, so the sorter took its slots for
-general-purpose slots. The second line asked for (items with a family other than 0) was not
-pasted; it is not needed for the fix. Whether Bagger printed its own chat line was not answered.
-Fix: task T038 (the reagent bag is a specialty bag of its own, told by its bag ID, not by its
-family).
+general-purpose slots. Whether Bagger printed its own chat line was not answered.
+
+Second reading, 2026-12-20 (items in bags 0 to 4 with an item family other than 0: link, family,
+17th return of `GetItemInfo`):
+
+| Item | Family | Reagent flag |
+|------|--------|--------------|
+| Семя Жизни | 32 | `false` |
+| Сонная пыль | 64 | `true` |
+| Малая субстанция Пустоты | 64 | `true` |
+| Великая субстанция Пустоты | 64 | `true` |
+| Рунический золотой жезл | 64 | `false` |
+| Пыль провидения (two stacks) | 64 | `true` |
+
+The reagent flag exists on the client and differs from the item family, so the reagent bag goes
+by the flag (R10, amended).
+
+Fix: T038, merged into `003-sort-bags-button` on 2026-12-20 (unit-tested only). S4 and S15 to
+S15c are to be re-run on that build; S4 stays FAILED until then.
 
 ### S7 to S21: reported 2026-12-20
 
