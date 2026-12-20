@@ -384,23 +384,52 @@ local function plan(self, slots)
     return { type = "move", moves = moves }
 end
 
--- True when a slot of the batch is still locked.
-local function batchLocked(self, slots)
-    local keys = self.batchKeys
-    for _, slot in eachSortable(slots) do
-        if keys[slotKey(slot.bag, slot.slot)] and type(slot.facts) == "table"
-            and slot.facts.locked == true then
-            return true
+-- One pass over the sortable slots: is a slot of the batch locked, did a slot of the batch
+-- change, did any other slot change (compared with the content recorded for the batch).
+local function inspect(self, slots)
+    local keys, ids, counts = self.batchKeys, self.beforeID, self.beforeCount
+    local locked, inside, outside = false, false, false
+    local n = 0
+    for index, slot in eachSortable(slots) do
+        n = index
+        local id, count = contentOf(slot)
+        local differs = id ~= ids[n] or count ~= counts[n]
+        if keys[slotKey(slot.bag, slot.slot)] then
+            if differs then
+                inside = true
+            end
+            if type(slot.facts) == "table" and slot.facts.locked == true then
+                locked = true
+            end
+        elseif differs then
+            outside = true
         end
     end
-    return false
+    if n ~= self.recorded then
+        outside = true
+    end
+    return locked, inside, outside
 end
 
--- The common step of OnSettled and OnLock: go on only when the batch has settled and its slots
--- are unlocked, whichever comes last (research R2).
-local function step(self, slots)
-    if #self.moves > 0 and (not self.settled or batchLocked(self, slots)) then
+-- The common step of OnSettled and OnLock (contracts/sort.md § ns.Sort, steps 1-6).
+local function step(self, slots, env)
+    local reason = startCheck(env)
+    if reason then
+        return stop(self, reason)
+    end
+    local out = #self.moves > 0
+    local locked, inside, outside = inspect(self, slots)
+    if out and (not self.settled or locked) then
         return { type = "wait" }
+    end
+    if outside then
+        return stop(self, "CHANGED")
+    end
+    if out and not inside then
+        return stop(self, "STUCK")
+    end
+    if self.steps >= self.limit then
+        return stop(self, "STUCK")
     end
     return plan(self, slots)
 end
@@ -423,19 +452,32 @@ function Run:Start(slots, env)
     return plan(self, slots)
 end
 
-function Run:OnSettled(slots)
+function Run:OnSettled(slots, env)
     if self.state ~= "WAITING" then
         return { type = "wait" }
     end
     self.settled = true
-    return step(self, slots)
+    return step(self, slots, env)
 end
 
-function Run:OnLock(slots)
+function Run:OnLock(slots, env, bag, slot, locked)
     if self.state ~= "WAITING" then
         return { type = "wait" }
     end
-    return step(self, slots)
+    -- A lock without a bag slot is equipped gear; a new lock outside the batch is the player.
+    if slot == nil or (locked == true and not self.batchKeys[slotKey(bag, slot)]) then
+        return stop(self, "PLAYER")
+    end
+    return step(self, slots, env)
+end
+
+-- The caller's pickup pair for a move was refused and the item is back in its slot: the run
+-- cannot go on (research R13).
+function Run:OnRefused()
+    if self.state ~= "WAITING" then
+        return { type = "wait" }
+    end
+    return stop(self, "STUCK")
 end
 
 function Run:Stop(reason)
