@@ -377,3 +377,38 @@ Notes:
   Bagger window shows items by category and the user cannot tell which square is which bag slot.
   `quickstart.md` §3 now carries these forms.
 - G9 is not part of T003; it is needed only if the S12 timing misses 15 seconds (T036).
+
+## Checklist results
+
+In-game results of `quickstart.md` §4 (T035). PARTIAL: only the rows listed here have been run.
+
+### S1 to S6b: reported 2026-12-20
+
+Client: WoW Forever, ruRU, addon loaded from commit `03f45b4` (`003-sort-bags-button`).
+
+| Row | The user's report | Result |
+|-----|-------------------|--------|
+| S1 | "ok" | PASSED |
+| S2 | "ok" | PASSED |
+| S3 | "ok" | PASSED |
+| S4 | the game's message «В сумки для реагентов можно ложить только реагенты» (only reagents can be put into reagent bags); "nothing moves" | FAILED, cause not confirmed. Nothing moved, as expected, but the click made the sorter try a move that the game refused. See below |
+| S5 | "ok" | PASSED |
+| S6 | "ok" | PASSED |
+| S6a | "ok" | PASSED |
+| S6b | "it stays in the end of items list" | Read as PASSED, to be confirmed by the user: after a sort the first free slot follows the last item, so a new item lands at the end, and the window did not reorder |
+
+S4, what is known and what is not:
+
+- The message is the client's own error for a drop into a reagent bag. The sorter therefore issued
+  a pickup pair whose destination was a slot of a reagent bag, for an item that bag does not take.
+- The user carries a reagent bag. Gate G7 looked at bags 1 to 4 only and found family 0 for all
+  of them; `ns.Compat.MaxBag()` adds `NUM_REAGENTBAG_SLOTS`, so the reagent bag is most likely bag
+  5, which G7 never read. NOT VERIFIED.
+- Two explanations fit, and the code path differs:
+  1. Bag 5 reports family 0. It is then part of the general region, a place into it is refused
+     and the run ends with `SORT_STOP_STUCK`. The user did not mention a Bagger chat line.
+  2. Bag 5 reports a family other than 0 and `C_Item.GetItemFamily` gives a matching bit for an
+     item the client does not count as a reagent. The stow is refused, remembered for that run
+     only, and tried again on the next click (R10). No Bagger message is printed in this case.
+- Either way the rule "a bag accepts what its family mask says" (R10) is not enough for the
+  reagent bag on this client. The fix needs the gate output asked for in T035's follow-up task.
