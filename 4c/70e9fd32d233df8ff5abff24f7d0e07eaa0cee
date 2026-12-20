@@ -1,0 +1,31 @@
+Logic/Theme.lua
+  s_49e7858639a015::t_9def7211bcfcc0 66,84
+specs/004-inventory-frame-redesign/contracts/ui-skin.md
+  s_49e7858639a015::t_7b7dddc1a3b5da 28
+specs/004-inventory-frame-redesign/data-model.md
+  s_49e7858639a015::t_9c3a7a4afbf661 59
+specs/004-inventory-frame-redesign/research.md
+  s_49e7858639a015::t_f4dcd5180feb13 365-377
+specs/004-inventory-frame-redesign/spec.md
+  s_49e7858639a015::t_1767b4ada8ceb1 32-33
+specs/004-inventory-frame-redesign/tasks.md
+  s_49e7858639a015::t_ff6227eb5114d6 155,169
+tests/unit/theme_spec.lua
+  s_49e7858639a015::t_5bb84c8e4e6357 122-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4c70e9fd32d233df8ff5abff24f7d0e07eaa0cee",
+  "prompts": {},
+  "sessions": {
+    "s_49e7858639a015": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3c06b13a-bc7b-42c6-8608-b787b671dd2c",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
