@@ -1,0 +1,23 @@
+Inventory.lua
+  s_6b6dca36911ac5::t_7cf3ae620e724d 267-269,272,277-278,280,288
+specs/005-item-slot-redesign/tasks.md
+  s_6b6dca36911ac5::t_e64d647c7b0a52 115
+tests/unit/inventory_spec.lua
+  s_6b6dca36911ac5::t_652258863b0a6c 435-476
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0c00d9d63777eb7edcf9e2e9215f3ecb73e61217",
+  "prompts": {},
+  "sessions": {
+    "s_6b6dca36911ac5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "444cc114-ed79-4bed-bf5a-ec328dc8598f",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
