@@ -1,0 +1,19 @@
+specs/005-item-slot-redesign/tasks.md
+  s_338c19d43cd83f::t_91d4ef424eda2b 1-200
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b7b9881904f720e41645696584a2a87d5c6cab79",
+  "prompts": {},
+  "sessions": {
+    "s_338c19d43cd83f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d9d2e204-fdbb-42f9-9747-b4dfc266054b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
