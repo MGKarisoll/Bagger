@@ -239,3 +239,11 @@ Run by the user in game.
   `Logic/Theme.lua` are right. The eight atlas names above are the list for T017.
 - **Not known**: the atlas names of `ButtonFrameTemplateNoPortrait` (legend); only the layout's
   existence was checked.
+
+### G4 - close button (T004): template's look kept, 2026-12-20
+
+- G4a: the user sent a screenshot of the Bagger 0.2.0 window. Its close button is a red square with
+  a gold cross and a gold rim, the same style as the reference's. This is Claude's reading of the
+  screenshot, not a statement by the user; V3 of the in-game checklist confirms it by eye.
+- G4b was not run: it is only needed when the buttons differ.
+- **Decision**: the look of `UIPanelCloseButton` is kept (research R5); T017 sets no textures on it.
