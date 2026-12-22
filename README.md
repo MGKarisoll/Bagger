@@ -38,22 +38,30 @@ The window also opens and closes with the normal bag keys and bag buttons; the d
 - The window and its legend are styled after the client's own map and quest log window: border,
   dark title bar, bag icon in the top-left corner. Where the client lacks that frame art, Bagger
   draws a plain border and title bar instead; everything works the same.
-- Items flow in **one continuous grid**, grouped by category in the fixed order below; empty slots
-  come last. There are no category name headers: the colour of the item's corner brackets (top-right
-  and bottom-left) tells the category.
+- Items of the ordinary bags flow in **one continuous grid**, grouped by category in the fixed
+  order below; the empty slots of those bags come last. There are no category name headers: the
+  colour of the item's corner brackets (top-right and bottom-left) tells the category.
+- Each **specialty bag** (reagent bag, quiver, soul bag, profession bag …) is its own block after
+  the ordinary bags' slots and before the keyring, on a new row with a small gap above it: its
+  items in the order they lie in the bag, then its empty slots (dimmed). Its items keep their
+  category colours. With several specialty bags, the blocks follow bag order. The blocks are the
+  same whether *separate groups* is on or off.
 - Every slot, empty or filled, looks like a slot of the client's own bags: the client's empty-slot
   art as its background and the client's slot border. **Common and better** items also get the
   client's frame around the icon in the quality colour of the client's bags (grey for common);
   poor items get none. Where the client lacks one of these pieces of art, Bagger draws that piece
   itself: a plain dark square, a thin line, or a thin line in the quality colour.
-- The **Hearthstone** is always shown first, whatever its category.
-- If the client has a **keyring**, its slots appear after the carried bags as specialty slots
+- The **Hearthstone** is always shown first, whatever its category, even if it lies in a
+  specialty bag.
+- If the client has a **keyring**, its slots form the last block, below any specialty-bag blocks
   (dimmed when empty).
 - Title-bar buttons:
   - The **sort button** (the default bag clean-up icon, left of `G`) sorts your bags: see
     [Sorting](#sorting).
-  - **`?`** opens the legend: each category name next to its colour, plus the dimmed-slot swatch
-    for specialty and keyring slots.
+  - **`?`** opens the legend: each category name next to its colour, the dimmed-slot swatch for
+    specialty and keyring slots, then a text-only line for each specialty-bag block, in block
+    order, naming the bag's kind (“Specialty bag” if Bagger has no name for it), and one for the
+    keyring.
   - **`G`** (`Г` on ruRU) toggles *separate groups*: each non-empty group starts on its own row.
 - A **free/total slot counter**, at the bottom left, shows free slots in general-purpose bags only. Slots of specialty
   bags (quiver, ammo pouch, soul shard, herb, enchanting …), the keyring and reagent-type bags are
@@ -74,8 +82,7 @@ One click on the sort button puts the items of your carried bags in one fixed or
 Before placing, the sort **combines partial stacks** of the same item, and moves items into a
 **specialty bag** that accepts them (quiver, soul bag, profession bag …) while it has room. Each
 specialty bag is sorted inside; nothing is moved out of one. The keyring is never touched. In the
-window, a category shows the items in general-purpose bags first and those in specialty bags after
-them.
+window, each specialty bag's sorted contents stay in that bag's block.
 
 - A **second click** while the sort is running stops it. The button looks busy during a sort.
 - Sorting is **not possible in combat**, and a running sort stops when combat starts.
