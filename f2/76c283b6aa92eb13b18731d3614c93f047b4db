@@ -1,0 +1,23 @@
+Inventory.lua
+  s_016ad5380e2f16::t_590b3ffb45b097 9-10,85-89,105
+specs/006-separate-specialty-bags/tasks.md
+  s_016ad5380e2f16::t_da32c042d50bb0 63
+tests/unit/inventory_spec.lua
+  s_016ad5380e2f16::t_c7e4d0c7a26ae3 24,115,276,536,641-712
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f276c283b6aa92eb13b18731d3614c93f047b4db",
+  "prompts": {},
+  "sessions": {
+    "s_016ad5380e2f16": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e4dcde71-38bf-45ed-8187-22acd5e4c0a4",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
