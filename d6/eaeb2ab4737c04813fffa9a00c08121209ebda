@@ -1,0 +1,41 @@
+CHANGELOG.md
+  s_016ad5380e2f16::t_cf7aba64bd87bf 13-14
+Locale/ruRU.lua
+  s_016ad5380e2f16::t_4c923758cd3616 37
+Logic/BagKinds.lua
+  s_016ad5380e2f16::t_ac944ab844e9e5 9-10
+specs/006-separate-specialty-bags/contracts/specialty-blocks.md
+  s_016ad5380e2f16::t_f1de97c17c85e7 11
+specs/006-separate-specialty-bags/data-model.md
+  s_016ad5380e2f16::t_12e3f4266698ac 13,23-24
+specs/006-separate-specialty-bags/quickstart.md
+  s_016ad5380e2f16::t_c83e19bcb42d95 89,100,107-108
+specs/006-separate-specialty-bags/research.md
+  s_016ad5380e2f16::t_08a4ad76da1390 55-57,61-65,68-77,80-83
+specs/006-separate-specialty-bags/spec.md
+  s_016ad5380e2f16::t_22a7a3d0834a0d 30,197,233
+specs/006-separate-specialty-bags/tasks.md
+  s_016ad5380e2f16::t_3b639bc772dc99 129
+tests/unit/bagkinds_spec.lua
+  s_016ad5380e2f16::t_7ead130ed72110 3,14,22-34,44,79-80,84-90,120-125,130,137-150
+tests/unit/layout_spec.lua
+  s_016ad5380e2f16::t_50becc2f15b2e5 1344
+tests/unit/legend_spec.lua
+  s_016ad5380e2f16::t_12c576d6249280 135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d6eaeb2ab4737c04813fffa9a00c08121209ebda",
+  "prompts": {},
+  "sessions": {
+    "s_016ad5380e2f16": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e4dcde71-38bf-45ed-8187-22acd5e4c0a4",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
