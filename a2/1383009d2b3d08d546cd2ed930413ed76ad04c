@@ -1,0 +1,27 @@
+CHANGELOG.md
+  s_e226bedfeff71a::t_280b3570029b05 17-21
+UI/Legend.lua
+  s_e226bedfeff71a::t_3d17ad1168ba87 19,47-56,71,91-93,105-120,138
+specs/006-separate-specialty-bags/contracts/specialty-blocks.md
+  s_e226bedfeff71a::t_c9fb6fae1dddbe 71-75
+specs/006-separate-specialty-bags/quickstart.md
+  s_e226bedfeff71a::t_d58762b39b1648 103
+tests/unit/legend_spec.lua
+  s_e226bedfeff71a::t_418d6ee3c0dcc8 139-153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a21383009d2b3d08d546cd2ed930413ed76ad04c",
+  "prompts": {},
+  "sessions": {
+    "s_e226bedfeff71a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "71fd81ab-ad81-4ca9-9019-7131b8c86e6a",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
