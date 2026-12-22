@@ -1346,4 +1346,146 @@ describe("ns.Layout", function()
             end)
         end)
     end)
+
+    -- 006 T008: the window is sized for any number of block sections.
+    -- Source: research.md R4, contracts/specialty-blocks.md § ns.Layout.
+    describe("block sizing with several blocks (006)", function()
+        local MODES = { false, true }
+
+        local function blockSection(key, n, firstSlot)
+            local sec = section(key, n, firstSlot)
+            sec.block = true
+            return sec
+        end
+
+        it("takes a list of block sizes: {}, { b } and b agree", function()
+            for _, separate in ipairs(MODES) do
+                for _, n in ipairs({ 0, 1, 16, 60, 100, 142, 180, 220, 500 }) do
+                    assert.are.equal(L.ColumnsFor(n, separate), L.ColumnsFor(n, separate, {}), "n=" .. n)
+                    for _, b in ipairs({ 0, 1, 4, 20, 600 }) do
+                        assert.are.equal(L.ColumnsFor(n, separate, b), L.ColumnsFor(n, separate, { b }),
+                            "n=" .. n .. " b=" .. b)
+                    end
+                end
+            end
+        end)
+
+        it("rounds each block up to whole rows: two blocks of 1 slot need 2 rows", function()
+            -- 140 other slots and one block row fit at 10 columns (15 rows); a second row does not.
+            assert.are.equal(10, L.ColumnsFor(142, false, 2))
+            assert.are.equal(11, L.ColumnsFor(142, false, { 1, 1 }))
+        end)
+
+        it("counts one group per block", function()
+            -- 90 other slots and six block rows: 15 rows and 7 groups at 10 columns are too tall.
+            assert.are.equal(12, L.ColumnsFor(96, false, { 1, 1, 1, 1, 1, 1 }))
+        end)
+
+        it("is never smaller than the one-number form of the sum", function()
+            for _, separate in ipairs(MODES) do
+                for n = 0, 230, 3 do
+                    for _, blocks in ipairs({ { 1, 1 }, { 6, 4 }, { 28, 12 }, { 20, 16, 12, 4 } }) do
+                        local sum = 0
+                        for _, b in ipairs(blocks) do
+                            sum = sum + b
+                        end
+                        assert.is_true(L.ColumnsFor(n, separate, blocks) >= L.ColumnsFor(n, separate, sum),
+                            "n=" .. n .. " sum=" .. sum)
+                    end
+                end
+            end
+        end)
+
+        it("does not change the caller's list", function()
+            local blocks = { 16, 300 }
+            L.ColumnsFor(100, false, blocks)
+            assert.are.same({ 16, 300 }, blocks)
+        end)
+
+        it("Compute sizes the columns from the list of visible block sizes", function()
+            for _, separate in ipairs(MODES) do
+                local function sections()
+                    local hidden = blockSection("SPECIALTY_BAG", 30, 300)
+                    hidden.visible = false
+                    return {
+                        section("QUEST", 140), blockSection("SPECIALTY_BAG", 1, 200), hidden,
+                        blockSection("KEYRING", 1, 250),
+                    }
+                end
+                local columns = L.ColumnsFor(142, separate, { 1, 1 })
+                assert.are.same(L.Compute(sections(), { columns = columns, separateGroups = separate }),
+                    L.Compute(sections(), { separateGroups = separate }))
+            end
+        end)
+
+        it("places a reagent and a keyring block on their own rows, the same in both modes", function()
+            local D = L.DEFAULTS
+            local function run(separate)
+                return L.Compute({
+                    section("QUEST", 3), section("MISC", 9, 10),
+                    blockSection("SPECIALTY_BAG", 11, 100), blockSection("KEYRING", 4, 200),
+                }, { columns = 8, separateGroups = separate })
+            end
+            local function relative(r, first, last)
+                local out = {}
+                for i = first, last do
+                    out[#out + 1] = {
+                        x = r.positions[i].x - r.positions[first].x,
+                        y = r.positions[i].y - r.positions[first].y,
+                    }
+                end
+                return out
+            end
+            local flat, sep = run(false), run(true)
+            for _, r in ipairs({ flat, sep }) do
+                -- Reagent block: slots 13..23 (two rows); keyring block: slots 24..27.
+                for _, first in ipairs({ 13, 24 }) do
+                    assert.are.equal(D.padding, r.positions[first].x)
+                    assert.are.equal(r.positions[first - 1].y + D.cell + D.groupGap, r.positions[first].y)
+                end
+            end
+            assert.are.same(relative(flat, 13, 23), relative(sep, 13, 23))
+            assert.are.same(relative(flat, 24, 27), relative(sep, 24, 27))
+        end)
+
+        it("fits maxHeight unscaled whenever ColumnsFor returns fewer than 25 columns", function()
+            -- n ordinary slots: one run when flat; when separated, the tallest split over the 8
+            -- ordinary sections (seven of one row each plus one slot, the last holding the rest).
+            local function ordinary(n, columns, separate)
+                if not separate then
+                    return { section("MISC", n) }
+                end
+                local out, left = {}, n
+                for i = 1, math.min(n, 8) do
+                    local after = math.min(n, 8) - i -- sections still to fill, one slot at least
+                    local size = after == 0 and left or math.min(columns + 1, left - after)
+                    out[i] = section("MISC", size)
+                    left = left - size
+                end
+                return out
+            end
+            for _, separate in ipairs(MODES) do
+                local checked = 0
+                for n = 0, 200 do
+                    for _, reagentSize in ipairs({ 1, 16, 28, 36 }) do
+                        for _, keys in ipairs({ 1, 4, 12, 32 }) do
+                            local columns = L.ColumnsFor(n + reagentSize + keys, separate,
+                                { reagentSize, keys })
+                            if columns < 25 then
+                                local sections = ordinary(n, columns, separate)
+                                sections[#sections + 1] = blockSection("SPECIALTY_BAG", reagentSize, 300)
+                                sections[#sections + 1] = blockSection("KEYRING", keys, 400)
+                                local r = L.Compute(sections, { separateGroups = separate })
+                                local msg = "n=" .. n .. " b=" .. reagentSize .. "," .. keys
+                                assert.is_true(r.height <= L.DEFAULTS.maxHeight, msg)
+                                assert.are.equal(1, r.scale, msg)
+                                checked = checked + 1
+                            end
+                        end
+                    end
+                end
+                assert.is_true(checked > 0)
+            end
+        end)
+    end)
 end)

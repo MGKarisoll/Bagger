@@ -38,37 +38,46 @@ local function height(rows, groups)
     return 2 * D.padding + rows * D.cell + (rows - groups) * D.gap + (groups - 1) * D.groupGap
 end
 
--- Smallest column count (8..maxColumns) whose worst-case height fits maxHeight. `blockSlots`
--- (optional, default 0) is how many of `totalSlots` sit in a block section (a section that always
--- starts on its own row): the worst case then also counts those rows and one extra group, and is
--- never smaller than the case without a block.
-function Layout.ColumnsFor(totalSlots, separateGroups, blockSlots)
-    local n = math.max(0, totalSlots or 0)
-    local b = math.min(n, math.max(0, blockSlots or 0))
-    local other = n - b
-    for columns = MIN_COLUMNS, MAX_COLUMNS do
-        local rows, groups
-        if separateGroups then
-            groups = math.min(n, WORST_SECTIONS)
-            rows = math.min(n, WORST_SECTIONS - 1)
-                + math.ceil(math.max(0, n - (WORST_SECTIONS - 1)) / columns)
-        else
-            groups = 1
-            rows = math.ceil(n / columns)
+-- The block sizes as a list of positive numbers. `blocks` is nil, a number (one block) or a list;
+-- together they never exceed `total` slots.
+local function blockSizes(blocks, total)
+    local sizes, left = {}, total
+    for _, size in ipairs(type(blocks) == "table" and blocks or { blocks }) do
+        size = math.min(left, size)
+        if size > 0 then
+            sizes[#sizes + 1] = size
+            left = left - size
         end
-        local worst = height(rows, groups)
-        if b > 0 then
-            local brows, bgroups
-            if separateGroups then
-                bgroups = math.min(other, WORST_SECTIONS) + 1
-                brows = math.min(other, WORST_SECTIONS - 1)
-                    + math.ceil(math.max(0, other - (WORST_SECTIONS - 1)) / columns)
-            else
-                bgroups = other > 0 and 2 or 1
-                brows = math.ceil(other / columns)
+    end
+    return sizes, total - left
+end
+
+-- Smallest column count (8..maxColumns) whose worst-case height fits maxHeight. `blocks` (optional:
+-- a number is one block, nil or 0 none, or a list of block sizes) says how many of `totalSlots` sit
+-- in each block section (a section that always starts on its own row): the worst case then also
+-- counts each block's own rows and one extra group per block, and is never smaller than the case
+-- without blocks.
+function Layout.ColumnsFor(totalSlots, separateGroups, blocks)
+    local n = math.max(0, totalSlots or 0)
+    local sizes, blockTotal = blockSizes(blocks, n)
+    local other = n - blockTotal
+    -- Rows and groups of `count` slots outside the blocks.
+    local function worstCase(count, columns)
+        if separateGroups then
+            local rows = math.min(count, WORST_SECTIONS - 1)
+                + math.ceil(math.max(0, count - (WORST_SECTIONS - 1)) / columns)
+            return rows, math.min(count, WORST_SECTIONS)
+        end
+        return math.ceil(count / columns), count > 0 and 1 or 0
+    end
+    for columns = MIN_COLUMNS, MAX_COLUMNS do
+        local worst = height(worstCase(n, columns))
+        if #sizes > 0 then
+            local rows, groups = worstCase(other, columns)
+            for _, size in ipairs(sizes) do
+                rows = rows + math.ceil(size / columns)
             end
-            brows = brows + math.ceil(b / columns)
-            worst = math.max(worst, height(brows, bgroups))
+            worst = math.max(worst, height(rows, groups + #sizes))
         end
         if worst <= D.maxHeight then
             return columns
@@ -92,16 +101,16 @@ function Layout.Compute(sections, opts)
     local maxHeight = opts.maxHeight or D.maxHeight
     local separate = opts.separateGroups == true
 
-    local total, blockTotal = 0, 0
+    local total, blocks = 0, {}
     for _, section in ipairs(sections) do
         if section.visible ~= false then
             total = total + #section.slots
             if section.block == true then
-                blockTotal = blockTotal + #section.slots
+                blocks[#blocks + 1] = #section.slots
             end
         end
     end
-    local columns = opts.columns or Layout.ColumnsFor(total, separate, blockTotal)
+    local columns = opts.columns or Layout.ColumnsFor(total, separate, blocks)
 
     local positions = {}
     local step = cell + gap
