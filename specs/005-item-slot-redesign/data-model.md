@@ -52,9 +52,9 @@ State: not chosen → chosen (first button drawn) → per piece, `plain` if appl
 | Quality | Result |
 |---------|--------|
 | nil, or not a number | nil |
-| 0 (poor), 1 (common) | nil |
-| 2 or more, in a source with numeric r, g, b | the colour of the first such source |
-| 2 or more, in no source | nil |
+| 0 (poor) | nil |
+| 1 (common) or more, in a source with numeric r, g, b | the colour of the first such source |
+| 1 or more, in no source | nil |
 
 The slot's mark depends only on `rec.facts` at the last update:
 

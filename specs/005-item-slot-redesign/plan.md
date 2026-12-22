@@ -7,7 +7,8 @@
 ## Summary
 
 Make the item slots look like the client's own: the client's slot background and border on every
-slot, and the client's quality mark for uncommon and better items. Slot size, positions, category
+slot, and the client's quality mark for common and better items (uncommon and better until the gates;
+see research § Gate results, T002). Slot size, positions, category
 brackets, count, cooldown, dimming and all item handling stay as they are.
 
 Technical approach (research R1-R11): a pure module `ns.SlotLook` lists the client art per piece

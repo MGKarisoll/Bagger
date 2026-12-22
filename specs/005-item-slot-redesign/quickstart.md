@@ -167,7 +167,7 @@ update, and keep the bags as they are until V10.
 | V3 | Compare a filled slot with an empty one | Same border; icon inside it; no second line | US1-2, FR-003 |
 | V4 | Look at regular, specialty and keyring slots | Same background and border on all; neighbours do not touch | US1-3, FR-004 |
 | V5 | Hover a slot, press and hold it | Highlight lines up with the border; pressed look as before the update | US1-4, FR-005 |
-| V6 | Carry one item of each quality from poor to epic, and higher if available | Uncommon and up: the client's colour. Poor and common: none | US2-1, US2-2, FR-006, FR-007, SC-002 |
+| V6 | Carry one item of each quality from poor to epic, and higher if available | Common: grey. Uncommon and up: the client's bag colour. Poor: none | US2-1, US2-2, FR-006, FR-007, SC-002 |
 | V7 | Move a coloured item to an empty slot; swap it with a common one; sort the bags | The colour goes with the item; the slot it left shows none | US2-3, FR-009 |
 | V8 | 20 moves, loots and stack merges in a row | No left-over colour | SC-005 |
 | V9 | Look at an uncommon item of each category | Brackets and quality mark both visible and told apart | US2-4, FR-010, FR-014 |

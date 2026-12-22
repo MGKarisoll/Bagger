@@ -32,8 +32,8 @@ describe("SlotLook", function()
         Layout = load("Logic/Layout.lua", {}).Layout
     end)
 
-    it("starts quality marks at uncommon", function()
-        assert.equals(2, SlotLook.MIN_QUALITY)
+    it("starts quality marks at common, as the client's bags do (gate G2b)", function()
+        assert.equals(1, SlotLook.MIN_QUALITY)
         assert.equals("plain", SlotLook.PLAIN)
         assert.equals("shared", SlotLook.SHARED)
     end)
@@ -138,6 +138,10 @@ describe("SlotLook", function()
         assert.is_nil(SlotLook.CANDIDATES.background[1].bordered)
     end)
 
+    it("ships the client's quality mark as the gates measured it", function()
+        assert.same({ kind = "file", name = "Interface\\Common\\WhiteIconFrame" }, SlotLook.CANDIDATES.quality[1])
+    end)
+
     it("lists only valid art records", function()
         local half = Layout.DEFAULTS.gap / 2
         for _, piece in ipairs(PIECES) do
@@ -165,9 +169,9 @@ describe("SlotLook", function()
             return { SlotLook.QualityColor(quality, sources) }
         end
 
-        it("has no colour below uncommon or for something that is no quality", function()
+        it("has no colour below common or for something that is no quality", function()
             local sources = { { [0] = green, [1] = green, [2] = green } }
-            for _, quality in ipairs({ 0, 1, -1 }) do
+            for _, quality in ipairs({ 0, -1 }) do
                 assert.same({}, colorOf(quality, sources))
             end
             assert.same({}, colorOf(nil, sources))
@@ -175,8 +179,9 @@ describe("SlotLook", function()
             assert.same({}, colorOf(9, sources))
         end)
 
-        it("gives a colour from uncommon up, also above epic", function()
-            local sources = { { [2] = green, [7] = gold } }
+        it("gives a colour from common up, also above epic", function()
+            local sources = { { [1] = blue, [2] = green, [7] = gold } }
+            assert.same({ 0, 0, 1 }, colorOf(1, sources))
             assert.same({ 0, 1, 0 }, colorOf(2, sources))
             assert.same({ 1, 0.8, 0 }, colorOf(7, sources))
         end)

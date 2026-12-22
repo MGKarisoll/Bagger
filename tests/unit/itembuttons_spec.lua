@@ -376,7 +376,7 @@ describe("ItemButtons", function()
 
         it("is created only for a slot that needs it, then recoloured and reused", function()
             local b = button()
-            ItemButtons.Update(b, item(1))
+            ItemButtons.Update(b, item(0))
             assert.equals(0, #marks(b))
             ItemButtons.Update(b, item(2))
             ItemButtons.Update(b, item(3))
@@ -386,10 +386,10 @@ describe("ItemButtons", function()
             end
         end)
 
-        it("is hidden for poor, common, unknown, uncoloured, empty and cleared slots", function()
+        it("is hidden for poor, unknown, uncoloured, empty and cleared slots", function()
             for _, make in ipairs({ { "atlas art", withArt() }, { "plain", newNs().ItemButtons } }) do
                 local IB, b = make[2], button()
-                local others = { item(0), item(1), item(nil), item(9), { bag = 0, slot = 1 } }
+                local others = { item(0), item(nil), item(9), { bag = 0, slot = 1 } }
                 for _, other in ipairs(others) do
                     IB.Update(b, item(2))
                     assert.is_true(shownCount(b) > 0, make[1])
@@ -400,6 +400,12 @@ describe("ItemButtons", function()
                 IB.Clear(b)
                 assert.equals(0, shownCount(b), make[1])
             end
+        end)
+
+        it("marks a common item, as the client's bags do", function()
+            local b = button()
+            ItemButtons.Update(b, item(1))
+            assert.equals(4, shownCount(b))
         end)
 
         it("uses the client's art as one texture, placed and tinted", function()
@@ -883,6 +889,20 @@ describe("ItemButtons", function()
             end
             assert.is_true(b.Highlight.shown)
             assert.is_true(b.Cooldown.shown)
+        end)
+
+        it("hides the template art that gate G2a found on this client", function()
+            local b = button()
+            local found = { "EmptyBagIcon", "IconQuestTexture", "AugmentBorderAnimTexture" }
+            for _, k in ipairs(found) do
+                b[k] = texture(k)
+                b[k].SetAlpha = function(self, a) self.alpha = a end
+            end
+            ItemButtons.Update(b, rec)
+            for _, k in ipairs(found) do
+                assert.is_false(b[k].shown)
+                assert.equals(0, b[k].alpha)
+            end
         end)
 
         it("never raises when pieces are missing or throw", function()
