@@ -1,0 +1,35 @@
+.claude/agents/speckit-analyze-agent.md
+  s_87970d9d9fe39d::t_e6451605e8db18 1-33
+.claude/agents/speckit-checklist-agent.md
+  s_87970d9d9fe39d::t_da795e96b58e76 1-33
+.claude/agents/speckit-clarify-agent.md
+  s_87970d9d9fe39d::t_28ebcb98bea1fa 1-33
+.claude/agents/speckit-converge-agent.md
+  s_87970d9d9fe39d::t_6d3aaab793630d 1-33
+.claude/agents/speckit-coordinator.md
+  s_87970d9d9fe39d::t_20d8400a601878 1-173
+.claude/agents/speckit-implement-agent.md
+  s_87970d9d9fe39d::t_12fd1b3f8f84c3 1-33
+.claude/agents/speckit-plan-agent.md
+  s_87970d9d9fe39d::t_295e940cb1d1a4 1-33
+.claude/agents/speckit-specify-agent.md
+  s_87970d9d9fe39d::t_f47a071d91b0b6 1-33
+.claude/agents/speckit-tasks-agent.md
+  s_87970d9d9fe39d::t_59cbd710fb9f7c 1-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5f740096f10ed34492547533892acf6bc74d2660",
+  "prompts": {},
+  "sessions": {
+    "s_87970d9d9fe39d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "26946a60-b059-4f85-b182-0d9e7b880271",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
