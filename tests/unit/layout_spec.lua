@@ -272,7 +272,7 @@ describe("ns.Layout", function()
             end
         end
 
-        it("puts general-purpose empty slots first, then specialty, each in bag order", function()
+        it("puts general-purpose empty slots in EMPTY and each specialty bag's in its block", function()
             local slots = {
                 emptySlot(0, 1, false),
                 emptySlot(1, 1, true),
@@ -282,15 +282,18 @@ describe("ns.Layout", function()
                 emptySlot(3, 1, true),
             }
             local sections = L.Group(slots)
-            local e = find(sections, "EMPTY")
-            assert.is_not_nil(e)
             local got = {}
-            for i, s in ipairs(e.slots) do
-                got[i] = s.bag .. ":" .. s.slot .. ":" .. tostring(s.specialty)
+            for i, sec in ipairs(sections) do
+                local places = {}
+                for j, s in ipairs(sec.slots) do
+                    places[j] = s.bag .. ":" .. s.slot
+                end
+                got[i] = { key = sec.key, slots = places }
             end
             assert.are.same({
-                "0:1:false", "2:1:false", "2:2:false",
-                "1:1:true", "1:2:true", "3:1:true",
+                { key = "EMPTY", slots = { "0:1", "2:1", "2:2" } },
+                { key = "SPECIALTY_BAG", slots = { "1:1", "1:2" } },
+                { key = "SPECIALTY_BAG", slots = { "3:1" } },
             }, got)
         end)
 
@@ -304,10 +307,10 @@ describe("ns.Layout", function()
             assert.is_nil(find(sections, "EMPTY"))
         end)
 
-        it("keeps a specialty-only EMPTY section visible", function()
-            local e = find(L.Group({ emptySlot(1, 1, true) }), "EMPTY")
-            assert.is_not_nil(e)
-            assert.are.equal(1, #e.slots)
+        it("puts a specialty-only empty slot in a block, not in EMPTY", function()
+            local sections = L.Group({ emptySlot(1, 1, true) })
+            assert.is_nil(find(sections, "EMPTY"))
+            assert.are.equal(1, #find(sections, "SPECIALTY_BAG").slots)
         end)
     end)
 
@@ -385,10 +388,10 @@ describe("ns.Layout", function()
             assert.is_nil(find(sections, "EMPTY"))
         end)
 
-        it("keeps EMPTY when only specialty slots are empty", function()
+        it("has no EMPTY section when only specialty slots are empty", function()
             local sections = L.Group({ item(0, 1, "MISC"), empty(1, 1, true) })
-            assert.are.same({ "MISC", "EMPTY" }, keys(sections))
-            assert.are.same({ "1:1" }, ids(find(sections, "EMPTY")))
+            assert.are.same({ "MISC", "SPECIALTY_BAG" }, keys(sections))
+            assert.are.same({ "1:1" }, ids(find(sections, "SPECIALTY_BAG")))
         end)
 
         it("marks every returned section visible", function()
@@ -408,13 +411,16 @@ describe("ns.Layout", function()
             )
         end)
 
-        it("lists general-purpose empty slots before specialty ones, mixed with items", function()
+        it("lists only general-purpose slots in EMPTY, specialty slots in their bag's block", function()
             local slots = {
                 empty(0, 1), item(0, 2, "MISC"), empty(1, 1, true),
                 empty(2, 1), item(2, 2, "QUEST"), empty(3, 1, true),
             }
             local sections = L.Group(slots)
-            assert.are.same({ "0:1", "2:1", "1:1", "3:1" }, ids(find(sections, "EMPTY")))
+            assert.are.same({ "QUEST", "MISC", "EMPTY", "SPECIALTY_BAG", "SPECIALTY_BAG" }, keys(sections))
+            assert.are.same({ "0:1", "2:1" }, ids(find(sections, "EMPTY")))
+            assert.are.same({ "1:1" }, ids(sections[4]))
+            assert.are.same({ "3:1" }, ids(sections[5]))
             assert.are.same({ "0:2" }, ids(find(sections, "MISC")))
             assert.are.same({ "2:2" }, ids(find(sections, "QUEST")))
         end)
@@ -661,124 +667,6 @@ describe("ns.Layout", function()
         end)
     end)
 
-    -- T054: keyring slots (FR-019). The keyring is bag -1 on this client (research R14); its
-    -- BagSlots are always specialty and are supplied LAST, after the carried bags. Group must keep
-    -- the input order and never sort by bag ID. Free/total counting belongs to Inventory, not here.
-    describe("keyring slots", function()
-        local KEYRING = -1
-
-        local function item(bag, slot, category, itemID, specialty)
-            return {
-                bag = bag, slot = slot, specialty = specialty or false,
-                facts = { itemID = itemID }, category = category, pending = false,
-            }
-        end
-
-        local function empty(bag, slot, specialty)
-            return { bag = bag, slot = slot, specialty = specialty or false }
-        end
-
-        local function find(sections, key)
-            for _, s in ipairs(sections) do
-                if s.key == key then
-                    return s
-                end
-            end
-        end
-
-        local function keys(sections)
-            local out = {}
-            for i, s in ipairs(sections) do
-                out[i] = s.key
-            end
-            return out
-        end
-
-        local function ids(sec)
-            local out = {}
-            for i, s in ipairs(sec.slots) do
-                out[i] = s.bag .. ":" .. s.slot
-            end
-            return out
-        end
-
-        it("keeps keyring keys after other MISC items, in input order (no sort by bag ID)", function()
-            local slots = {
-                item(0, 1, "MISC", 100), item(1, 2, "MISC", 101),
-                item(KEYRING, 1, "MISC", 9001, true), item(KEYRING, 2, "MISC", 9002, true),
-            }
-            local sections = L.Group(slots)
-            assert.are.same({ "MISC" }, keys(sections))
-            assert.are.same({ "0:1", "1:2", "-1:1", "-1:2" }, ids(find(sections, "MISC")))
-        end)
-
-        it("does not move a keyring key ahead of carried items when it is classified earlier", function()
-            local slots = {
-                item(0, 1, "QUEST", 100), item(0, 2, "MISC", 101),
-                item(KEYRING, 1, "MISC", 9001, true),
-            }
-            local sections = L.Group(slots)
-            assert.are.same({ "QUEST", "MISC" }, keys(sections))
-            assert.are.same({ "0:2", "-1:1" }, ids(find(sections, "MISC")))
-        end)
-
-        it("puts empty keyring slots after the empty general-purpose slots in EMPTY", function()
-            local slots = {
-                empty(0, 1), empty(0, 2), empty(1, 1),
-                empty(KEYRING, 1, true), empty(KEYRING, 2, true),
-            }
-            assert.are.same({ "0:1", "0:2", "1:1", "-1:1", "-1:2" }, ids(find(L.Group(slots), "EMPTY")))
-        end)
-
-        it("lists empty keyring slots with the carried specialty slots in input order", function()
-            local slots = {
-                empty(0, 1), empty(1, 1, true), empty(2, 1), empty(2, 2, true),
-                empty(KEYRING, 1, true),
-            }
-            assert.are.same({ "0:1", "2:1", "1:1", "2:2", "-1:1" }, ids(find(L.Group(slots), "EMPTY")))
-        end)
-
-        it("shows an EMPTY section made only of keyring slots", function()
-            local sections = L.Group({ item(0, 1, "MISC", 100), empty(KEYRING, 1, true) })
-            assert.are.same({ "MISC", "EMPTY" }, keys(sections))
-            assert.are.same({ "-1:1" }, ids(find(sections, "EMPTY")))
-        end)
-
-        it("has no EMPTY section when every keyring slot holds a key and nothing else is empty", function()
-            local sections = L.Group({ item(0, 1, "MISC", 100), item(KEYRING, 1, "MISC", 9001, true) })
-            assert.is_nil(find(sections, "EMPTY"))
-        end)
-
-        it("sends an unclassified keyring item to MISC", function()
-            local slot = item(KEYRING, 1, nil, 9001, true)
-            slot.pending = true
-            local sections = L.Group({ item(0, 1, "QUEST", 100), slot })
-            assert.are.same({ "-1:1" }, ids(find(sections, "MISC")))
-        end)
-
-        it("keeps a pinned Hearthstone first when a keyring is present", function()
-            local slots = {
-                item(0, 1, "MISC", 100), item(0, 2, "MISC", 6948), empty(0, 3),
-                item(KEYRING, 1, "MISC", 9001, true), empty(KEYRING, 2, true),
-            }
-            local sections = L.Group(slots)
-            assert.are.same({ "PINNED", "MISC", "EMPTY" }, keys(sections))
-            assert.are.same({ "0:2" }, ids(find(sections, "PINNED")))
-            assert.are.same({ "0:1", "-1:1" }, ids(find(sections, "MISC")))
-            assert.are.same({ "0:3", "-1:2" }, ids(find(sections, "EMPTY")))
-        end)
-
-        it("pins a Hearthstone found on the keyring and keeps the rest in order", function()
-            local slots = {
-                item(0, 1, "MISC", 100),
-                item(KEYRING, 1, "MISC", 6948, true), item(KEYRING, 2, "MISC", 9001, true),
-            }
-            local sections = L.Group(slots)
-            assert.are.same({ "-1:1" }, ids(find(sections, "PINNED")))
-            assert.are.same({ "0:1", "-1:2" }, ids(find(sections, "MISC")))
-        end)
-    end)
-
     -- 002 T002: keyring as a separate, final KEYRING block section.
     -- Source: specs/002-keyring-separate-section/data-model.md and contracts/layout-and-legend.md.
     -- Slots carry BagSlot.keyring (set by Inventory since T001); Layout.Group lands in T004.
@@ -852,7 +740,9 @@ describe("ns.Layout", function()
                 item(0, 1, 100), empty(0, 2), empty(1, 1, false, true),
                 item(-2, 1, 9001, true), empty(-2, 2, true),
             })
-            assert.are.same({ "0:2", "1:1" }, ids(find(sections, "EMPTY")))
+            assert.are.same({ "MISC", "EMPTY", "SPECIALTY_BAG", "KEYRING" }, keys(sections))
+            assert.are.same({ "0:2" }, ids(find(sections, "EMPTY")))
+            assert.are.same({ "1:1" }, ids(find(sections, "SPECIALTY_BAG")))
             assert.are.same({ "0:1" }, ids(find(sections, "MISC")))
         end)
 
@@ -1056,7 +946,7 @@ describe("ns.Layout", function()
             return {
                 slot(0, 1, "QUEST", keyringField), slot(0, 2, "MISC", keyringField),
                 { bag = 0, slot = 3, specialty = false, keyring = keyringField },
-                { bag = 1, slot = 1, specialty = true, keyring = keyringField },
+                { bag = 1, slot = 1, specialty = false, keyring = keyringField },
             }
         end
 
@@ -1135,9 +1025,9 @@ describe("ns.Layout", function()
         end)
     end)
 
-    -- 003 (contracts/sort.md § ns.Layout, research R14): inside a category section the slots of
-    -- general-purpose bags come first, then the slots of specialty bags, each part in bag order.
-    describe("Group: general-purpose slots before specialty slots (003)", function()
+    -- 003 put specialty-bag slots after the general ones inside a section (research R14). 006 gives
+    -- every specialty bag its own block instead (contracts/specialty-blocks.md § ns.Layout).
+    describe("Group: specialty-bag slots (003, amended by 006)", function()
         local function item(bag, slot, category, specialty, itemID)
             return {
                 bag = bag, slot = slot, specialty = specialty or false, keyring = false,
@@ -1174,43 +1064,44 @@ describe("ns.Layout", function()
             return out
         end
 
-        it("lists a section's general slots first when the specialty bag sits between two bags", function()
+        it("gives a specialty bag between two bags its own block, without splitting the groups", function()
             local slots = {
                 item(0, 1, "CRAFTING"), item(0, 2, "QUEST"),
                 item(1, 1, "CRAFTING", true), item(1, 2, "CRAFTING", true),
                 item(2, 1, "CRAFTING"), item(2, 2, "QUEST"), item(2, 3, "CRAFTING"),
             }
             local sections = L.Group(slots)
-            assert.same({ "QUEST", "CRAFTING" }, keys(sections))
-            assert.same({ "0:1", "2:1", "2:3", "1:1", "1:2" }, places(find(sections, "CRAFTING")))
+            assert.same({ "QUEST", "CRAFTING", "SPECIALTY_BAG" }, keys(sections))
+            assert.same({ "0:1", "2:1", "2:3" }, places(find(sections, "CRAFTING")))
             assert.same({ "0:2", "2:2" }, places(find(sections, "QUEST")))
+            assert.same({ "1:1", "1:2" }, places(find(sections, "SPECIALTY_BAG")))
         end)
 
-        it("keeps each part in input (bag) order, with several specialty bags", function()
+        it("orders several blocks by the bag's first slot, each in input order", function()
             local slots = {
                 item(1, 1, "MISC", true), item(0, 1, "MISC"), item(3, 2, "MISC", true),
                 item(2, 4, "MISC"), item(3, 1, "MISC", true), item(4, 1, "MISC"),
             }
-            assert.same({ "0:1", "2:4", "4:1", "1:1", "3:2", "3:1" }, places(find(L.Group(slots), "MISC")))
+            local sections = L.Group(slots)
+            assert.same({ "MISC", "SPECIALTY_BAG", "SPECIALTY_BAG" }, keys(sections))
+            assert.same({ "0:1", "2:4", "4:1" }, places(sections[1]))
+            assert.same({ "1:1" }, places(sections[2]))
+            assert.same({ "3:2", "3:1" }, places(sections[3]))
         end)
 
-        it("applies to every category section, also to a slot without a category (counted as MISC)", function()
+        it("takes specialty slots of every category, or none, out of the category sections", function()
             local slots = {
                 item(1, 1, "JUNK", true), item(1, 2, nil, true), item(1, 3, "EQUIPMENT", true),
                 item(2, 1, "EQUIPMENT"), item(2, 2, "JUNK"), item(2, 3, "MISC"),
             }
             local sections = L.Group(slots)
-            assert.same({ "2:1", "1:3" }, places(find(sections, "EQUIPMENT")))
-            assert.same({ "2:2", "1:1" }, places(find(sections, "JUNK")))
-            assert.same({ "2:3", "1:2" }, places(find(sections, "MISC")))
+            assert.same({ "2:1" }, places(find(sections, "EQUIPMENT")))
+            assert.same({ "2:2" }, places(find(sections, "JUNK")))
+            assert.same({ "2:3" }, places(find(sections, "MISC")))
+            assert.same({ "1:1", "1:2", "1:3" }, places(find(sections, "SPECIALTY_BAG")))
         end)
 
-        it("a section with only specialty slots keeps their order", function()
-            local slots = { item(1, 2, "CRAFTING", true), item(1, 1, "CRAFTING", true), item(0, 1, "QUEST") }
-            assert.same({ "1:2", "1:1" }, places(find(L.Group(slots), "CRAFTING")))
-        end)
-
-        it("leaves PINNED, EMPTY and KEYRING and the section order unchanged", function()
+        it("leaves PINNED and KEYRING unchanged, with the blocks between EMPTY and KEYRING", function()
             local key = item(-1, 1, "MISC", true, 9)
             key.keyring = true
             local keyEmpty = empty(-1, 2, true)
@@ -1221,10 +1112,10 @@ describe("ns.Layout", function()
                 key, keyEmpty,
             }
             local sections = L.Group(slots)
-            assert.same({ "PINNED", "QUEST", "JUNK", "EMPTY", "KEYRING" }, keys(sections))
-            -- PINNED stays in plain bag order; EMPTY already lists general slots first.
+            assert.same({ "PINNED", "JUNK", "EMPTY", "SPECIALTY_BAG", "KEYRING" }, keys(sections))
             assert.same({ "1:1", "2:1" }, places(find(sections, "PINNED")))
-            assert.same({ "0:2", "2:2", "1:2" }, places(find(sections, "EMPTY")))
+            assert.same({ "0:2", "2:2" }, places(find(sections, "EMPTY")))
+            assert.same({ "1:3", "1:2" }, places(find(sections, "SPECIALTY_BAG")))
             assert.same({ "-1:1", "-1:2" }, places(find(sections, "KEYRING")))
             assert.is_true(find(sections, "KEYRING").block)
         end)
@@ -1240,14 +1131,16 @@ describe("ns.Layout", function()
             assert.same({ "0:2", "2:1" }, places(find(sections, "QUEST")))
         end)
 
-        it("with the specialty bag last the result equals plain bag order (FR-007d)", function()
+        it("with the specialty bag last, its slots form a block after EMPTY", function()
             local slots = {
                 item(0, 1, "CRAFTING"), item(1, 1, "CRAFTING"), item(1, 2, "QUEST"),
                 item(4, 1, "CRAFTING", true), item(4, 2, "QUEST", true), empty(4, 3, true),
             }
             local sections = L.Group(slots)
-            assert.same({ "0:1", "1:1", "4:1" }, places(find(sections, "CRAFTING")))
-            assert.same({ "1:2", "4:2" }, places(find(sections, "QUEST")))
+            assert.same({ "QUEST", "CRAFTING", "SPECIALTY_BAG" }, keys(sections))
+            assert.same({ "0:1", "1:1" }, places(find(sections, "CRAFTING")))
+            assert.same({ "1:2" }, places(find(sections, "QUEST")))
+            assert.same({ "4:1", "4:2", "4:3" }, places(find(sections, "SPECIALTY_BAG")))
         end)
 
         it("keeps every slot exactly once", function()
@@ -1264,6 +1157,193 @@ describe("ns.Layout", function()
                 end
             end
             assert.equal(#slots, n)
+        end)
+    end)
+    -- 006 T007: one SPECIALTY_BAG block per specialty bag, and BlockKinds.
+    -- Source: specs/006-separate-specialty-bags/data-model.md § CategorySection,
+    -- contracts/specialty-blocks.md § ns.Layout, quickstart.md §1.
+    describe("Group specialty-bag blocks (006)", function()
+        local REAGENT_BAG = 5
+
+        local function item(bag, slot, category, itemID)
+            return {
+                bag = bag, slot = slot, specialty = false, keyring = false,
+                facts = { itemID = itemID or (1000 + bag * 100 + slot) }, category = category,
+                pending = false,
+            }
+        end
+
+        local function empty(bag, slot)
+            return { bag = bag, slot = slot, specialty = false, keyring = false }
+        end
+
+        local function reagent(rec)
+            rec.specialty, rec.reagentBag, rec.bagKind = true, true, "REAGENT"
+            return rec
+        end
+
+        local function keyring(rec)
+            rec.specialty, rec.keyring = true, true
+            return rec
+        end
+
+        local function find(sections, key)
+            for _, s in ipairs(sections) do
+                if s.key == key then
+                    return s
+                end
+            end
+        end
+
+        local function keys(sections)
+            local out = {}
+            for i, s in ipairs(sections) do
+                out[i] = s.key
+            end
+            return out
+        end
+
+        local function places(sec)
+            local out = {}
+            for i, s in ipairs(sec.slots) do
+                out[i] = s.bag .. ":" .. s.slot
+            end
+            return out
+        end
+
+        -- An ordinary bag, a reagent bag with items and empties mixed, and the keyring.
+        local function inventory()
+            return {
+                item(0, 1, "MISC"), empty(0, 2),
+                reagent(empty(REAGENT_BAG, 1)), reagent(item(REAGENT_BAG, 2, "CRAFTING")),
+                reagent(empty(REAGENT_BAG, 3)), reagent(item(REAGENT_BAG, 4, "JUNK")),
+                keyring(item(-2, 1, "MISC")), keyring(empty(-2, 2)),
+            }
+        end
+
+        it("gives one block, items then empties, after EMPTY and before KEYRING", function()
+            local sections = L.Group(inventory())
+            assert.are.same({ "MISC", "EMPTY", "SPECIALTY_BAG", "KEYRING" }, keys(sections))
+            local b = find(sections, "SPECIALTY_BAG")
+            assert.are.equal(REAGENT_BAG, b.bag)
+            assert.are.equal("REAGENT", b.kind)
+            assert.is_true(b.block)
+            assert.is_true(b.visible)
+            assert.are.same({ "5:2", "5:4", "5:1", "5:3" }, places(b))
+        end)
+
+        it("puts no slot of the bag into a category section or EMPTY", function()
+            local sections = L.Group(inventory())
+            assert.are.same({ "0:1" }, places(find(sections, "MISC")))
+            assert.are.same({ "0:2" }, places(find(sections, "EMPTY")))
+            assert.is_nil(find(sections, "CRAFTING"))
+            assert.is_nil(find(sections, "JUNK"))
+        end)
+
+        it("keeps every occupied slot exactly once", function()
+            local slots = inventory()
+            local seen = {}
+            for _, sec in ipairs(L.Group(slots)) do
+                for _, s in ipairs(sec.slots) do
+                    seen[s] = (seen[s] or 0) + 1
+                end
+            end
+            for _, s in ipairs(slots) do
+                if s.facts then
+                    assert.are.equal(1, seen[s], s.bag .. ":" .. s.slot)
+                end
+            end
+        end)
+
+        it("puts a pinned Hearthstone in a specialty bag only in PINNED", function()
+            local sections = L.Group({
+                item(0, 1, "MISC"), reagent(item(REAGENT_BAG, 1, "MISC", 6948)),
+                reagent(item(REAGENT_BAG, 2, "CRAFTING")),
+            })
+            assert.are.same({ "PINNED", "MISC", "SPECIALTY_BAG" }, keys(sections))
+            assert.are.same({ "5:1" }, places(find(sections, "PINNED")))
+            assert.are.same({ "5:2" }, places(find(sections, "SPECIALTY_BAG")))
+        end)
+
+        it("gives a block of empties for an empty bag and a block of items for a full one", function()
+            local emptyBag = L.Group({ reagent(empty(REAGENT_BAG, 1)), reagent(empty(REAGENT_BAG, 2)) })
+            assert.are.same({ "SPECIALTY_BAG" }, keys(emptyBag))
+            assert.are.same({ "5:1", "5:2" }, places(emptyBag[1]))
+            local fullBag = L.Group({
+                reagent(item(REAGENT_BAG, 1, "CRAFTING")), reagent(item(REAGENT_BAG, 2, "MISC")),
+            })
+            assert.are.same({ "SPECIALTY_BAG" }, keys(fullBag))
+            assert.are.same({ "5:1", "5:2" }, places(fullBag[1]))
+        end)
+
+        it("gives no block to a bag whose only slots are pinned", function()
+            local sections = L.Group({ reagent(item(REAGENT_BAG, 1, "MISC", 6948)) })
+            assert.are.same({ "PINNED" }, keys(sections))
+        end)
+
+        it("names the kind GENERIC when bagKind is missing", function()
+            local slot = empty(1, 1)
+            slot.specialty = true
+            assert.are.equal("GENERIC", L.Group({ slot })[1].kind)
+        end)
+
+        it("keeps a pending item without a category in its bag's block, not in MISC", function()
+            local slot = reagent(item(REAGENT_BAG, 1, nil))
+            slot.pending = true
+            local sections = L.Group({ slot })
+            assert.are.same({ "SPECIALTY_BAG" }, keys(sections))
+            assert.are.same({ "5:1" }, places(sections[1]))
+        end)
+
+        it("leaves the category of the slots in a block unchanged", function()
+            local b = find(L.Group(inventory()), "SPECIALTY_BAG")
+            assert.are.equal("CRAFTING", b.slots[1].category)
+            assert.are.equal("JUNK", b.slots[2].category)
+        end)
+
+        it("returns the pre-feature sections when there is no specialty slot", function()
+            local sections = L.Group({
+                item(0, 1, "QUEST"), empty(0, 2), item(1, 1, "MISC"), empty(1, 2), item(2, 1, "QUEST"),
+            })
+            local got = {}
+            for i, sec in ipairs(sections) do
+                got[i] = { key = sec.key, visible = sec.visible, block = sec.block, slots = places(sec) }
+            end
+            assert.are.same({
+                { key = "QUEST", visible = true, slots = { "0:1", "2:1" } },
+                { key = "MISC", visible = true, slots = { "1:1" } },
+                { key = "EMPTY", visible = true, slots = { "0:2", "1:2" } },
+            }, got)
+        end)
+
+        it("makes the block the last section when there is no keyring", function()
+            local sections = L.Group({
+                item(0, 1, "MISC"), empty(0, 2), reagent(empty(REAGENT_BAG, 1)),
+            })
+            assert.are.equal("SPECIALTY_BAG", sections[#sections].key)
+        end)
+
+        describe("BlockKinds", function()
+            it("lists the kinds in block order", function()
+                local soul = empty(1, 1)
+                soul.specialty, soul.bagKind = true, "SOUL"
+                local slots = {
+                    item(0, 1, "MISC"), soul, reagent(empty(REAGENT_BAG, 1)), keyring(empty(-2, 1)),
+                }
+                assert.are.same({ "SOUL", "REAGENT" }, L.BlockKinds(L.Group(slots)))
+            end)
+
+            it("is empty without blocks, the keyring not counting", function()
+                assert.are.same({}, L.BlockKinds({}))
+                assert.are.same({}, L.BlockKinds(L.Group({ item(0, 1, "MISC"), keyring(empty(-2, 1)) })))
+            end)
+
+            it("skips hidden and slotless blocks", function()
+                assert.are.same({}, L.BlockKinds({
+                    { key = "SPECIALTY_BAG", kind = "SOUL", slots = { empty(1, 1) }, visible = false },
+                    { key = "SPECIALTY_BAG", kind = "HERB", slots = {}, visible = true },
+                }))
+            end)
         end)
     end)
 end)
