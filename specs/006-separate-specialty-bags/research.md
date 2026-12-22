@@ -192,3 +192,24 @@ Run by the player on the WoW Forever client (ruRU), 2026-12-22.
 
 Bag 5 is the reagent bag and reports family 0, as in 003. No other specialty bag was carried, so G1
 shows no family bit.
+
+### G2 - Bag kinds this client has (T002)
+
+| Class | Subclass | Client name | R2 kind |
+|-------|----------|-------------|---------|
+| 1 | 0 | Сумка | ordinary bag |
+| 1 | 1 | Сумка душ | `SOUL` |
+| 1 | 2 | Сумка травника | `HERB` |
+| 1 | 3 | Сумка зачаровывателя | `ENCHANTING` |
+| 1 | 4 | Сумка инженера | `ENGINEERING` |
+| 1 | 6 | Сумка шахтера | `MINING` |
+| 1 | 7 | Сумка кожевника | `LEATHERWORKING` |
+| 1 | 9 | Ящик для рыболовных снастей | `FISHING` |
+| 1 | 10 | Сумка для продуктов | `COOKING` |
+| 1 | 11 | Сумка с реагентами | `REAGENT` |
+| 1 | 12 | Сумка для аксессуаров | not in R2 |
+| 11 | 2 | Колчан | `QUIVER` |
+| 11 | 3 | Подсумок | `AMMO` |
+
+Class 11 subclasses 0 and 1 are named `Quiver(OBSOLETE)`. The other numbers have no name. The client
+has no gem bag and no inscription bag subclass.
