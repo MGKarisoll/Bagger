@@ -1,0 +1,25 @@
+Logic/SlotLook.lua
+  s_6c6039cbd0b665::t_da2636f37c5413 13,16,19-23
+specs/005-item-slot-redesign/tasks.md
+  s_6c6039cbd0b665::t_18b3184dd4ea4a 80
+tests/unit/itembuttons_spec.lua
+  s_6c6039cbd0b665::t_bc024f433424e7 76-79
+tests/unit/slotlook_spec.lua
+  s_6c6039cbd0b665::t_8c27e8e667e366 134-140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "45c195143e60a8794f1475bdb404932bc601c5eb",
+  "prompts": {},
+  "sessions": {
+    "s_6c6039cbd0b665": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e9a554f4-1935-472a-ae29-dc664fa4b8b1",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
