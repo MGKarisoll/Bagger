@@ -10,12 +10,17 @@ SlotLook.SHARED = "shared" -- the border is part of the background art
 SlotLook.MIN_QUALITY = 2 -- uncommon
 
 -- Art per piece, best first (data-model.md § Art record). A file path is listed only with the
--- in-game gate that showed it named beside it. Border and quality wait for gates G2-G4.
+-- in-game gate that showed it named beside it (research § Gate results). Quality waits for T021.
 SlotLook.CANDIDATES = {
     background = {
+        -- G2b: the client's own empty slot, at the slot's size; no border drawn in (G3).
         { kind = "atlas", name = "bags-item-slot64" },
     },
-    border = {},
+    border = {
+        -- G1b: the file exists. G2b: the client's slots draw it at 64 on a slot of 37, so it
+        -- extends 13.5 beyond each edge. G3: one unit down; the rims of neighbours do not touch.
+        { kind = "file", name = "Interface\\Buttons\\UI-Quickslot2", outset = 13.5, y = -1, reach = 1 },
+    },
     quality = {},
 }
 

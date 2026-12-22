@@ -73,6 +73,10 @@ end
 local function newNs(compat)
     local ns = load.load("Compat.lua", {})
     load.load("Logic/SlotLook.lua", ns)
+    -- The shipped border and quality art (gate results) is tested in slotlook_spec; here a case
+    -- that wants art sets its own list, and the others get the plain pieces.
+    ns.SlotLook.CANDIDATES.border = {}
+    ns.SlotLook.CANDIDATES.quality = {}
     load.load("UI/ItemButtons.lua", ns)
     ns.Compat.MaxBag = function() return 4 end
     ns.Compat.GetCooldown = function() return 0, 0, 0 end
