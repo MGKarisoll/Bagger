@@ -232,3 +232,20 @@ Two runs with the same output.
 | 39489 | `INSCRIPTION` | 16 | nil |
 
 Every bag the client knows reports the standard bit. `nil` means the client does not know that item.
+
+### Sort before the update (T004)
+
+Version 0.2.2 (commit 4bada9b), 2026-12-22, two screenshots of the Bagger window (not of single
+bags, so they show the order inside Bagger's category groups, not each slot's bag).
+
+| | Before Sort | After Sort |
+|---|---|---|
+| Footer (free/total, ordinary bags) | 29/68 | 30/68 |
+| Items shown, keyring apart | 46 | 46 |
+| Empty cells shown, keyring apart | 30 | 30 |
+
+So before the sort one specialty slot was empty and one item more sat in ordinary bags; the sort
+moved one item into the reagent bag and filled it. Stack sizes read on screen after the sort, in
+window order: 3, 5, 12, 11, 18, 19, 20, 3, 2, 4, 5, 20, 2, 16, 10, 20, 11, 6, plus a stack of 2 in
+the second row. For B14: pressing Sort on the new build with these bags untouched should move
+nothing and leave 30/68.
