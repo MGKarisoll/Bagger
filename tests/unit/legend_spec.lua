@@ -132,7 +132,7 @@ describe("ns.Legend.Rows", function()
         local kinds = { "SOUL", "REAGENT" }
         ns.Legend:SetBagKinds(kinds)
         kinds[1] = "QUIVER"
-        kinds[3] = "HERB"
+        kinds[3] = "AMMO"
         assert.same({ "SOUL", "REAGENT" }, ns.Legend.bagKinds)
     end)
 

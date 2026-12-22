@@ -27,7 +27,7 @@ same rule, one block per bag.
 
 ### Session 2026-12-22
 
-- Q: What text should the legend entry of a specialty-bag block show? → A: A short name of the bag's kind ("Reagent bag", "Soul bag", "Herb bag", "Quiver", ...) from an English/Russian table of kinds, chosen by what the game reports about the bag in numbers, never by a localized name; a kind the table does not know shows a generic "Specialty bag". Two bags of one kind get identical entries. Which bag kinds exist on this client is checked in game.
+- Q: What text should the legend entry of a specialty-bag block show? → A: A short name of the bag's kind ("Reagent bag", "Soul bag", "Enchanting bag", "Quiver", ...) from an English/Russian table of kinds, chosen by what the game reports about the bag in numbers, never by a localized name; a kind the table does not know shows a generic "Specialty bag". Two bags of one kind get identical entries. Which bag kinds exist on this client is checked in game.
 - Q: In what order should the items inside a specialty-bag block be shown? → A: In the order they lie in the bag (slot order), then the bag's empty slots.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -194,7 +194,7 @@ feature.
   An entry MUST be present only while its block is. A block MUST NOT get a header row, divider
   line or extra tooltip.
 - **FR-009a**: An entry's text MUST be the short name of the bag's kind ("Reagent bag", "Soul
-  bag", "Herb bag", "Quiver" and so on), taken from Bagger's own English and Russian texts. The
+  bag", "Enchanting bag", "Quiver" and so on), taken from Bagger's own English and Russian texts. The
   kind MUST be decided by what the game reports about the bag in numbers, never by the bag's
   name or any other text in the client language. A bag whose kind has no name in Bagger MUST
   get the generic entry "Specialty bag". Bags of the same kind get entries with the same text.
@@ -230,7 +230,7 @@ feature.
 - **Ordinary bag**: The backpack and any carried bag that accepts any item.
 - **Specialty-bag block**: All slots of one specialty bag shown together as one section: items
   first, then empty slots; on its own row, after the ordinary bags' slots, before the keyring.
-- **Bag kind**: What sort of specialty bag a bag is (reagent, soul, herb, quiver and so on), as
+- **Bag kind**: What sort of specialty bag a bag is (reagent, soul, enchanting, quiver and so on), as
   the game reports it in numbers. Each known kind has a short English and Russian name.
 - **Legend entry**: A text-only line in the legend that names one block by its bag's kind, or
   "Specialty bag" for a kind without a name.

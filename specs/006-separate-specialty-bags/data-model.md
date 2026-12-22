@@ -10,7 +10,7 @@ What sort of specialty bag a bag is, decided from numbers only (research R1, R2)
 
 | Field | Type | Notes |
 |-------|------|-------|
-| `kind` | string | `REAGENT`, `QUIVER`, `AMMO`, `SOUL`, `LEATHERWORKING`, `INSCRIPTION`, `HERB`, `ENCHANTING`, `ENGINEERING`, `GEM`, `MINING`, `FISHING`, `COOKING` or `GENERIC`; final list fixed by gates G2/G3 (FR-009b) |
+| `kind` | string | `REAGENT`, `QUIVER`, `AMMO`, `SOUL`, `ENCHANTING` or `GENERIC`; the final list after gates G1-G3 (FR-009b, research R2) |
 | `bit` | number or nil | Item-family bit that maps to the kind; nil for `REAGENT` and `GENERIC` |
 | `labelKey` | string | `BAG_KIND_<kind>`, a key of `ns.L` (enUS and ruRU) |
 
@@ -20,6 +20,8 @@ Rules:
 - Else the table is walked in its fixed order; the first entry whose `bit` is set in the bag's
   family mask gives the kind (bit test by arithmetic, no `bit` library, as `Sort.Accepts`).
 - Else `GENERIC`. A family that is not a positive number also gives `GENERIC`.
+- Herb, engineering, mining, leatherworking, tackle, cooking and accessory bags exist on the client
+  but are left as `GENERIC` ("Specialty bag"): their family bit was not confirmed (research R2).
 - Two bags of the same kind have the same `kind` and the same label (spec edge case).
 
 ## BagSlot (amended)

@@ -8,7 +8,7 @@ rules change. Data shapes: [data-model.md](../data-model.md).
 
 ```lua
 ns.BagKinds.LIST            -- ordered list { { kind = "QUIVER", bit = 1 }, ... }; the bit table
-                            -- of research R2, final rows fixed by gates G2/G3 (FR-009b).
+                            -- of research R2: QUIVER 1, AMMO 2, SOUL 4, ENCHANTING 64 (FR-009b).
 ns.BagKinds.KindOf(family, reagentBag) -> kind (string)
 -- reagentBag == true -> "REAGENT"; else first LIST entry whose bit is set in `family`;
 -- else "GENERIC" (also for nil, 0, negative or non-number family). Never errors.
