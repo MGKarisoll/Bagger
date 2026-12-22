@@ -527,6 +527,11 @@ local function layoutAll()
         end
     end
 
+    -- The legend names the specialty-bag blocks just placed, so both change together (006 FR-014).
+    if ns.Legend and ns.Legend.SetBagKinds then
+        ns.Legend:SetBagKinds(ns.Layout.BlockKinds(sections))
+    end
+
     f:SetSize(ns.Theme.WindowSize(layout.width, layout.height, tier, UI.MIN_WIDTH))
     local scale = layout.scale
     if f:GetScale() ~= scale then
