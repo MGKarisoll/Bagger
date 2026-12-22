@@ -21,6 +21,7 @@ describe("Inventory", function()
                 GetBagFamily = function(bag) return families[bag] or 0 end,
             },
         }
+        load.load("Logic/BagKinds.lua", ns)
         load.load("Inventory.lua", ns)
     end)
 
@@ -111,6 +112,7 @@ describe("Inventory keyring", function()
                 GetBagFamily = function(bag) return families[bag] or 0 end,
             },
         }
+        load.load("Logic/BagKinds.lua", ns)
         load.load("Inventory.lua", ns)
         _G.InCombatLockdown = function() return false end
         _G.C_Timer = { After = function() end }
@@ -271,6 +273,7 @@ describe("Inventory events", function()
                 RefreshButtons = function(_, slots) buttons[#buttons + 1] = slots end,
             },
         }
+        load.load("Logic/BagKinds.lua", ns)
         load.load("Inventory.lua", ns)
         bags[0] = { { itemID = 1 }, false }
         ns.Inventory.ScanAll()
@@ -530,6 +533,7 @@ describe("Inventory for sorting", function()
                 RefreshButtons = function() log[#log + 1] = "buttons" end,
             },
         }
+        load.load("Logic/BagKinds.lua", ns)
         load.load("Inventory.lua", ns)
     end)
 
@@ -627,6 +631,78 @@ describe("Inventory for sorting", function()
         it("leaves the reagent bag's slots out of the free/total numbers", function()
             bags[0] = { false, { itemID = 1 } }
             bags[5] = { false, false, { itemID = 7 } }
+            ns.Inventory.ScanAll()
+            local free, total = ns.Inventory:FreeAndTotal()
+            assert.equal(1, free)
+            assert.equal(2, total)
+        end)
+    end)
+
+    -- 006 (contracts/specialty-blocks.md § ns.Inventory): the bag kind of specialty-bag slots.
+    describe("rec.bagKind", function()
+        before_each(function()
+            ns.Compat.MaxBag = function() return 5 end
+            ns.Compat.IsReagentBag = function(bag) return bag == 5 and bags.reagent ~= false end
+        end)
+
+        it("is the family's kind for a family bag", function()
+            bags[2] = { false, { itemID = 1 } }
+            families[2] = 4
+            ns.Inventory.ScanAll()
+            assert.equal("SOUL", ns.Inventory.slots[2][1].bagKind)
+            assert.equal("SOUL", ns.Inventory.slots[2][2].bagKind)
+        end)
+
+        it("is REAGENT for the reagent bag, whose family is 0", function()
+            bags[5] = { false, { itemID = 7 } }
+            ns.Inventory.ScanAll()
+            assert.equal(0, ns.Inventory.slots[5][1].family)
+            assert.equal("REAGENT", ns.Inventory.slots[5][1].bagKind)
+            assert.equal("REAGENT", ns.Inventory.slots[5][2].bagKind)
+        end)
+
+        it("is nil for an ordinary bag and for the keyring", function()
+            keyring = -1
+            bags[0] = { false }
+            bags[1] = { { itemID = 1 } }
+            bags[-1] = { false, { itemID = 9 } }
+            families[-1] = 256
+            ns.Inventory.ScanAll()
+            assert.is_nil(ns.Inventory.slots[0][1].bagKind)
+            assert.is_nil(ns.Inventory.slots[1][1].bagKind)
+            assert.is_nil(ns.Inventory.slots[-1][1].bagKind)
+            assert.is_nil(ns.Inventory.slots[-1][2].bagKind)
+        end)
+
+        it("is re-derived when a bag is swapped", function()
+            bags[1] = { false }
+            families[1] = 4
+            ns.Inventory.ScanBag(1)
+            assert.equal("SOUL", ns.Inventory.slots[1][1].bagKind)
+            families[1] = 1
+            ns.Inventory.ScanBag(1)
+            assert.equal("QUIVER", ns.Inventory.slots[1][1].bagKind)
+            families[1] = 0
+            ns.Inventory.ScanBag(1)
+            assert.is_nil(ns.Inventory.slots[1][1].bagKind)
+        end)
+
+        it("is cleared when the reagent bag is replaced by an ordinary bag", function()
+            bags[5] = { false }
+            ns.Inventory.ScanBag(5)
+            assert.equal("REAGENT", ns.Inventory.slots[5][1].bagKind)
+            bags.reagent = false
+            ns.Inventory.ScanBag(5)
+            assert.is_nil(ns.Inventory.slots[5][1].bagKind)
+        end)
+
+        it("leaves FreeAndTotal as before for the same bags", function()
+            keyring = -1
+            bags[0] = { false, { itemID = 1 } }
+            bags[2] = { false, false }
+            families[2] = 4
+            bags[5] = { false, { itemID = 7 } }
+            bags[-1] = { false }
             ns.Inventory.ScanAll()
             local free, total = ns.Inventory:FreeAndTotal()
             assert.equal(1, free)
