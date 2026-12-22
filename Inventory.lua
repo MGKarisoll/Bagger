@@ -206,6 +206,14 @@ end
 function Inventory.Flush()
     Inventory.flushScheduled = false
     local dirty = Inventory.dirty
+    -- A bag that was removed or added is not always named by BAG_UPDATE (seen with the reagent
+    -- bag), so a changed size also marks it.
+    for _, bag in ipairs(orderedBags()) do
+        local list = Inventory.slots[bag]
+        if ns.Compat.GetNumSlots(bag) ~= (list and #list or 0) then
+            dirty[bag] = true
+        end
+    end
     if next(dirty) == nil then
         return
     end

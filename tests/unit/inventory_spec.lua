@@ -753,6 +753,23 @@ describe("Inventory for sorting", function()
             assert.same({}, log)
         end)
 
+        -- The client does not always name a removed or added bag in BAG_UPDATE (006 T017).
+        it("rescans a bag whose size changed, though BAG_UPDATE did not name it", function()
+            bags[0] = { false }
+            bags[1] = { false, false }
+            ns.Inventory.ScanAll()
+
+            bags[1] = nil
+            ns.Inventory.OnEvent("BAG_UPDATE", 0)
+            ns.Inventory.OnEvent("BAG_UPDATE_DELAYED")
+            assert.are.equal(0, #ns.Inventory.slots[1])
+            assert.are.equal(1, #ns.Inventory:OrderedSlots())
+
+            bags[1] = { false, false, false }
+            ns.Inventory.OnEvent("BAG_UPDATE_DELAYED")
+            assert.are.equal(3, #ns.Inventory.slots[1])
+        end)
+
         it("is nil-safe without ns.Sorter or without the function", function()
             bags[0] = { false }
             ns.Inventory.OnEvent("BAG_UPDATE", 0)
