@@ -175,3 +175,20 @@ The task list is for `/speckit-tasks`; nothing is edited in this phase.
 2. G2: which container subclasses the client has (decides the rows of R2 kept for FR-009b).
 3. G3: the family bits of sample bags of each kind (confirms the bit column of R2).
 4. Wording: the enUS/ruRU short names in R2 are Bagger's choice; the player may reword them.
+
+## Gate results
+
+Run by the player on the WoW Forever client (ruRU), 2026-12-22.
+
+### G1 - Carried bags (T001)
+
+| Bag | Family | Item | Class | Subclass |
+|-----|--------|------|-------|----------|
+| 1 | 0 | Сума из мягкой кожи | 1 | 0 |
+| 2 | 0 | Сумка из шкуры тролля | 1 | 0 |
+| 3 | 0 | Зеленая шелковая сума | 1 | 0 |
+| 4 | 0 | Зеленая шелковая сума | 1 | 0 |
+| 5 | 0 | Шерстяная сумка с реагентами | 1 | 11 |
+
+Bag 5 is the reagent bag and reports family 0, as in 003. No other specialty bag was carried, so G1
+shows no family bit.
