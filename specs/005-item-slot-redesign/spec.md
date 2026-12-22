@@ -11,6 +11,10 @@ direction "match the client's slots"; parts that may change "slot background and
 "quality indication"; the category marker and the slot size and spacing were not selected and
 stay as they are.
 
+**Decision by the user after the in-game gates (2026-12-22)**: the client's own bags mark common
+items too, with a grey frame, and poor items not at all. "Follow the client": common items get the
+mark. The first version of this spec marked uncommon and better only.
+
 **Starting point**: Feature 004 restyled the bag window after the client's own frames and left
 the item slots untouched ("Item slots keep their current look"). Today a slot is a flat dark
 square inside a thin blue-grey line drawn by the addon, with the item's quality shown only
@@ -49,8 +53,8 @@ each.
 ### User Story 2 - Item quality is shown the way the client shows it (Priority: P2)
 
 The player sees an item's quality on its slot as the client shows it on its own item slots: a
-border or glow around the icon in the quality's colour. Items the client does not mark (poor and
-common quality) have no quality colour.
+border or glow around the icon in the quality's colour, grey for common items. Items the client
+does not mark (poor quality) have no quality colour.
 
 **Why this priority**: Quality at a glance is the most useful information a slot carries after the
 icon; it must survive the restyle and be dependable on every slot.
@@ -60,11 +64,11 @@ each slot against the same item shown in a client window.
 
 **Acceptance Scenarios**:
 
-1. **Given** an uncommon, rare or epic (or higher) item in the bags, **When** the window is open,
-   **Then** its slot shows a border or glow in that quality's colour, the same colour the client
-   uses for that quality.
-2. **Given** a poor or common item, **When** the window is open, **Then** its slot shows no
-   quality colour, only the normal slot border.
+1. **Given** a common, uncommon, rare or epic (or higher) item in the bags, **When** the window is
+   open, **Then** its slot shows a border or glow in that quality's colour, the same colour the
+   client's bags use for that quality (grey for common).
+2. **Given** a poor item, **When** the window is open, **Then** its slot shows no quality colour,
+   only the normal slot border.
 3. **Given** an item leaves a slot or is replaced by an item of another quality, **When** the
    window refreshes, **Then** the slot shows the quality of what is in it now, and an empty slot
    shows none.
@@ -142,9 +146,10 @@ every item passes unchanged.
 **Quality indication**
 
 - **FR-006**: A slot holding an item of a quality the client marks on its own item slots
-  (uncommon and above) MUST show a border or glow in the client's colour for that quality.
-- **FR-007**: A slot holding a poor or common item, an item whose quality is not known, or no
-  item MUST show no quality colour.
+  (common and above) MUST show a border or glow in the colour the client's bags use for that
+  quality.
+- **FR-007**: A slot holding a poor item, an item whose quality is not known, or no item MUST
+  show no quality colour.
 - **FR-008**: The quality indication MUST be present on every slot of the window in the same
   form; it MUST NOT depend on whether a particular slot happens to provide it.
 - **FR-009**: The quality indication MUST follow the slot's current content after every refresh,
@@ -187,9 +192,8 @@ every item passes unchanged.
 
 - **SC-001**: Side by side with a client window that shows item slots, a player cannot tell the
   bag window's empty slot background and slot border from the client's at normal viewing size.
-- **SC-002**: 100% of slots holding an uncommon or better item show that quality's colour, and
-  0% of slots holding a poor or common item or nothing show one, checked with one item of each
-  quality.
+- **SC-002**: 100% of slots holding a common or better item show that quality's colour, and
+  0% of slots holding a poor item or nothing show one, checked with one item of each quality.
 - **SC-003**: With the same bag contents, the window's size and every slot's position are
   identical before and after the update (0 units of difference).
 - **SC-004**: 100% of the in-game checklist items of features 001 to 004 pass on the restyled
@@ -207,8 +211,8 @@ every item passes unchanged.
   bank and character windows on WoW Forever 1.60.1. Which art those use, and whether the client
   has a border-style or glow-style quality mark, is verified in game during planning; the spec
   accepts either form as long as it is the client's.
-- **Quality threshold**: the client marks uncommon and above; poor and common items are not
-  marked. No grey mark for poor items and no junk-coin icon are added.
+- **Quality threshold**: the client marks common and above (measured in game, 2026-12-22); poor
+  items are not marked. No mark for poor items and no junk-coin icon are added.
 - **No new information on slots**: no item level, no new-item glow, no upgrade arrow, no quest
   marker. Those would be separate features.
 - **Category marker untouched**: the corner brackets keep their shape, colour and place. If the

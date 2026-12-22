@@ -122,6 +122,8 @@ Known from earlier features, with the source:
   own slot decides the order.
 - **Spec assumption at risk**: the client may mark common items too. G2 includes a common item. If
   it has a mark, FR-007 still wins; the difference is reported to the user and not built.
+- **Outcome (2026-12-22)**: the client does mark common items (Gate results, T002), and the user
+  chose to follow it. `MIN_QUALITY` is 1; spec FR-006, FR-007 and SC-002 were changed with T021.
 
 ## R7 - Quality that arrives late (spec FR-009, edge case "not known yet")
 
@@ -393,6 +395,16 @@ highlight lines up with the new border is checked in V5 of the checklist.
 
 G5 (T005) found no highlight texture to anchor and no size mismatch, and the user sees the hover
 highlight on Bagger's slots. `createButton` of `UI/ItemButtons.lua` is left as it is.
+
+### T021 - Quality mark entered
+
+- Quality list: `Interface\Common\WhiteIconFrame` at the slot's size (G1b, G2b).
+- `SlotLook.MIN_QUALITY` is 1, by the user's decision of T002. A poor item has no colour in
+  `BAG_ITEM_QUALITY_COLORS` and is below the threshold, so it gets no mark from either table.
+- `Compat.QualityColorSources` keeps its order: `BAG_ITEM_QUALITY_COLORS` first (G4c).
+- Suppressed template art: `EmptyBagIcon`, `IconQuestTexture`, `AugmentBorderAnimTexture` added
+  (G2a).
+- Not checked in game yet: V1 to V19 of the quickstart (T026).
 
 ### T006 - The slots before the update (2026-12-22, version 0.2.1)
 

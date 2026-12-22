@@ -41,10 +41,11 @@ The window also opens and closes with the normal bag keys and bag buttons; the d
 - Items flow in **one continuous grid**, grouped by category in the fixed order below; empty slots
   come last. There are no category name headers: the colour of the item's corner brackets (top-right
   and bottom-left) tells the category.
-- Every slot, empty or filled, has the client's empty-slot art as its background and the same thin
-  border drawn by Bagger. **Uncommon and better** items also get a thin line around the icon in the
-  client's quality colour; poor and common items get none. Where the client lacks the background
-  art, a plain dark square is drawn instead.
+- Every slot, empty or filled, looks like a slot of the client's own bags: the client's empty-slot
+  art as its background and the client's slot border. **Common and better** items also get the
+  client's frame around the icon in the quality colour of the client's bags (grey for common);
+  poor items get none. Where the client lacks one of these pieces of art, Bagger draws that piece
+  itself: a plain dark square, a thin line, or a thin line in the quality colour.
 - The **Hearthstone** is always shown first, whatever its category.
 - If the client has a **keyring**, its slots appear after the carried bags as specialty slots
   (dimmed when empty).

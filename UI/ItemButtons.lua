@@ -374,6 +374,8 @@ end
 local DECORATIVE_FIELDS = {
     "NewItemTexture", "flash", "BattlepayItemTexture", "JunkIcon", "UpgradeIcon", "BagIndicator",
     "ExtendedSlot", "IconBorder",
+    -- Fields gate G2a found on this client's template.
+    "EmptyBagIcon", "IconQuestTexture", "AugmentBorderAnimTexture",
 }
 
 local function hideTexture(tex)

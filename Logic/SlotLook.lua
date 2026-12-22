@@ -7,10 +7,12 @@ ns.SlotLook = SlotLook
 
 SlotLook.PLAIN = "plain" -- the piece is drawn without client art
 SlotLook.SHARED = "shared" -- the border is part of the background art
-SlotLook.MIN_QUALITY = 2 -- uncommon
+-- Common: the client's own bags mark common items too, in grey, and poor items not at all
+-- (gates G2b, G4c; the user's decision of 2026-12-22).
+SlotLook.MIN_QUALITY = 1
 
 -- Art per piece, best first (data-model.md § Art record). A file path is listed only with the
--- in-game gate that showed it named beside it (research § Gate results). Quality waits for T021.
+-- in-game gate that showed it named beside it (research § Gate results).
 SlotLook.CANDIDATES = {
     background = {
         -- G2b: the client's own empty slot, at the slot's size; no border drawn in (G3).
@@ -21,7 +23,10 @@ SlotLook.CANDIDATES = {
         -- extends 13.5 beyond each edge. G3: one unit down; the rims of neighbours do not touch.
         { kind = "file", name = "Interface\\Buttons\\UI-Quickslot2", outset = 13.5, y = -1, reach = 1 },
     },
-    quality = {},
+    quality = {
+        -- G1b: the file exists. G2b: the client's slots draw it at the slot's size, tinted.
+        { kind = "file", name = "Interface\\Common\\WhiteIconFrame" },
+    },
 }
 
 local function firstExisting(records, exists)

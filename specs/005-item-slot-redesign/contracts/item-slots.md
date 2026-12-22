@@ -11,7 +11,7 @@ combat behaviour of those contracts are unchanged. Shapes: [data-model.md](../da
 |------|-------------|------|
 | Background | The client's empty-slot art on every slot, also under an icon; plain: dark square | FR-001, FR-004, FR-011 |
 | Border | The client's slot border on every slot, the same for empty and filled; plain: thin blue-grey line. Never both | FR-002 to FR-004, FR-011 |
-| Quality mark | Uncommon and better: the client's mark around the icon in the client's colour; plain: thin line in that colour. Poor, common, unknown, empty: none | FR-006 to FR-009, FR-011 |
+| Quality mark | Common and better: the client's mark around the icon in the colour of the client's bags (grey for common); plain: thin line in that colour. Poor, unknown, empty: none | FR-006 to FR-009, FR-011 |
 | Order | Background, border, icon, quality mark, brackets, dimming, count | FR-010 |
 | Highlight | The template's hover and pressed art, the size of the slot | FR-005 |
 
@@ -21,7 +21,7 @@ combat behaviour of those contracts are unchanged. Shapes: [data-model.md](../da
 |--------|----------|
 | `SlotLook.CANDIDATES` | `{ background = {...}, border = {...}, quality = {...} }`, ordered art records |
 | `SlotLook.PLAIN`, `SlotLook.SHARED` | The marker values `"plain"` and `"shared"` |
-| `SlotLook.MIN_QUALITY` | 2 |
+| `SlotLook.MIN_QUALITY` | 1 (common; gate G2b and the user's decision of 2026-12-22) |
 | `SlotLook.Choose(exists)` | Returns the look (data-model § Slot look). `exists(record)` is called at most once per record |
 | `SlotLook.Drop(look, piece, exists)` | Sets `piece` to `plain` after its art failed; chooses the border again if it was shared with that background |
 | `SlotLook.QualityColor(quality, sources)` | Returns `r, g, b` or nil (data-model § Quality colour). Never errors on nil or malformed input |
