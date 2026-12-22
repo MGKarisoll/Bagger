@@ -179,5 +179,42 @@ Known from earlier features, with the source:
 
 ## Gate results
 
-None yet. To be filled in from the user's output, with the date, the printed lines, and what was
-read from a screenshot marked as such.
+Gates G1 to G5: none yet. To be filled in from the user's output, with the date, the printed
+lines, and what was read from a screenshot marked as such.
+
+### T006 - The slots before the update (2026-12-22, version 0.2.1)
+
+The reference for V10 and V15 of quickstart §4. Sent by the user with 0.2.1 installed.
+
+`/bagger debug` (13:52:23):
+
+```text
+Bagger client 1.60.1 (build 71542, Dec 16 2026), interface 16001
+Bagger Compat: HasContainerAPI=true HasInstantInfo=false HasQuestInfo=true HasBagFamily=true HasPickup=true HasItemFamily=true
+Bagger keyring bag: -1, slots: 8
+Bagger hooks missing on this build: ToggleKeyRing
+Bagger empty slot art: bags-item-slot64
+Bagger skin: metal
+Bagger slot frame: normal texture none, Bagger frame shown true (BaggerItemButton224)
+Bagger last full refresh: 2.86 ms
+```
+
+- **For V15**: `last full refresh` 2.86 ms, with the footer counter at `43/68` (free/total of the
+  counted slots) and 33 items in the bag slots. The inventory was not full, so V15 compares at a
+  similar fill, not at a full inventory.
+- **For FR-012**: the old `empty slot art:` line names `bags-item-slot64`, the atlas the background
+  candidates start with, and the skin is `metal`.
+
+Read from the screenshot (the window, 495 x 728 pixels in the image):
+
+- **For V10**: 8 columns. Bag slots in 10 rows, the last with 4 slots (76 slots); items fill rows
+  1 to 4 and the first slot of row 5 (33 items). Below a gap, the keyring row: 8 slots, 5 keys.
+  Footer: `43/68` on the left, money 85 gold 32 silver 5 copper on the right.
+- Every slot, empty or filled, has the thin blue-grey line; empty slots show the dark slot art
+  with the faint bag shape, and the three empty keyring slots are darker than the empty bag slots.
+- Category brackets are visible in the corners of filled slots, in several colours.
+- No slot shows a quality colour. Which of the items are above common quality cannot be read
+  from the image, so this only fits "Starting point" (0.2.1 colours a template border that this
+  client probably does not have); it does not prove it. Gate G2a settles it.
+
+The screenshot itself is not in the repository; the user has it.
