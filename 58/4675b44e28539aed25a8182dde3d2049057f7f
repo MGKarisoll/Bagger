@@ -1,0 +1,21 @@
+UI/Frame.lua
+  s_ca993537361bfd::t_3d43d01f597d5e 530-534
+specs/006-separate-specialty-bags/tasks.md
+  s_ca993537361bfd::t_4ce22d96bdcb0b 128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "584675b44e28539aed25a8182dde3d2049057f7f",
+  "prompts": {},
+  "sessions": {
+    "s_ca993537361bfd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a3b1d12fe0b7bb32c",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
