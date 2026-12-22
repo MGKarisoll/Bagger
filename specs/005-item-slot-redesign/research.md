@@ -199,8 +199,9 @@ Bagger slot frame: normal texture none, Bagger frame shown true (BaggerItemButto
 Bagger last full refresh: 2.86 ms
 ```
 
-- **For V15**: `last full refresh` 2.86 ms, with 43 of 68 counted slots in use. The inventory was
-  not full, so V15 compares at the same fill, not at a full inventory.
+- **For V15**: `last full refresh` 2.86 ms, with the footer counter at `43/68` (free/total of the
+  counted slots) and 33 items in the bag slots. The inventory was not full, so V15 compares at a
+  similar fill, not at a full inventory.
 - **For FR-012**: the old `empty slot art:` line names `bags-item-slot64`, the atlas the background
   candidates start with, and the skin is `metal`.
 
@@ -212,8 +213,8 @@ Read from the screenshot (the window, 495 x 728 pixels in the image):
 - Every slot, empty or filled, has the thin blue-grey line; empty slots show the dark slot art
   with the faint bag shape, and the three empty keyring slots are darker than the empty bag slots.
 - Category brackets are visible in the corners of filled slots, in several colours.
-- No slot shows a quality colour, although the bags hold items above common quality (for example
-  the two coloured keys). This agrees with "Starting point": 0.2.1 colours only a template border
-  that this client does not have. Gate G2a still has to confirm the missing `IconBorder`.
+- No slot shows a quality colour. Which of the items are above common quality cannot be read
+  from the image, so this only fits "Starting point" (0.2.1 colours a template border that this
+  client probably does not have); it does not prove it. Gate G2a settles it.
 
 The screenshot itself is not in the repository; the user has it.
