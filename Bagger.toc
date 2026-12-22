@@ -10,6 +10,7 @@ Locale/enUS.lua
 Locale/ruRU.lua
 Logic/Categories.lua
 Logic/Classifier.lua
+Logic/BagKinds.lua
 Logic/Layout.lua
 Logic/Theme.lua
 Logic/SlotLook.lua

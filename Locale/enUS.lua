@@ -32,6 +32,20 @@ ns.L = setmetatable({
     SORT_STOP_TIMEOUT = "Sorting stopped: the game did not answer in time.",
     SORT_STOP_STUCK = "Sorting stopped: an item could not be moved.",
     SORT_STOP_UNAVAILABLE = "Sorting is not available on this client.",
+    BAG_KIND_REAGENT = "Reagent bag",
+    BAG_KIND_QUIVER = "Quiver",
+    BAG_KIND_AMMO = "Ammo pouch",
+    BAG_KIND_SOUL = "Soul bag",
+    BAG_KIND_LEATHERWORKING = "Leatherworking bag",
+    BAG_KIND_INSCRIPTION = "Inscription bag",
+    BAG_KIND_HERB = "Herb bag",
+    BAG_KIND_ENCHANTING = "Enchanting bag",
+    BAG_KIND_ENGINEERING = "Engineering bag",
+    BAG_KIND_GEM = "Gem bag",
+    BAG_KIND_MINING = "Mining bag",
+    BAG_KIND_FISHING = "Tackle box",
+    BAG_KIND_COOKING = "Cooking bag",
+    BAG_KIND_GENERIC = "Specialty bag",
 }, {
     __index = function(_, key)
         return key
