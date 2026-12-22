@@ -131,6 +131,13 @@ describe("SlotLook", function()
         assert.equals("plain", SlotLook.Describe({}, "quality"))
     end)
 
+    it("ships the client's slot border as the gates measured it", function()
+        local border = SlotLook.CANDIDATES.border[1]
+        assert.same({ kind = "file", name = "Interface\\Buttons\\UI-Quickslot2", outset = 13.5, y = -1, reach = 1 },
+            border)
+        assert.is_nil(SlotLook.CANDIDATES.background[1].bordered)
+    end)
+
     it("lists only valid art records", function()
         local half = Layout.DEFAULTS.gap / 2
         for _, piece in ipairs(PIECES) do
