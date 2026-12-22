@@ -1,4 +1,5 @@
--- Legend panel (FR-012): category colour swatches plus the dimmed specialty-slot swatch.
+-- Legend panel (FR-012): category colour swatches plus the dimmed specialty-slot swatch, then a
+-- text-only line per specialty-bag block (006 FR-009) and for the keyring.
 -- Pure row list (Legend.Rows) is unit-tested; the frame work is UNVERIFIED IN GAME.
 -- See specs/001-combined-bag-categories/contracts/ui-window.md § Legend, research R8/R13.
 local _, ns = ...
@@ -9,6 +10,8 @@ local _, ns = ...
 local Legend = {}
 ns.Legend = Legend
 
+Legend.bagKinds = {} -- kinds of the specialty-bag blocks, in block order (SetBagKinds)
+
 local SPECIALTY_KEY = "SPECIALTY_SLOT"
 local ROW_HEIGHT = 18
 local SWATCH = 12
@@ -18,8 +21,9 @@ local GAP = 4     -- between the borders of the window and the panel
 
 -- Pure: ordered rows { key, labelKey, color } for ns.Categories.list (display order).
 -- `categories` is ns.Categories; the specialty row is added by the frame code.
+-- Each kind in the optional list `bagKinds` adds a text-only SPECIALTY_BAG row (006 FR-009).
 -- With `hasKeyring` a text-only KEYRING row (no color) is appended last (002 FR-012).
-function Legend.Rows(categories, hasKeyring)
+function Legend.Rows(categories, hasKeyring, bagKinds)
     local rows = {}
     if type(categories) ~= "table" then
         return rows
@@ -30,6 +34,9 @@ function Legend.Rows(categories, hasKeyring)
             labelKey = cat.labelKey,
             color = { r = cat.color.r, g = cat.color.g, b = cat.color.b },
         }
+    end
+    for _, kind in ipairs(bagKinds or {}) do
+        rows[#rows + 1] = { key = "SPECIALTY_BAG", labelKey = ns.BagKinds.LabelKey(kind) }
     end
     if hasKeyring then
         rows[#rows + 1] = { key = "KEYRING", labelKey = "KEYRING_SECTION" }
@@ -49,7 +56,8 @@ local panel          -- built once, lazily, on the first Toggle
 local content        -- holds swatches and labels, above the chrome
 local metrics        -- ns.Theme.METRICS of the look the panel was built with
 local keyringLabel   -- text-only row, shown only while a keyring exists
-local rowCount       -- rows without the keyring row
+local rowCount       -- fixed rows: categories and the specialty-slot swatch
+local bagLabels = {} -- pooled text-only rows, one per specialty-bag block
 
 -- Top-left corner of row `index` inside the panel, below the title bar.
 local function rowOrigin(index)
@@ -81,9 +89,14 @@ local function addTextRow(index, text)
     return label
 end
 
--- Re-evaluated on every Toggle: the keyring row follows ns.Compat.KeyringBag() ~= nil.
+-- Re-evaluated on every Toggle: the keyring row follows ns.Compat.KeyringBag() ~= nil and sits
+-- below the bag-kind rows.
 local function refreshKeyring()
     local has = ns.Compat.KeyringBag() ~= nil
+    local above = rowCount + #Legend.bagKinds
+    local x, y = rowOrigin(above + 1)
+    keyringLabel:ClearAllPoints()
+    keyringLabel:SetPoint("TOPLEFT", panel, "TOPLEFT", x + SWATCH + LABEL_GAP, y)
     if has then
         keyringLabel:Show()
     else
@@ -91,8 +104,28 @@ local function refreshKeyring()
     end
     -- The panel has no footer: below the rows only the border's part of the bottom inset.
     local inset = metrics.inset
-    panel:SetHeight(inset.top + 2 * metrics.margin + (rowCount + (has and 1 or 0)) * ROW_HEIGHT
+    panel:SetHeight(inset.top + 2 * metrics.margin + (above + (has and 1 or 0)) * ROW_HEIGHT
         + inset.bottom - metrics.footerHeight)
+end
+
+-- Font strings are created on first need, reused afterwards and hidden when unused.
+local function refreshBagKinds()
+    local kinds = Legend.bagKinds
+    for i, kind in ipairs(kinds) do
+        local labelKey = ns.BagKinds.LabelKey(kind)
+        local text = ns.L[labelKey] or labelKey
+        local label = bagLabels[i]
+        if label then
+            label:SetText(text)
+            label:Show()
+        else
+            bagLabels[i] = addTextRow(rowCount + i, text)
+        end
+    end
+    for i = #kinds + 1, #bagLabels do
+        bagLabels[i]:Hide()
+    end
+    refreshKeyring()
 end
 
 local function build(anchor)
@@ -127,13 +160,25 @@ local function build(anchor)
 
     rowCount = n
     keyringLabel = addTextRow(n + 1, ns.L.KEYRING_SECTION or "Keyring")
-    refreshKeyring()
+    refreshBagKinds()
     panel:Hide()
 
     if anchor.HookScript then
         anchor:HookScript("OnHide", function()
             panel:Hide()
         end)
+    end
+end
+
+-- The specialty-bag blocks of the last layout pass. Plain frame and text only, so safe in combat.
+function Legend:SetBagKinds(kinds)
+    local copy = {}
+    for i, kind in ipairs(kinds or {}) do
+        copy[i] = kind
+    end
+    Legend.bagKinds = copy
+    if panel then
+        refreshBagKinds()
     end
 end
 

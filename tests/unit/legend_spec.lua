@@ -6,6 +6,7 @@ describe("ns.Legend.Rows", function()
 
     before_each(function()
         ns = load("Logic/Categories.lua", {})
+        load("Logic/BagKinds.lua", ns)
         load("UI/Legend.lua", ns)
     end)
 
@@ -70,6 +71,69 @@ describe("ns.Legend.Rows", function()
             end
             assert.same({ "QUEST", "EQUIPMENT", "CONSUMABLE", "CRAFTING", "MISC", "JUNK" }, keys, arg)
         end
+    end)
+
+    -- 006 T010: one text-only row per specialty-bag block, after the categories, before KEYRING.
+    local function bagRow(kind)
+        return { key = "SPECIALTY_BAG", labelKey = "BAG_KIND_" .. kind }
+    end
+
+    local function tail(rows)
+        local out = {}
+        for i = #ns.Categories.list + 1, #rows do
+            out[#out + 1] = rows[i]
+        end
+        return out
+    end
+
+    it("adds one text-only row per bag kind, in order, before KEYRING", function()
+        local rows = ns.Legend.Rows(ns.Categories, true, { "SOUL", "REAGENT" })
+        assert.same({
+            bagRow("SOUL"),
+            bagRow("REAGENT"),
+            { key = "KEYRING", labelKey = "KEYRING_SECTION" },
+        }, tail(rows))
+    end)
+
+    it("ends with the bag-kind rows without a keyring", function()
+        local rows = ns.Legend.Rows(ns.Categories, false, { "QUIVER" })
+        assert.same({ bagRow("QUIVER") }, tail(rows))
+    end)
+
+    it("gives two equal rows for two equal kinds", function()
+        local rows = ns.Legend.Rows(ns.Categories, false, { "SOUL", "SOUL" })
+        assert.same({ bagRow("SOUL"), bagRow("SOUL") }, tail(rows))
+    end)
+
+    it("labels an unknown kind as a generic specialty bag", function()
+        local rows = ns.Legend.Rows(ns.Categories, false, { "NO_SUCH_KIND" })
+        assert.same({ bagRow("GENERIC") }, tail(rows))
+    end)
+
+    it("equals the 002 rows when bagKinds is nil or empty", function()
+        for _, hasKeyring in ipairs({ true, false }) do
+            local base = ns.Legend.Rows(ns.Categories, hasKeyring)
+            assert.equal(#ns.Categories.list + (hasKeyring and 1 or 0), #base)
+            assert.same(base, ns.Legend.Rows(ns.Categories, hasKeyring, nil))
+            assert.same(base, ns.Legend.Rows(ns.Categories, hasKeyring, {}))
+        end
+    end)
+
+    -- No CreateFrame exists here, so creating a frame would raise.
+    it("SetBagKinds before the panel exists neither errors nor creates frames", function()
+        assert.has_no.errors(function()
+            ns.Legend:SetBagKinds({ "REAGENT" })
+            ns.Legend:SetBagKinds({})
+            ns.Legend:SetBagKinds(nil)
+        end)
+    end)
+
+    it("SetBagKinds stores a copy of the caller's list", function()
+        local kinds = { "SOUL", "REAGENT" }
+        ns.Legend:SetBagKinds(kinds)
+        kinds[1] = "QUIVER"
+        kinds[3] = "HERB"
+        assert.same({ "SOUL", "REAGENT" }, ns.Legend.bagKinds)
     end)
 
     it("Toggle does nothing without BaggerFrame", function()
