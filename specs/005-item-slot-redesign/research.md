@@ -389,6 +389,11 @@ GetPushedTexture nil nil nil
 Decides for T016: nothing to anchor and no size mismatch found; no code change. That the
 highlight lines up with the new border is checked in V5 of the checklist.
 
+### T016 - Highlight: no code change
+
+G5 (T005) found no highlight texture to anchor and no size mismatch, and the user sees the hover
+highlight on Bagger's slots. `createButton` of `UI/ItemButtons.lua` is left as it is.
+
 ### T006 - The slots before the update (2026-12-22, version 0.2.1)
 
 The reference for V10 and V15 of quickstart §4. Sent by the user with 0.2.1 installed.
