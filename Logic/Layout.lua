@@ -1,8 +1,9 @@
 -- Section grouping and window layout maths.
 -- Pure logic: no WoW API calls. See specs/001-combined-bag-categories/data-model.md § Layout and
 -- § CategorySection, contracts/modules.md § ns.Layout.
--- Block rule: a section with `block = true` (the KEYRING section) always starts on its own row with
--- groupGap above it, even when groups are not separated; Compute and ColumnsFor both account for it.
+-- Block rule: a section with `block = true` (SPECIALTY_BAG and KEYRING sections) always starts on its
+-- own row with groupGap above it, even when groups are not separated; Compute and ColumnsFor account
+-- for it.
 local _, ns = ...
 
 local Layout = {}
@@ -79,9 +80,9 @@ end
 -- Positions are offsets from the window's top-left corner, growing right and down.
 -- Flat (default): all visible slots flow as one grid, wrapping at `columns`, with no row break or
 -- gap between sections. opts.separateGroups: each visible section starts a new row, groupGap below
--- the previous section. A section with `block == true` (KEYRING) always starts on a new row,
--- groupGap below whatever precedes it (nothing if it is the first content), in both modes: the
--- flat grid's last row is closed first. There are no headers (FR-014, FR-017).
+-- the previous section. A section with `block == true` (SPECIALTY_BAG, KEYRING) always starts on a
+-- new row, groupGap below whatever precedes it (nothing if it is the first content), in both modes:
+-- the flat grid's last row is closed first. There are no headers (FR-014, FR-017).
 function Layout.Compute(sections, opts)
     opts = opts or {}
     local cell = opts.cell or D.cell
@@ -169,19 +170,21 @@ local function categoryOrder()
     return keys
 end
 
--- Group slots (input in bag order) into CategorySections: one per category that has slots, in
--- Category.order, then EMPTY. Inside a category section the slots of general-purpose bags come
--- first, then the slots of specialty bags, each part in bag order (003, research R14), so a
--- specialty bag equipped between two general-purpose bags does not split a group. A PINNED
--- section (in plain bag order) leads when a PINNED_ITEMS item is
--- carried (those slots leave their category section). A slot is empty when it has no `facts` (data-model.md § BagSlot).
--- EMPTY lists general-purpose slots first, then specialty slots, each in bag order, and is
--- omitted when there are no empty slots. Slots with `keyring == true` leave every other section
--- (unless pinned) and form the final KEYRING block section: keys, then empty keyring slots;
--- omitted when empty. An occupied slot without a known `category` (not yet
--- classified) goes to MISC so nothing is lost.
+-- Group slots (input in bag order) into CategorySections: PINNED, one per category that has slots
+-- (in Category.order), EMPTY, one SPECIALTY_BAG per specialty bag, KEYRING (006,
+-- contracts/specialty-blocks.md § ns.Layout). Every section keeps its slots in input order. A
+-- PINNED section leads when a PINNED_ITEMS item is carried (those slots leave every other
+-- section). A slot is empty when it has no `facts` (data-model.md § BagSlot).
+-- Category sections and EMPTY hold the slots of ordinary bags (`specialty ~= true`) only; EMPTY is
+-- omitted when there are no such empty slots. The slots of a specialty bag (`specialty == true`,
+-- `keyring ~= true`) form that bag's own block: items, then empty slots, with `bag` and `kind`
+-- (the slot's `bagKind`, or GENERIC). Blocks are in the order of each bag's first slot in the
+-- input, and a block with no slots left (all pinned) is omitted. Slots with `keyring == true` form
+-- the final KEYRING block section: keys, then empty keyring slots; omitted when empty. An occupied
+-- ordinary slot without a known `category` (not yet classified) goes to MISC so nothing is lost.
 function Layout.Group(slots)
-    local byCategory, general, specialty = {}, {}, {}
+    local byCategory, general = {}, {}
+    local bags, byBag = {}, {}
     local keyKeys, keyEmpty = {}, {}
     local pinned = {}
     for i, id in ipairs(Layout.PINNED_ITEMS) do
@@ -192,12 +195,26 @@ function Layout.Group(slots)
     for _, slot in ipairs(slots or {}) do
         local itemID = slot.facts and slot.facts.itemID
         local pin = type(itemID) == "number" and pinned[itemID]
+        local bag
+        if slot.specialty == true and not slot.keyring then
+            -- Registered before the pin test, so block order follows the bag's first slot.
+            local id = slot.bag or false
+            bag = byBag[id]
+            if not bag then
+                bag = { id = slot.bag, kind = slot.bagKind or "GENERIC", items = {}, empty = {} }
+                byBag[id] = bag
+                bags[#bags + 1] = bag
+            end
+        end
         if pin then
-            -- Pinned: leaves its category section; `category` itself is untouched.
+            -- Pinned: leaves its category section or block; `category` itself is untouched.
             pin.slots[#pin.slots + 1] = slot
         elseif slot.keyring then
             -- Keyring slots go to KEYRING only: keys first, then empty slots.
             local list = slot.facts and keyKeys or keyEmpty
+            list[#list + 1] = slot
+        elseif bag then
+            local list = slot.facts and bag.items or bag.empty
             list[#list + 1] = slot
         elseif slot.facts then
             local key = slot.category
@@ -207,13 +224,10 @@ function Layout.Group(slots)
             key = key or "MISC"
             local bucket = byCategory[key]
             if not bucket then
-                bucket = { general = {}, specialty = {} }
+                bucket = {}
                 byCategory[key] = bucket
             end
-            local part = slot.specialty == true and bucket.specialty or bucket.general
-            part[#part + 1] = slot
-        elseif slot.specialty then
-            specialty[#specialty + 1] = slot
+            bucket[#bucket + 1] = slot
         else
             general[#general + 1] = slot
         end
@@ -237,20 +251,23 @@ function Layout.Group(slots)
     for _, key in ipairs(categoryOrder()) do
         local bucket = byCategory[key]
         if bucket then
-            -- General-purpose slots first, then specialty slots.
-            local list = bucket.general
-            for _, slot in ipairs(bucket.specialty) do
-                list[#list + 1] = slot
-            end
-            sections[#sections + 1] = { key = key, slots = list, visible = true }
+            sections[#sections + 1] = { key = key, slots = bucket, visible = true }
         end
     end
-    local empty = general
-    for _, slot in ipairs(specialty) do
-        empty[#empty + 1] = slot
+    if #general > 0 then
+        sections[#sections + 1] = { key = "EMPTY", slots = general, visible = true }
     end
-    if #empty > 0 then
-        sections[#sections + 1] = { key = "EMPTY", slots = empty, visible = true }
+    for _, bag in ipairs(bags) do
+        local list = bag.items
+        for _, slot in ipairs(bag.empty) do
+            list[#list + 1] = slot
+        end
+        if #list > 0 then
+            sections[#sections + 1] = {
+                key = "SPECIALTY_BAG", bag = bag.id, kind = bag.kind,
+                slots = list, visible = true, block = true,
+            }
+        end
     end
     local keyringSlots = keyKeys
     for _, slot in ipairs(keyEmpty) do
@@ -260,4 +277,15 @@ function Layout.Group(slots)
         sections[#sections + 1] = { key = "KEYRING", slots = keyringSlots, visible = true, block = true }
     end
     return sections
+end
+
+-- The `kind` of each visible SPECIALTY_BAG section with slots, in section order; {} when none.
+function Layout.BlockKinds(sections)
+    local kinds = {}
+    for _, section in ipairs(sections or {}) do
+        if section.key == "SPECIALTY_BAG" and section.visible ~= false and #section.slots > 0 then
+            kinds[#kinds + 1] = section.kind
+        end
+    end
+    return kinds
 end
