@@ -211,6 +211,116 @@ Decides:
   `GetFileIDFromPath` exists and gives nil for the missing file, as does `GetTexture()`.
   `Compat.HasArt` already asks `GetFileIDFromPath`: no change to it (T015).
 
+### T002 - Gate G2: what the client's own slots use
+
+G2a, the fields of `ContainerFrameItemButtonTemplate` that are regions or frames:
+
+```text
+BattlepayItemTexture Texture 902180
+flashAnim AnimationGroup nil
+newitemglowAnim AnimationGroup nil
+UpgradeIcon Texture bags-greenarrow
+EmptyBagIcon Texture nil
+NewItemTexture Texture bags-glow-green
+Cooldown Cooldown nil
+Highlight Texture 902180
+JunkIcon Texture bags-junkcoin
+BagIndicator Texture 902180
+flash Texture bags-glow-flash
+AugmentBorderAnim AnimationGroup nil
+AugmentBorderAnimTexture Texture GearEnchant_IconBorder
+ExtendedSlot Texture 130841
+IconQuestTexture Texture nil
+```
+
+- The template has **no `IconBorder` field**. Version 0.2.1, which only coloured that field,
+  showed no quality colour on any slot ("Starting point" is confirmed).
+- Art fields that `DECORATIVE_FIELDS` of `UI/ItemButtons.lua` does not hide yet: `EmptyBagIcon`,
+  `IconQuestTexture`, `AugmentBorderAnimTexture` (for T021).
+
+G2b, slots of the client's own bags, Bagger switched off. The quickstart helper failed three times:
+this client has no `GetMouseFocus`; the slot buttons have no global names (`ContainerFrameNItemM`
+is nil); walking all frames stops at nameplates ("Can't measure restricted regions"). The slots are
+in `ContainerFrameN.Items` and were addressed by window and slot ID (`GetID()`). Each line: layer,
+sublevel, atlas or file ID, width, height, alpha, vertex colour r g b a. First line: window, slot,
+name, width, `IsMouseOver()`.
+
+Backpack slot 2, an uncommon item, with a gold frame in the screenshot:
+
+```text
+1 2 nil 37.000015258789 false
+BORDER 0 2922105 37 37 1 1 1 1 1
+BORDER 0 132836 37 37 1 1 1 1 1
+OVERLAY 0 651080 37 37 1 0.082352943718433 0.70196080207825 0 1
+ARTWORK 0 130841 64 63 1 1 1 1 1
+HIGHLIGHT 0 130718 37 37 1 1 1 1 1
+OVERLAY 2 368363 37 37 1 1 1 1 1
+OVERLAY 2 bags-glow-flash 89 89 0 1 1 1 0
+```
+
+Backpack slot 9, a common item, with a gold frame:
+
+```text
+1 9 nil 37.000015258789 false
+BORDER 0 2922105 37 37 1 1 1 1 1
+BORDER 0 134430 37 37 1 1 1 1 1
+OVERLAY 0 651080 37 36 1 0.65882354974747 0.65882354974747 0.65882354974747 1
+ARTWORK 0 130841 64 63 1 1 1 1 1
+HIGHLIGHT 0 130718 37 37 1 1 1 1 1
+OVERLAY 2 368363 37 37 1 1 1 1 1
+OVERLAY 2 bags-glow-flash 89 90 0 1 1 1 0
+```
+
+Backpack slot 16, empty:
+
+```text
+1 16 nil 37.000015258789 false
+BORDER 0 2922105 37 37 1 1 1 1 1
+BORDER 0 bags-item-slot64 37 37 1 1 1 1 1
+ARTWORK 0 130841 64 64 1 1 1 1 1
+HIGHLIGHT 0 130718 37 37 1 1 1 1 1
+OVERLAY 2 bags-glow-flash 89 89 0 1 1 1 0
+```
+
+Sixth window (8-slot bag) slot 1, an uncommon item, without a gold frame:
+
+```text
+6 1 nil 37.000015258789 false
+BORDER 0 2922105 37 37 1 1 1 1 1
+BORDER 0 132871 37 37 1 1 1 1 1
+OVERLAY 0 651080 37 37 1 0.082352943718433 0.70196080207825 0 1
+ARTWORK 0 130841 64 64 1 1 1 1 1
+HIGHLIGHT 0 130718 37 37 1 1 1 1 1
+OVERLAY 2 bags-glow-flash 89 89 0 1 1 1 0
+```
+
+The qualities above are read from the tint, which equals `BAG_ITEM_QUALITY_COLORS` of T004; the
+user did not name the items. No slot of the character window was measured.
+
+What the client's own slots use, on a slot of 37:
+
+| Piece | Art | Size | Layer |
+|-------|-----|------|-------|
+| Background, empty slot | atlas `bags-item-slot64`, in the icon's place, over file 2922105 | 37 x 37 | `BORDER` |
+| Border | file 130841 = `Interface\Buttons\UI-Quickslot2` (G1b), on empty and filled slots | 64 x 64 (63 printed on two slots) | `ARTWORK` |
+| Quality mark | file 651080 = `Interface\Common\WhiteIconFrame` (G1b), tinted | 37 x 37 | `OVERLAY` 0 |
+| Hover highlight | file 130718 | 37 x 37 | `HIGHLIGHT` |
+
+- The quality mark is the **border style**, not the `bags-glow-*` glow; those atlases are the
+  new-item glow (`NewItemTexture`).
+- File 2922105 lies under the icon of every slot. Its path is not known and no gate showed it, so
+  it is not listed; `bags-item-slot64` stays the only background candidate.
+- File 368363 (`OVERLAY` 2, untinted) is on the two slots with a gold frame in the screenshot and
+  not on the one without: it is that gold frame. What it marks is not known. It is not a quality
+  mark and Bagger does not draw it (spec Assumptions, "No new information on slots").
+- **The client marks common items**, in grey (0.66). The user was told and decided on 2026-12-22
+  to **follow the client**: common items get the mark, poor items none. That changes spec FR-006
+  and FR-007 and research R6; the change is made with T021.
+
+Read from the user's screenshots of the client's bags: empty slots are the dark square with the
+faint bag shape and a soft dark rounded edge, without a bright frame; frames on items are gold
+(most backpack items), green or blue.
+
 ### T006 - The slots before the update (2026-12-22, version 0.2.1)
 
 The reference for V10 and V15 of quickstart §4. Sent by the user with 0.2.1 installed.
