@@ -1,0 +1,19 @@
+.claude/skills/speckit-coordinator/SKILL.md
+  s_69b2e2faab325e::t_7788f52520e119 1-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a01eddd7ac6953f954d395d83b54af69a7e18642",
+  "prompts": {},
+  "sessions": {
+    "s_69b2e2faab325e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "042eb650-27bb-4d47-a420-6629308074ed",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
