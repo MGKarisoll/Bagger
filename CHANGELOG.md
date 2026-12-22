@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-22
+
 ### Changed
 
 - Every specialty bag (the reagent bag, quiver, soul bag, herb and other profession bags) is now
