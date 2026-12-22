@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Every specialty bag (the reagent bag, quiver, soul bag, herb and other profession bags) is now
+  shown as its own block above the keyring, one per bag: its items in bag order, then its empty
+  slots. The blocks are the same with “separate groups” on or off, and the legend has one
+  text-only line per block naming the bag's kind. Category groups and the empty-slot area now
+  hold the slots of ordinary bags only. The free-slot counter, the dimming of specialty slots,
+  sorting and settings do not change.
+
 ## [0.2.2] - 2026-12-22
 
 ### Changed
