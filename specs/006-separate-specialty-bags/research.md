@@ -213,3 +213,22 @@ shows no family bit.
 
 Class 11 subclasses 0 and 1 are named `Quiver(OBSOLETE)`. The other numbers have no name. The client
 has no gem bag and no inscription bag subclass.
+
+### G3 - Family bits of sample bags (T003)
+
+Two runs with the same output.
+
+| Sample | Kind | Expected | Result |
+|--------|------|----------|--------|
+| 2101 | `QUIVER` | 1 | nil |
+| 2102 | `AMMO` | 2 | 2 |
+| 21340 | `SOUL` | 4 | 4 |
+| 22250 | `HERB` | 32 | nil |
+| 22246 | `ENCHANTING` | 64 | 64 |
+| 23774 | `ENGINEERING` | 128 | nil |
+| 24270 | `GEM` | 512 | nil |
+| 29540 | `MINING` | 1024 | nil |
+| 34482 | `LEATHERWORKING` | 8 | nil |
+| 39489 | `INSCRIPTION` | 16 | nil |
+
+Every bag the client knows reports the standard bit. `nil` means the client does not know that item.
