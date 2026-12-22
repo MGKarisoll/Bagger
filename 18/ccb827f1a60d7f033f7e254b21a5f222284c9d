@@ -1,0 +1,41 @@
+specs/006-separate-specialty-bags/checklists/requirements.md
+  s_016ad5380e2f16::t_a072fade2e9de1 1-40
+specs/006-separate-specialty-bags/spec.md
+  s_016ad5380e2f16::t_706d0cedb09343 1-284
+specs/006-separate-specialty-bags/tasks.md
+  s_016ad5380e2f16::t_58cbda7a5cdc14 1-217
+specs/006-separate-specialty-bags/contracts/specialty-blocks.md
+  s_f1ebe2b7265d5f::t_d3ebdc9cb43243 1-90
+specs/006-separate-specialty-bags/data-model.md
+  s_f1ebe2b7265d5f::t_b7af44de3da431 1-79
+specs/006-separate-specialty-bags/plan.md
+  s_016ad5380e2f16::t_0465aeb6c470df 1-129
+specs/006-separate-specialty-bags/quickstart.md
+  s_016ad5380e2f16::t_d43c48a7e0d562 1-107
+specs/006-separate-specialty-bags/research.md
+  s_016ad5380e2f16::t_0ea91e15027754 1-177
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "18ccb827f1a60d7f033f7e254b21a5f222284c9d",
+  "prompts": {},
+  "sessions": {
+    "s_016ad5380e2f16": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e4dcde71-38bf-45ed-8187-22acd5e4c0a4",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    },
+    "s_f1ebe2b7265d5f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-afe95d2d700af3787",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
