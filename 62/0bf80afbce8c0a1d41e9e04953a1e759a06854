@@ -1,0 +1,21 @@
+README.md
+  s_016ad5380e2f16::t_2ab4bce572ecd5 41-48,54-56,61-64,85
+specs/006-separate-specialty-bags/tasks.md
+  s_016ad5380e2f16::t_41ee87492f0f97 137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "620bf80afbce8c0a1d41e9e04953a1e759a06854",
+  "prompts": {},
+  "sessions": {
+    "s_016ad5380e2f16": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e4dcde71-38bf-45ed-8187-22acd5e4c0a4",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
