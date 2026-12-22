@@ -442,3 +442,34 @@ Read from the screenshot (the window, 495 x 728 pixels in the image):
   client probably does not have); it does not prove it. Gate G2a settles it.
 
 The screenshot itself is not in the repository; the user has it.
+
+## Checklist results
+
+2026-12-22, client 1.60.1 (build 71542), ruRU, branch tip `43d4623` installed. The user ran a short
+list of six rows and answered "all fine"; the look as a whole was accepted before that ("Yes, looks
+right"). Rows the user did not run are marked so; none of them is counted as passed.
+
+| # | Result | Basis |
+|---|--------|-------|
+| V1 | Pass | `/bagger debug` pasted by the user: `slot background: client art (bags-item-slot64)`, `slot border: client art (Interface\Buttons\UI-Quickslot2)`, `slot quality: client art (Interface\Common\WhiteIconFrame)`, `Bagger lines shown false`. No error reported. Logging out and in was not reported separately |
+| V2 | Pass, by the user's eye | Look accepted by the user; in the screenshot empty slots have the client's art and soft rounded border |
+| V3 | Pass, from the screenshot | Filled and empty slots have the same border; no second line |
+| V4 | Pass, from the screenshot | Regular and keyring slots alike; neighbours do not touch. Specialty-bag slots not told apart in the image |
+| V5 | Pass | User: hover and press, highlight lines up |
+| V6 | Pass | User: poor item no frame, common item grey frame. Qualities above uncommon not reported one by one |
+| V7 | Pass | User: the frame goes with a moved item; the slot it left shows none |
+| V8 | Not run | |
+| V9 | Not run | Brackets and frames are both visible in the screenshot |
+| V10 | Partly, from the screenshots | Same columns (8), rows, order and brackets as the T006 record. Window size not compared: the screenshots are cropped differently |
+| V11 | Partly, from the screenshot | Stack counts and the darker empty keyring slots as before. Cooldown and a picked-up item not checked |
+| V12 | Pass | User: in combat open, close, potion, drag; no "action blocked", no error |
+| V13 | Not run | |
+| V14 | Pass | User: after a full restart every frame is there |
+| V15 | Pass, without a number | User: fine after opening the bags five times; the `last full refresh` line was not sent. One reading right after a `/reload` was 5.43 ms (T006 on 0.2.1: 2.86 ms), with texture creation included |
+| V16 | Not run | Covered offline only (SC-006 case in `tests/unit/itembuttons_spec.lua`) |
+| V17 | Not run | Covered offline only (`tests/unit/slotlook_spec.lua`) |
+| V18 | Not run | No enUS client |
+| V19 | Not run | The checklists of 001 to 004 were not repeated |
+
+No row failed, so no fix task was added. V2 and SC-001 are met for all three pieces: each uses the
+client's art.
