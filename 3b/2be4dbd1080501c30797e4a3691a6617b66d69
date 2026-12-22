@@ -1,0 +1,21 @@
+CHANGELOG.md
+  s_4393573b1b7f53::t_c29bfc4473ccab 8-16
+specs/006-separate-specialty-bags/tasks.md
+  s_4393573b1b7f53::t_cd2e33e36a382b 138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3b2be4dbd1080501c30797e4a3691a6617b66d69",
+  "prompts": {},
+  "sessions": {
+    "s_4393573b1b7f53": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a59e70bf94dbd4493",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
