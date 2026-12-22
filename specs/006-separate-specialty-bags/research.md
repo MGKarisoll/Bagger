@@ -249,3 +249,28 @@ moved one item into the reagent bag and filled it. Stack sizes read on screen af
 window order: 3, 5, 12, 11, 18, 19, 20, 3, 2, 4, 5, 20, 2, 16, 10, 20, 11, 6, plus a stack of 2 in
 the second row. For B14: pressing Sort on the new build with these bags untouched should move
 nothing and leave 30/68.
+
+## Checklist results
+
+Run by the player on the WoW Forever client (ruRU), 2026-12-22. Rows of quickstart §4.
+
+| Row | Result | Note |
+|-----|--------|------|
+| B1 | passed | |
+| B2-B4 | passed | Screenshots, "separate groups" off and on |
+| B5 | passed | Items moved in and out of the reagent bag showed in the right place |
+| B6, B7 | passed | Legend line and footer, screenshots |
+| B8 | passed | |
+| B9 | failed, then passed | The 8 slots stayed after unequipping, though `GetContainerNumSlots(5)` gave 0. Fixed by T017 |
+| B10, B11 | passed | |
+| B12 | passed | Full and empty block both seen |
+| B13 | passed | |
+| B14 | passed | Same footer and items as the T004 record; a further Sort moved nothing |
+| B15 | passed | |
+| B16, B17 | skipped | The player has no other specialty bag; unit tests only |
+| B18 | passed | |
+| B19 | skipped | No enUS client available |
+| B20 | passed | |
+
+Seen during B9, not part of this feature: the window closes when a bag is equipped. The open/close
+hooks (`Logic/Hooks.lua`) are unchanged by 006; it is being handled as a separate fix.
