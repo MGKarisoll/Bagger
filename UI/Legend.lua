@@ -16,7 +16,7 @@ local SPECIALTY_KEY = "SPECIALTY_SLOT"
 local ROW_HEIGHT = 18
 local SWATCH = 12
 local LABEL_GAP = 6
-local WIDTH = 190 -- without the side insets of the skin
+local MIN_WIDTH = 190 -- without the side insets of the skin
 local GAP = 4     -- between the borders of the window and the panel
 
 -- Pure: ordered rows { key, labelKey, color } for ns.Categories.list (display order).
@@ -44,6 +44,16 @@ function Legend.Rows(categories, hasKeyring, bagKinds)
     return rows
 end
 
+-- Pure: the panel width, without the skin's side insets, that holds every row: a margin, the
+-- swatch column, the widest of `labelWidths` and a margin, but never less than MIN_WIDTH.
+function Legend.Width(labelWidths, margin)
+    local widest = 0
+    for _, width in ipairs(labelWidths) do
+        widest = math.max(widest, width)
+    end
+    return math.max(MIN_WIDTH, math.ceil(2 * margin + SWATCH + LABEL_GAP + widest))
+end
+
 local function setColor(texture, r, g, b, a)
     if texture.SetColorTexture then
         texture:SetColorTexture(r, g, b, a)
@@ -58,6 +68,7 @@ local metrics        -- ns.Theme.METRICS of the look the panel was built with
 local keyringLabel   -- text-only row, shown only while a keyring exists
 local rowCount       -- fixed rows: categories and the specialty-slot swatch
 local bagLabels = {} -- pooled text-only rows, one per specialty-bag block
+local fixedLabels = {} -- labels of the fixed rows
 
 -- Top-left corner of row `index` inside the panel, below the title bar.
 local function rowOrigin(index)
@@ -77,7 +88,9 @@ local function addRow(index, text)
     local slot = content:CreateTexture(nil, "ARTWORK")
     slot:SetSize(SWATCH, SWATCH)
     slot:SetPoint("TOPLEFT", panel, "TOPLEFT", x, y)
-    addLabel(text):SetPoint("LEFT", slot, "RIGHT", LABEL_GAP, 0)
+    local label = addLabel(text)
+    label:SetPoint("LEFT", slot, "RIGHT", LABEL_GAP, 0)
+    fixedLabels[#fixedLabels + 1] = label
     return slot
 end
 
@@ -87,6 +100,22 @@ local function addTextRow(index, text)
     local label = addLabel(text)
     label:SetPoint("TOPLEFT", panel, "TOPLEFT", x + SWATCH + LABEL_GAP, y)
     return label
+end
+
+-- Fits the panel to the widest label shown: text width depends on the locale and the client font.
+local function fitWidth(hasKeyring)
+    local widths = {}
+    for _, label in ipairs(fixedLabels) do
+        widths[#widths + 1] = label:GetStringWidth()
+    end
+    for i = 1, #Legend.bagKinds do
+        widths[#widths + 1] = bagLabels[i]:GetStringWidth()
+    end
+    if hasKeyring then
+        widths[#widths + 1] = keyringLabel:GetStringWidth()
+    end
+    local inset = metrics.inset
+    panel:SetWidth(inset.left + Legend.Width(widths, metrics.margin) + inset.right)
 end
 
 -- Re-evaluated on every Toggle: the keyring row follows ns.Compat.KeyringBag() ~= nil and sits
@@ -106,6 +135,7 @@ local function refreshKeyring()
     local inset = metrics.inset
     panel:SetHeight(inset.top + 2 * metrics.margin + (above + (has and 1 or 0)) * ROW_HEIGHT
         + inset.bottom - metrics.footerHeight)
+    fitWidth(has)
 end
 
 -- Font strings are created on first need, reused afterwards and hidden when unused.
@@ -135,7 +165,6 @@ local function build(anchor)
 
     local chrome = ns.Skin.ApplyWindow(panel, { portrait = false })
     metrics = ns.Theme.METRICS[chrome.tier]
-    panel:SetSize(WIDTH + metrics.inset.left + metrics.inset.right, 1) -- height: refreshKeyring
 
     local title = chrome.titleBar:CreateFontString(nil, "OVERLAY", ns.Skin.Font("title"))
     title:SetPoint("LEFT", chrome.titleBar, "LEFT", metrics.margin, 0)

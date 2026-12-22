@@ -100,6 +100,7 @@ and say so.
 | B17 | Other specialty bag: open the legend | One entry per block in block order, e.g. "Колчан", then "Сумка для реагентов", then "Связка ключей"; two bags of one kind give two identical entries | FR-009, FR-009a, edge cases |
 | B18 | Character with no specialty bag (unequip the reagent bag), both display modes | Window as before the feature: no extra row, gap or legend entry | FR-013, US3-6, SC-005 |
 | B19 | Switch the client to enUS if possible; repeat B2 and B6 | Same blocks; English legend texts | FR-009, FR-018 |
+| B20 | Open the legend ("?") on ruRU; then once more with the window at the right edge of the screen | Every line, including "Специальный слот (не учитывается)", ends inside the panel's border with a small margin, from the first opening after `/reload`; the panel stays on screen and does not overlap the window. On enUS (B19) it is inside too | FR-009 |
 
 Unit-tested only (cannot be produced on this client): a character without a keyring (blocks are
 then last; the keyring always exists here), a pinned Hearthstone inside a specialty bag (the

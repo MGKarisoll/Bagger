@@ -14,6 +14,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   hold the slots of ordinary bags only. The free-slot counter, the dimming of specialty slots,
   sorting and settings do not change.
 
+### Fixed
+
+- The legend panel widens to fit its longest line, so long lines (such as the specialty-slot line
+  on ruRU) no longer run past its right border.
+
 ## [0.2.2] - 2026-12-22
 
 ### Changed

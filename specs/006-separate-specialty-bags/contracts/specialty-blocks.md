@@ -68,6 +68,11 @@ ns.Legend:SetBagKinds(kinds)
 -- keyring row below them and resizes the panel. Pool size never exceeds the number of kinds
 -- ever shown (bounded by ns.Compat.MaxBag()). Safe in combat (plain frame, text only).
 -- Toggle builds the panel with the stored list.
+
+ns.Legend.Width(labelWidths, margin) -> width
+-- Pure. Panel width without the skin's side insets: the widest label beside the swatch column,
+-- between two margins, never below 190. Toggle and SetBagKinds resize the panel with it, measuring
+-- the labels of the shown rows, so no row runs past the border in any locale.
 ```
 
 ## `ns.UI` (UI/Frame.lua)
