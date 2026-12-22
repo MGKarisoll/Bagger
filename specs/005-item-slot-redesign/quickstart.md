@@ -25,11 +25,11 @@ Expected unit coverage:
   back alone; `shared` only with a chosen `bordered` background.
 - `SlotLook.Drop`: only the failed piece changes; a shared border is chosen again.
 - `SlotLook.CANDIDATES`: the validation rules of data-model § Art record.
-- `SlotLook.QualityColor`: nil for nil, text, 0 and 1; a colour from 2 up; the first source wins; the
+- `SlotLook.QualityColor`: nil for nil, text and 0; a colour from 1 up; the first source wins; the
   second is used when the first lacks the quality; nil for an unknown quality or malformed colour.
 - `Compat.HasArt`, `SetArt`, `QualityColorSources` (with stubs): no error without the game names.
 - `ItemButtons`: one background and one border per button, reused; no lines with art or a shared
-  border; the mark at `OVERLAY` 4 is shown, recoloured, and hidden for common, empty and cleared
+  border; the mark at `OVERLAY` 4 is shown, recoloured, and hidden for poor, empty and cleared
   slots; a template `IconBorder` is hidden; failing art drops that piece only.
 - `Inventory.OnItemInfo`: redraws a re-read slot whose category did not change; no re-layout then.
 - `Core`: the three debug lines.
