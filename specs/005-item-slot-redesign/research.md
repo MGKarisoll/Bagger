@@ -342,6 +342,35 @@ Numbers for T015: border file `Interface\Buttons\UI-Quickslot2`, image 64 on a s
 `outset` 13.5; `x` 0, `y` -1 as tested; `reach` 1, the most the gap allows: the visible rim was
 not measured, only seen not to touch. To be judged at full size in V2 to V4 of the checklist.
 
+### T004 - Gate G4: quality mark and colour table
+
+G4a and G4b (the two styles on test slots) were not run: G2b measured the client's own mark
+directly. It is `Interface\Common\WhiteIconFrame` at the slot's size (37 x 37), tinted: border
+style, `outset` 0, no shift, `reach` 0.
+
+G4c (quality; r g b of `ITEM_QUALITY_COLORS`; r g b of `BAG_ITEM_QUALITY_COLORS`):
+
+```text
+0 0.61568629741669 0.61568629741669 0.61568629741669 nil nil nil
+1 1 1 1 0.65882354974747 0.65882354974747 0.65882354974747
+2 0.1176470592618 1 0 0.082352943718433 0.70196080207825 0
+3 0 0.43921568989754 0.86666667461395 0 0.5686274766922 0.94901961088181
+4 0.63921570777893 0.20784313976765 0.93333333730698 0.7843137383461 0.27058824896812 0.98039215803146
+5 1 0.50196081399918 0 1 0.50196081399918 0
+6 0.90196079015732 0.80000001192093 0.50196081399918 0.90196079015732 0.80000001192093 0.50196081399918
+7 0 0.80000001192093 1 0 0.80000001192093 1
+8 0 0.80000001192093 1 0 0.80000001192093 1
+```
+
+Decides:
+
+- The tints G2b printed (0.082, 0.702, 0 and 0.659) are those of `BAG_ITEM_QUALITY_COLORS` for
+  qualities 2 and 1. The client's bags use that table. `Compat.QualityColorSources` already puts
+  it first: no change of order.
+- `BAG_ITEM_QUALITY_COLORS` has no entry for poor (0); `ITEM_QUALITY_COLORS` has one. With the
+  user's decision of T002 the threshold is common (1), so a poor item gets no mark from either
+  table.
+
 ### T006 - The slots before the update (2026-12-22, version 0.2.1)
 
 The reference for V10 and V15 of quickstart §4. Sent by the user with 0.2.1 installed.
