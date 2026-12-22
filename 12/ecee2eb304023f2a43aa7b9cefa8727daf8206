@@ -1,0 +1,37 @@
+Bagger.toc
+  s_016ad5380e2f16::t_6c325953a04e61 13
+Locale/enUS.lua
+  s_016ad5380e2f16::t_a2050cca671cfc 35-48
+Locale/ruRU.lua
+  s_016ad5380e2f16::t_fb9dbf1c4dcaba 37-50
+Logic/BagKinds.lua
+  s_016ad5380e2f16::t_f412b0f95bd06d 1-52
+specs/006-separate-specialty-bags/tasks.md
+  s_016ad5380e2f16::t_c8f0eee61ee818 62
+tests/unit/bagkinds_spec.lua
+  s_1a423264a62c4d::t_298712e5f7804c 1-123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "12ecee2eb304023f2a43aa7b9cefa8727daf8206",
+  "prompts": {},
+  "sessions": {
+    "s_016ad5380e2f16": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e4dcde71-38bf-45ed-8187-22acd5e4c0a4",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    },
+    "s_1a423264a62c4d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a13305e5975b7cb27",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
