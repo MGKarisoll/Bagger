@@ -1,0 +1,21 @@
+specs/005-item-slot-redesign/research.md
+  s_6c6039cbd0b665::t_f4cde066ee2b49 345-373
+specs/005-item-slot-redesign/tasks.md
+  s_6c6039cbd0b665::t_bd9033179e40e3 43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "037bfa89cdb1337f288fa6329e582a224bd896a0",
+  "prompts": {},
+  "sessions": {
+    "s_6c6039cbd0b665": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e9a554f4-1935-472a-ae29-dc664fa4b8b1",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
