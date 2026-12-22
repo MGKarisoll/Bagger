@@ -161,76 +161,70 @@ local function solid(tex, r, g, b, a)
     end
 end
 
--- Slot background owned by Bagger: the client's own empty-slot art on BACKGROUND, filling the
--- button, created lazily once per button and always shown (empty and occupied slots; icons draw
--- above it), so empty slots stay visible even when the template's frame art is absent. The art is
--- the first working candidate below; ItemButtons.emptySlotArt names the one chosen ("solid" = the
--- plain dark square fallback), printed by /bagger debug. UNVERIFIED IN GAME.
-local ART_CANDIDATES = {
-    { kind = "atlas", name = "bags-item-slot64" },
-    { kind = "file", name = "Interface\\Buttons\\UI-EmptySlot-Disabled" },
-    { kind = "file", name = "Interface\\Buttons\\UI-Slot-Background" },
-    { kind = "file", name = "Interface\\PaperDoll\\UI-Backpack-EmptySlot" },
-    { kind = "file", name = "Interface\\Buttons\\UI-EmptySlot" },
-}
-ItemButtons.ArtCandidates = ART_CANDIDATES
+-- The slot's look (005, contracts/item-slots.md): client art or the plain version per piece, chosen
+-- when the first slot is drawn and kept for the session.
+local look
 
-local function tryCandidate(tex, c)
-    if c.kind == "atlas" then
-        local api = _G.C_Texture
-        if not (tex.SetAtlas and api and api.GetAtlasInfo and api.GetAtlasInfo(c.name)) then
-            return false
-        end
-        return pcall(tex.SetAtlas, tex, c.name) and true or false
+function ItemButtons.Look()
+    if not look then
+        look = ns.SlotLook.Choose(ns.Compat.HasArt)
     end
-    if not pcall(tex.SetTexture, tex, c.name) then
+    return look
+end
+
+-- Anchors the art around the slot (data-model § Art record): `outset` on all sides, shifted x, y.
+local function place(tex, button, record)
+    local outset, x, y = record.outset or 0, record.x or 0, record.y or 0
+    if tex.ClearAllPoints then
+        tex:ClearAllPoints()
+    end
+    tex:SetPoint("TOPLEFT", button, "TOPLEFT", x - outset, y + outset)
+    tex:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", x + outset, y - outset)
+end
+
+-- Applies the piece's art record to `tex`. Returns false when the piece is not art; art that fails
+-- to apply is dropped for the session, so every slot follows at its next update.
+local function applyPiece(tex, button, piece)
+    local record = look[piece]
+    if type(record) ~= "table" then
         return false
     end
-    return tex.GetTexture ~= nil and tex:GetTexture() ~= nil
+    place(tex, button, record)
+    if ns.Compat.SetArt(tex, record) then
+        return true
+    end
+    ns.SlotLook.Drop(look, piece, ns.Compat.HasArt)
+    return false
 end
 
--- Applies the empty-slot art to `tex`; picks (and remembers) the first candidate that works.
-local function applyArt(tex)
-    local chosen = ItemButtons.emptySlotArt
-    if chosen == nil then
-        for _, c in ipairs(ART_CANDIDATES) do
-            if tryCandidate(tex, c) then
-                ItemButtons.emptySlotArt = c.name
-                return
-            end
-        end
-        ItemButtons.emptySlotArt = "solid"
-        chosen = "solid"
-    end
-    if chosen == "solid" then
-        solid(tex, 0.05, 0.05, 0.07, 0.9)
-        return
-    end
-    for _, c in ipairs(ART_CANDIDATES) do
-        if c.name == chosen then
-            tryCandidate(tex, c)
-            return
-        end
-    end
-end
-
+-- Slot background owned by Bagger, on BACKGROUND: created once per button and always shown (icons
+-- draw above it), so empty slots stay visible even when the template's art is absent. Redrawn only
+-- when the look changed. UNVERIFIED IN GAME.
 local function backgroundOf(button)
     local bg = button.baggerBg
-    if not bg and button.CreateTexture then
+    if not bg then
+        if not button.CreateTexture then
+            return nil
+        end
         bg = button:CreateTexture(nil, "BACKGROUND")
-        bg:SetAllPoints(button)
-        applyArt(bg)
-        bg:Show()
         button.baggerBg = bg
+    end
+    local art = ItemButtons.Look().background
+    if button.baggerBgArt ~= art then
+        if not applyPiece(bg, button, "background") then
+            place(bg, button, {})
+            solid(bg, 0.05, 0.05, 0.07, 0.9)
+        end
+        button.baggerBgArt = look.background
+        bg:Show()
     end
     return bg
 end
 
--- Bagger-owned slot frame: four 1 px edge textures on BORDER (above the empty-slot art on
--- BACKGROUND, below Bagger's icon on ARTWORK 7), fixed neutral colour, created lazily once per
--- button and always shown, so every slot (empty or occupied) has the same frame. Layering, bottom
--- to top: art < frame < icon < brackets (OVERLAY 5) < specialty overlay (OVERLAY 6) < count
--- (OVERLAY 7). Plain textures, safe in combat. UNVERIFIED IN GAME.
+-- The plain slot border: four 1 px edge textures on BORDER (above the background, below Bagger's
+-- icon on ARTWORK 7), fixed neutral colour. Created only when the look's border is plain, so a slot
+-- never shows them beside border art (Layering: background < border < icon < brackets
+-- (OVERLAY 5) < specialty overlay (OVERLAY 6) < count (OVERLAY 7)). UNVERIFIED IN GAME.
 local FRAME_COLOR = { 0.35, 0.40, 0.50, 1 }
 local FRAME_THICKNESS = 1 -- px
 ItemButtons.FRAME_COLOR = FRAME_COLOR
@@ -241,22 +235,30 @@ local FRAME_EDGES = {
     { "TOPRIGHT", "BOTTOMRIGHT", false }, -- right
 }
 
-local function frameOf(button)
+-- Four lines along the slot's edge on `layer`, `thickness` units wide; the caller colours them.
+local function edgeLines(button, thickness, layer, sublevel)
+    local edges = {}
+    for i, def in ipairs(FRAME_EDGES) do
+        local edge = button:CreateTexture(nil, layer, nil, sublevel)
+        edge:SetPoint(def[1], button, def[1], 0, 0)
+        edge:SetPoint(def[2], button, def[2], 0, 0)
+        if def[3] then
+            edge:SetHeight(thickness)
+        else
+            edge:SetWidth(thickness)
+        end
+        edges[i] = edge
+    end
+    return edges
+end
+
+local function linesOf(button)
     local edges = button.baggerFrame
     if not edges and button.CreateTexture then
-        edges = {}
-        for i, def in ipairs(FRAME_EDGES) do
-            local edge = button:CreateTexture(nil, "BORDER")
-            edge:SetPoint(def[1], button, def[1], 0, 0)
-            edge:SetPoint(def[2], button, def[2], 0, 0)
-            if def[3] then
-                edge:SetHeight(FRAME_THICKNESS)
-            else
-                edge:SetWidth(FRAME_THICKNESS)
-            end
+        edges = edgeLines(button, FRAME_THICKNESS, "BORDER")
+        for _, edge in ipairs(edges) do
             solid(edge, FRAME_COLOR[1], FRAME_COLOR[2], FRAME_COLOR[3], FRAME_COLOR[4])
             edge:Show()
-            edges[i] = edge
         end
         -- IsShown makes button.baggerFrame:IsShown() usable in the /run diagnostic.
         edges.IsShown = function(self)
@@ -267,13 +269,113 @@ local function frameOf(button)
     return edges
 end
 
+-- The slot border from the look: one art texture, nothing when the background art has it drawn in,
+-- or the plain lines. Call after backgroundOf, whose failing art can change the border.
+local function borderOf(button)
+    if not button.CreateTexture then
+        return
+    end
+    local art = ItemButtons.Look().border
+    if button.baggerBorderArt == art then
+        return
+    end
+    local tex = button.baggerBorder
+    if type(art) == "table" then
+        if not tex then
+            tex = button:CreateTexture(nil, "BORDER")
+            button.baggerBorder = tex
+        end
+        if applyPiece(tex, button, "border") then
+            tex:Show()
+            button.baggerBorderArt = art
+            return
+        end
+    end
+    if tex then
+        tex:Hide()
+    end
+    if look.border == ns.SlotLook.PLAIN then
+        linesOf(button)
+    end
+    button.baggerBorderArt = look.border
+end
+
+-- Quality mark of our own (005, research R5): above the icon, below the brackets (5), the dimming
+-- (6) and the count (7). Art is one tinted texture, plain is four lines that fill the gap between
+-- slot edge and icon. Created the first time a slot needs it. UNVERIFIED IN GAME.
+local MARK_SUBLEVEL = 4
+local MARK_THICKNESS = 2 -- px
+local colorSources -- the client's quality colour tables, fetched once per session
+
+local function hideMark(button)
+    if button.baggerMark then
+        button.baggerMark:Hide()
+    end
+    local lines = button.baggerMarkLines
+    if lines then -- no default table: nothing is allocated per refresh
+        for _, line in ipairs(lines) do
+            line:Hide()
+        end
+    end
+end
+
+-- The art mark in the colour, or false when the quality piece is plain (or its art just failed).
+local function artMark(button, r, g, b)
+    local art = ItemButtons.Look().quality
+    if type(art) ~= "table" then
+        return false
+    end
+    local tex = button.baggerMark
+    if not tex then
+        tex = button:CreateTexture(nil, "OVERLAY", nil, MARK_SUBLEVEL)
+        button.baggerMark = tex
+    end
+    if button.baggerMarkArt ~= art then
+        if not applyPiece(tex, button, "quality") then
+            tex:Hide()
+            return false
+        end
+        button.baggerMarkArt = art
+    end
+    tex:SetVertexColor(r, g, b)
+    tex:Show()
+    return true
+end
+
+local function setQuality(button, quality)
+    colorSources = colorSources or ns.Compat.QualityColorSources()
+    local r, g, b = ns.SlotLook.QualityColor(quality, colorSources)
+    if not r or not button.CreateTexture then
+        hideMark(button)
+        return
+    end
+    -- Art is never dropped back to, so a slot that has lines has no art mark left to hide.
+    if artMark(button, r, g, b) then
+        return
+    end
+    if button.baggerMark then
+        button.baggerMark:Hide()
+    end
+    local lines = button.baggerMarkLines
+    if not lines then
+        lines = edgeLines(button, MARK_THICKNESS, "OVERLAY", MARK_SUBLEVEL)
+        button.baggerMarkLines = lines
+    end
+    for _, line in ipairs(lines) do
+        solid(line, r, g, b, 1)
+        line:Show()
+    end
+end
+
 -- The template's own frame art is suppressed so it never adds an inconsistent second frame. The
 -- culprit is not known (normal texture and/or decorative glow fields), so every candidate is
 -- cleared, each inside pcall, with every piece optional. Textures only: safe in combat. The
 -- standard mouse-over `Highlight` and `Cooldown` are left alone.
 local DECORATIVE_FIELDS = {
     "NewItemTexture", "flash", "BattlepayItemTexture", "JunkIcon", "UpgradeIcon", "BagIndicator",
-    "ExtendedSlot",
+    "ExtendedSlot", "IconBorder",
+    -- Fields gate G2a found on this client's template.
+    "EmptyBagIcon", "IconQuestTexture", "AugmentBorderAnimTexture",
 }
 
 local function hideTexture(tex)
@@ -320,7 +422,7 @@ function ItemButtons.HookShow(button)
 end
 
 -- One line for /bagger debug and quickstart §3: the normal texture (path/atlas, or none) and
--- whether the Bagger frame is shown, so a persisting blue frame can be traced to its source.
+-- whether Bagger's plain lines are shown, so a persisting blue frame can be traced to its source.
 function ItemButtons.DiagnosticLine(button)
     if not button then
         return "slot frame: no bound button yet"
@@ -336,7 +438,7 @@ function ItemButtons.DiagnosticLine(button)
         end
     end
     local f = button.baggerFrame
-    return "slot frame: normal texture " .. src .. ", Bagger frame shown " .. tostring(f and f:IsShown() or false)
+    return "slot frame: normal texture " .. src .. ", Bagger lines shown " .. tostring(f and f:IsShown() or false)
         .. ((button.GetName and button:GetName()) and (" (" .. button:GetName() .. ")") or "")
 end
 
@@ -540,22 +642,7 @@ local function setIcon(button, texture, desaturated)
     end
 end
 
-local function setQuality(button, quality)
-    local border = button.IconBorder
-    if not isType(border, "Texture") then
-        return
-    end
-    local colors = _G.ITEM_QUALITY_COLORS
-    local color = quality and quality > 1 and colors and colors[quality]
-    if color then
-        border:SetVertexColor(color.r, color.g, color.b)
-        border:Show()
-    else
-        border:Hide()
-    end
-end
-
--- Empties the visible state of a button (icon, count, quality border, dimming): used on Release so
+-- Empties the visible state of a button (icon, count, quality mark, dimming): used on Release so
 -- a pooled button never shows a stale item.
 function ItemButtons.Clear(button)
     setIcon(button, nil, false)
@@ -584,14 +671,14 @@ local function setCooldown(button, bag, slot)
     end
 end
 
--- Icon, count, quality border, lock desaturation, cooldown and specialty dimming, set directly on
+-- Icon, count, quality mark, lock desaturation, cooldown and specialty dimming, set directly on
 -- the resolved children (no Blizzard helper that assumes named children). Textures only, so it is
 -- safe in combat.
 function ItemButtons.Update(button, rec)
     local facts = rec.facts
     ItemButtons.SuppressTemplateArt(button)
     backgroundOf(button)
-    frameOf(button)
+    borderOf(button)
     setIcon(button, facts and facts.texture or nil, facts and facts.locked)
     setCount(button, facts and facts.count or 0)
     setQuality(button, facts and facts.quality or nil)

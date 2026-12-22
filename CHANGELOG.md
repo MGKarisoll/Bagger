@@ -5,6 +5,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-22
+
+### Changed
+
+- The item slots are restyled after the client's own: the client's empty-slot art as the
+  background, the client's slot border, and the client's frame in the quality colour around common
+  and better items (grey for common, as in the client's bags; poor items get none). Each part
+  falls back to a plain version drawn by Bagger on its own. Slot size and order, category brackets
+  and settings do not change.
+- `/bagger debug` shows `slot background:`, `slot border:` and `slot quality:` in place of
+  `empty slot art:`.
+
+### Fixed
+
+- The quality colour of an item whose data arrives late now appears without reopening the window.
+
 ## [0.2.1] - 2026-12-20
 
 ### Changed

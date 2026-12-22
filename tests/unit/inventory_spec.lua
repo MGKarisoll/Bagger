@@ -432,6 +432,48 @@ describe("Inventory events", function()
             assert.is_true(ns.Inventory.slots[0][2].pending) -- other item untouched
         end)
 
+        it("redraws a re-read slot whose category did not change, without a re-layout (005)", function()
+            bags[0] = { { itemID = 5 } }
+            ns.Inventory.ScanAll()
+            bags[0][1] = { itemID = 5, quality = 2 } -- quality arrived, still no class: MISC stays MISC
+            ns.Inventory.OnEvent("GET_ITEM_INFO_RECEIVED", 5)
+            assert.are.equal(1, #buttons)
+            assert.are.same({ slot() }, buttons[1])
+            assert.are.equal(2, slot().facts.quality)
+            assert.are.equal(0, #refreshes)
+        end)
+
+        it("re-reads a slot that is not pending but has no quality (005)", function()
+            bags[0] = { { itemID = 5, classID = 4 } }
+            ns.Inventory.ScanAll()
+            assert.is_false(slot().pending)
+            bags[0][1] = { itemID = 5, classID = 4, quality = 3 }
+            ns.Inventory.OnEvent("GET_ITEM_INFO_RECEIVED", 5)
+            assert.are.equal(3, slot().facts.quality)
+            assert.are.equal(1, #buttons)
+            assert.are.equal(0, #refreshes)
+        end)
+
+        it("leaves other items and slots with their quality alone (005)", function()
+            bags[0] = { { itemID = 5, classID = 4, quality = 3 }, { itemID = 6 }, false }
+            ns.Inventory.ScanAll()
+            ns.Compat.GetSlotFacts = function() error("must not re-read") end
+            ns.Inventory.OnEvent("GET_ITEM_INFO_RECEIVED", 5)
+            assert.are.equal(0, #buttons)
+            assert.are.equal(0, #refreshes)
+        end)
+
+        it("redraws in combat and leaves the re-layout for later (005)", function()
+            bags[0] = { { itemID = 5 } }
+            ns.Inventory.ScanAll()
+            combat = true
+            bags[0][1] = { itemID = 5, classID = 4, quality = 2 }
+            ns.Inventory.OnEvent("GET_ITEM_INFO_RECEIVED", 5)
+            assert.are.equal(1, #buttons)
+            assert.are.equal(0, #refreshes)
+            assert.is_true(ns.Inventory.layoutPending)
+        end)
+
         it("quest events rescan every bag", function()
             bags[0] = { { itemID = 1, classID = 2 } }
             ns.Inventory.ScanAll()

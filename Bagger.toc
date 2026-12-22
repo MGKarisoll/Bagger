@@ -3,7 +3,7 @@
 ## Notes: One combined bag window with colour-coded item categories.
 ## Notes-ruRU: Одно общее окно сумок с цветным разделением предметов по категориям.
 ## IconTexture: Interface\Icons\INV_Misc_Bag_08
-## Version: 0.2.1
+## Version: 0.2.2
 ## SavedVariables: BaggerDB
 
 Locale/enUS.lua
@@ -12,6 +12,7 @@ Logic/Categories.lua
 Logic/Classifier.lua
 Logic/Layout.lua
 Logic/Theme.lua
+Logic/SlotLook.lua
 Logic/Sort.lua
 Logic/DB.lua
 Logic/Hooks.lua
