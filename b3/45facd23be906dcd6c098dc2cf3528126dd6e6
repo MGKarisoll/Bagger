@@ -1,0 +1,21 @@
+specs/006-separate-specialty-bags/research.md
+  s_016ad5380e2f16::t_9aacab7111d18f 216-234
+specs/006-separate-specialty-bags/tasks.md
+  s_016ad5380e2f16::t_e8178b08fd1515 47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b345facd23be906dcd6c098dc2cf3528126dd6e6",
+  "prompts": {},
+  "sessions": {
+    "s_016ad5380e2f16": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e4dcde71-38bf-45ed-8187-22acd5e4c0a4",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
