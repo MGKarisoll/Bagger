@@ -321,6 +321,27 @@ Read from the user's screenshots of the client's bags: empty slots are the dark 
 faint bag shape and a soft dark rounded edge, without a bright frame; frames on items are gold
 (most backpack items), green or blue.
 
+### T003 - Gate G3: background and border on a test slot
+
+The first helper line of the quickstart drew the dark panel on the default layer, above the slot
+art (a black box). Run again with the panel on `BACKGROUND` sublevel -8; then G3a and G3b as
+written: four slots at a pitch of 39 (slot 37, gap 2), `bags-item-slot64` at 37, the bag icon at 33
+on slots 2 and 4, `UI-Quickslot2` at 64 with y = -1 on slots 3 and 4.
+
+Read from the user's screenshot of G3b (about 250 pixels wide; the user gave no judgement of
+their own):
+
+- The background art has **no border drawn in**: the left pair is the art with soft dark edges.
+  No `bordered` background.
+- The right pair, with the separate border, differs from the left only by a slightly darker,
+  rounder rim. On the dark body the client's border is faint, as in the client's own bags.
+- The borders of slots 3 and 4 do not visibly touch or overlap at the pitch of 39, and the
+  border does not cover the icon.
+
+Numbers for T015: border file `Interface\Buttons\UI-Quickslot2`, image 64 on a slot of 37, so
+`outset` 13.5; `x` 0, `y` -1 as tested; `reach` 1, the most the gap allows: the visible rim was
+not measured, only seen not to touch. To be judged at full size in V2 to V4 of the checklist.
+
 ### T006 - The slots before the update (2026-12-22, version 0.2.1)
 
 The reference for V10 and V15 of quickstart §4. Sent by the user with 0.2.1 installed.
