@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Taking the reagent bag off with the window open now removes its slots at once.
 - The legend panel widens to fit its longest line, so long lines (such as the specialty-slot line
   on ruRU) no longer run past its right border.
 
