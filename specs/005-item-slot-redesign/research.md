@@ -371,6 +371,24 @@ Decides:
   user's decision of T002 the threshold is common (1), so a poor item gets no mark from either
   table.
 
+### T005 - Gate G5: highlight size
+
+The quickstart line needs the mouse helper that fails on this client (T002), so a Bagger slot was
+named directly (`BaggerItemButton224`, the bound button `/bagger debug` printed), Bagger on:
+
+```text
+GetHighlightTexture nil nil nil
+GetPushedTexture nil nil nil
+```
+
+- Bagger's buttons have no highlight or pushed texture set through the button API. The hover
+  highlight is a region of the template: G2a lists `Highlight` (file 902180), and the client's own
+  slots show a `HIGHLIGHT` region of 37 x 37 (G2b).
+- The user confirmed on 2026-12-22 that hovering a Bagger slot shows the highlight.
+
+Decides for T016: nothing to anchor and no size mismatch found; no code change. That the
+highlight lines up with the new border is checked in V5 of the checklist.
+
 ### T006 - The slots before the update (2026-12-22, version 0.2.1)
 
 The reference for V10 and V15 of quickstart §4. Sent by the user with 0.2.1 installed.
