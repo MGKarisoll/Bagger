@@ -136,6 +136,21 @@ describe("ns.Legend.Rows", function()
         assert.same({ "SOUL", "REAGENT" }, ns.Legend.bagKinds)
     end)
 
+    -- Width = 8 margin + 12 swatch + 6 gap + widest label + 8 margin, at least 190.
+    it("Width keeps the minimum for short labels and for no labels", function()
+        assert.equal(190, ns.Legend.Width({}, 8))
+        assert.equal(190, ns.Legend.Width({ 40, 156 }, 8))
+    end)
+
+    it("Width grows to hold the widest label", function()
+        assert.equal(191, ns.Legend.Width({ 157 }, 8))
+        assert.equal(264, ns.Legend.Width({ 60, 230, 90 }, 8))
+    end)
+
+    it("Width rounds a fractional text width up", function()
+        assert.equal(235, ns.Legend.Width({ 200.2 }, 8))
+    end)
+
     it("Toggle does nothing without BaggerFrame", function()
         assert.has_no.errors(function()
             ns.Legend:Toggle()
