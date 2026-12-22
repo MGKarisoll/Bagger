@@ -52,35 +52,35 @@ G1 to G3 in [quickstart.md](./quickstart.md) §3.
 
 ## R2 - The table of kinds (FR-009a, FR-009b)
 
-- **Decision**: Initial table (bit value, kind key, enUS / ruRU short name). Bits are the standard
-  item-family bits; G1 to G3 confirm which of these kinds the client has. After the gates the table
-  is trimmed to, or extended by, exactly the kinds the client confirmed (FR-009b), every one named
-  in both languages. `REAGENT` and `GENERIC` have no bit.
+- **Decision** (final, after gates G1-G3; T012): a kind has a row only when G2 shows the client has
+  it and its family bit was confirmed (the player's choice: the rule is applied strictly, FR-009b).
+  `REAGENT` and `GENERIC` have no bit.
 
   | Order | Bit | Kind | enUS | ruRU | Confirmed by |
   |-------|-----|------|------|------|--------------|
-  | - | (bag ID) | `REAGENT` | Reagent bag | Сумка для реагентов | 003 S4/S15 (in game) |
-  | 1 | 1 | `QUIVER` | Quiver | Колчан | 003 G7 (item bit 1), G3 |
-  | 2 | 2 | `AMMO` | Ammo pouch | Подсумок | G3 |
-  | 3 | 4 | `SOUL` | Soul bag | Сумка душ | 003 G7 (item bit 4), G3 |
-  | 4 | 8 | `LEATHERWORKING` | Leatherworking bag | Сумка кожевника | G3 |
-  | 5 | 16 | `INSCRIPTION` | Inscription bag | Сумка начертателя | G3 |
-  | 6 | 32 | `HERB` | Herb bag | Сумка травника | G3 |
-  | 7 | 64 | `ENCHANTING` | Enchanting bag | Сумка зачаровывателя | G3 |
-  | 8 | 128 | `ENGINEERING` | Engineering bag | Сумка инженера | G3 |
-  | 9 | 512 | `GEM` | Gem bag | Сумка ювелира | G3 |
-  | 10 | 1024 | `MINING` | Mining bag | Сумка шахтера | G3 |
-  | 11 | 32768 | `FISHING` | Tackle box | Ящик для снастей | G2 only (no sample bag ID known) |
-  | 12 | 65536 | `COOKING` | Cooking bag | Сумка повара | G2 only (no sample bag ID known) |
+  | - | (bag ID) | `REAGENT` | Reagent bag | Сумка с реагентами | G1 (bag 5), G2 (1/11); 003 S4/S15 |
+  | 1 | 1 | `QUIVER` | Quiver | Колчан | G2 (11/2); bit: 003 G7 (item bit 1; sample 2101 was `nil` in G3) |
+  | 2 | 2 | `AMMO` | Ammo pouch | Подсумок | G2 (11/3); bit: G3 |
+  | 3 | 4 | `SOUL` | Soul bag | Сумка душ | G2 (1/1); bit: G3, 003 G7 |
+  | 4 | 64 | `ENCHANTING` | Enchanting bag | Сумка зачаровывателя | G2 (1/3); bit: G3 |
   | - | none | `GENERIC` | Specialty bag | Специальная сумка | fallback |
+
+  Bags that have no row are still shown as their own block; their legend entry reads "Specialty
+  bag":
+
+  | Bag | Why no row |
+  |-----|------------|
+  | herb (1/2), engineering (1/4), mining (1/6), leatherworking (1/7) | In G2, but the client does not know the G3 sample bag and none was carried in G1: bit not confirmed |
+  | tackle box (1/9), cooking bag (1/10) | In G2, but there is no sample bag ID and none was carried in G1: bit not confirmed |
+  | accessory bag, "Сумка для аксессуаров" (1/12) | In G2, but no family bit is known for it and none was carried in G1 |
+  | gem bag, inscription bag | Not in G2: the client has no such kind |
 
   Bit 256 is the keyring's item family; the keyring is not a specialty-bag block (it keeps
   `KEYRING`), so it has no row.
-- **Rationale**: These are all bag kinds known for the item-family mask; the client is known to have
-  post-vanilla item subclasses (CLAUDE.md, client facts), so kinds up to Cataclysm are plausible.
-  An unconfirmed row is harmless (it maps a bit no bag reports) but FR-009b wants the table to match
-  the client, hence the trim step after the gates. Names are Bagger's own short texts, not the
-  client's subclass names; the player can ask for different wording when reading the legend (Q4).
+- **Rationale**: FR-009b wants the table to match the client. A missing row costs only the specific
+  name (the block is shown as any other), and a row can be added once a bag of that kind shows its
+  bit. The names are Bagger's own locale texts; the ruRU ones are worded as the client's subclass
+  names (G2). The player can ask for different wording when reading the legend (Q4).
 - **Alternatives considered**: hard-coding only the reagent bag (fails US2 and FR-009b); reading the
   names from `GetItemSubClassInfo` (localized text, FR-009a forbids it).
 

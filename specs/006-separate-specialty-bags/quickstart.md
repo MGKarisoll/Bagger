@@ -86,7 +86,7 @@ and say so.
 | B3 | Look through the category groups | No item of the reagent bag is in them; items in the block carry the same category colour brackets as before | FR-006, FR-007, US1-3 |
 | B4 | Turn "separate groups" on, then off again | Only the ordinary groups change; the reagent block keeps its place, gap and order in both modes | FR-008, US1-4/5, SC-003 |
 | B5 | Window open: put a reagent into the reagent bag, take one out | It appears in / leaves the block only, never in the grid above | FR-014, US1-6 |
-| B6 | Open the legend ("?") | After the categories and the specialty-slot swatch: a text-only "Сумка для реагентов" ("Reagent bag" on enUS), no swatch, then "Связка ключей" | FR-009, FR-009a, US3-1, SC-004 |
+| B6 | Open the legend ("?") | After the categories and the specialty-slot swatch: a text-only "Сумка с реагентами" ("Reagent bag" on enUS), no swatch, then "Связка ключей" | FR-009, FR-009a, US3-1, SC-004 |
 | B7 | Read the footer; compare free slots counted by hand in the ordinary bags | Footer counts ordinary bags only, as before | FR-010, US3-3, SC-006 |
 | B8 | Click, right-click, drag and shift-click (link) an item in the block, out of combat and in combat | Works like any item; no "action blocked by an addon" | FR-011, US3-4, Principle II |
 | B9 | Unequip the reagent bag (window open), then equip it again | Block and legend entry disappear, then come back, without reopening the window | FR-014, US2-3 |
@@ -97,12 +97,12 @@ and say so.
 | B14 | Press Sort with a mixed inventory; compare with the result of the build before this feature (same inventory) | Same final content of every bag; the reagent bag's sorted contents are in its block | FR-015, US3-5, SC-006 |
 | B15 | Start a sort and interrupt it (click Sort again, or enter combat) | Sort stops as in 003; items moved into the reagent bag so far are in its block; no error | FR-015, edge case "sort in progress", Constitution gate |
 | B16 | Other specialty bag: carry one (quiver, soul bag, profession bag) with matching items, in a middle bag slot if possible | Its own block, after the ordinary bags' slots, in bag order with the reagent block (reagent block last, directly above the keyring); never splits the ordinary grid | FR-001, FR-005, US2-1/2 |
-| B17 | Other specialty bag: open the legend | One entry per block in block order, e.g. "Колчан", then "Сумка для реагентов", then "Связка ключей"; two bags of one kind give two identical entries | FR-009, FR-009a, edge cases |
+| B17 | Other specialty bag: open the legend | One entry per block in block order, e.g. "Колчан", then "Сумка с реагентами", then "Связка ключей"; two bags of one kind give two identical entries; only quiver, ammo pouch, soul and enchanting bags (besides the reagent bag) have their own name, any other reads "Специальная сумка" ("Specialty bag" on enUS) | FR-009, FR-009a, edge cases |
 | B18 | Character with no specialty bag (unequip the reagent bag), both display modes | Window as before the feature: no extra row, gap or legend entry | FR-013, US3-6, SC-005 |
 | B19 | Switch the client to enUS if possible; repeat B2 and B6 | Same blocks; English legend texts | FR-009, FR-018 |
 | B20 | Open the legend ("?") on ruRU; then once more with the window at the right edge of the screen | Every line, including "Специальный слот (не учитывается)", ends inside the panel's border with a small margin, from the first opening after `/reload`; the panel stays on screen and does not overlap the window. On enUS (B19) it is inside too | FR-009 |
 
 Unit-tested only (cannot be produced on this client): a character without a keyring (blocks are
 then last; the keyring always exists here), a pinned Hearthstone inside a specialty bag (the
-Hearthstone cannot go into the reagent bag), and a kind with no name (`GENERIC`) unless G2 shows
-such a kind.
+Hearthstone cannot go into the reagent bag). A kind with no name (`GENERIC`) can be checked in B17
+only with such a bag (for example a herb or mining bag); otherwise it is unit-tested only.

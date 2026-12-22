@@ -1341,7 +1341,7 @@ describe("ns.Layout", function()
             it("skips hidden and slotless blocks", function()
                 assert.are.same({}, L.BlockKinds({
                     { key = "SPECIALTY_BAG", kind = "SOUL", slots = { empty(1, 1) }, visible = false },
-                    { key = "SPECIALTY_BAG", kind = "HERB", slots = {}, visible = true },
+                    { key = "SPECIALTY_BAG", kind = "ENCHANTING", slots = {}, visible = true },
                 }))
             end)
         end)

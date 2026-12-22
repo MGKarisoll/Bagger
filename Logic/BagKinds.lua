@@ -6,21 +6,13 @@ local _, ns = ...
 local BagKinds = {}
 ns.BagKinds = BagKinds
 
--- Item-family bit -> kind, checked in this order. The initial table of research R2; the client
--- gates fix the final rows. REAGENT and GENERIC have no bit. 256 is the keyring's family.
+-- Item-family bit -> kind, checked in this order. The final table of research R2: the kinds the
+-- client has (gate G2) whose bit was confirmed. REAGENT and GENERIC have no bit.
 BagKinds.LIST = {
     { kind = "QUIVER", bit = 1 },
     { kind = "AMMO", bit = 2 },
     { kind = "SOUL", bit = 4 },
-    { kind = "LEATHERWORKING", bit = 8 },
-    { kind = "INSCRIPTION", bit = 16 },
-    { kind = "HERB", bit = 32 },
     { kind = "ENCHANTING", bit = 64 },
-    { kind = "ENGINEERING", bit = 128 },
-    { kind = "GEM", bit = 512 },
-    { kind = "MINING", bit = 1024 },
-    { kind = "FISHING", bit = 32768 },
-    { kind = "COOKING", bit = 65536 },
 }
 
 local known = { REAGENT = true, GENERIC = true }
