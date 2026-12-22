@@ -179,8 +179,37 @@ Known from earlier features, with the source:
 
 ## Gate results
 
-Gates G1 to G5: none yet. To be filled in from the user's output, with the date, the printed
-lines, and what was read from a screenshot marked as such.
+Run by the user in game on 2026-12-22, client 1.60.1 (build 71542), ruRU. Printed lines are as
+pasted; what was read from a screenshot is marked as such.
+
+### T001 - Gate G1: which art exists
+
+G1a, atlases (name, width, height):
+
+```text
+bags-item-slot64 64 64
+bags-glow-white 39 39
+bags-glow-green 39 39
+bags-glow-blue 39 39
+bags-glow-purple 39 39
+```
+
+G1b, files (path, result of `SetTexture`, `GetTexture()`, `GetFileIDFromPath`):
+
+```text
+Interface\Buttons\UI-Quickslot2 true 130841 130841
+Interface\Common\WhiteIconFrame true 651080 651080
+Interface\Bad\Nope true nil nil
+```
+
+Decides:
+
+- All five atlases exist and may be listed.
+- Both files exist and may be listed: `Interface\Buttons\UI-Quickslot2` (file 130841) and
+  `Interface\Common\WhiteIconFrame` (file 651080).
+- A missing file: `SetTexture` returns `true` all the same, so its result says nothing.
+  `GetFileIDFromPath` exists and gives nil for the missing file, as does `GetTexture()`.
+  `Compat.HasArt` already asks `GetFileIDFromPath`: no change to it (T015).
 
 ### T006 - The slots before the update (2026-12-22, version 0.2.1)
 
