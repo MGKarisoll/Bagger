@@ -1,0 +1,43 @@
+CHANGELOG.md
+  s_6c6039cbd0b665::t_6430c5f96057ba 11-14
+Logic/SlotLook.lua
+  s_6c6039cbd0b665::t_082bee07ff58b9 10-12,15,26-29
+README.md
+  s_6c6039cbd0b665::t_ac823d8b15fd31 44-48
+UI/ItemButtons.lua
+  s_6c6039cbd0b665::t_408bc8870dee8d 377-378
+specs/005-item-slot-redesign/contracts/item-slots.md
+  s_6c6039cbd0b665::t_5b3beafacd5648 14,24
+specs/005-item-slot-redesign/data-model.md
+  s_6c6039cbd0b665::t_68ea39efd28214 55-57
+specs/005-item-slot-redesign/plan.md
+  s_6c6039cbd0b665::t_8c5929f2dba4ef 10-11
+specs/005-item-slot-redesign/quickstart.md
+  s_6c6039cbd0b665::t_02b615038fcc27 170
+specs/005-item-slot-redesign/research.md
+  s_6c6039cbd0b665::t_66beff02254962 125-126,399-408
+specs/005-item-slot-redesign/spec.md
+  s_6c6039cbd0b665::t_b4c20577fe7b5f 14-17,56-57,67-71,149-152,195-196,214-215
+specs/005-item-slot-redesign/tasks.md
+  s_6c6039cbd0b665::t_85199d6b285677 116
+tests/unit/itembuttons_spec.lua
+  s_6c6039cbd0b665::t_227e10da0f6370 379,389,392,405-410,894-907
+tests/unit/slotlook_spec.lua
+  s_6c6039cbd0b665::t_1b17d0767033ef 35-36,141-144,172,174,182-184
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a0d4a9eb0678b49a026d09be0bd7f26bca4cf9e1",
+  "prompts": {},
+  "sessions": {
+    "s_6c6039cbd0b665": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e9a554f4-1935-472a-ae29-dc664fa4b8b1",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
