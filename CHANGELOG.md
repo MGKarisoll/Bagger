@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-22
+
 ### Changed
 
 - The item slots are restyled after the client's own: the client's empty-slot art as the
