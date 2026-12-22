@@ -696,6 +696,33 @@ describe("Inventory for sorting", function()
             assert.is_nil(ns.Inventory.slots[5][1].bagKind)
         end)
 
+        it("follows a specialty bag being equipped, removed and swapped in OrderedSlots", function()
+            local function listed()
+                ns.Inventory.ScanAll()
+                local out = {}
+                for i, rec in ipairs(ns.Inventory:OrderedSlots()) do
+                    out[i] = rec.bag .. ":" .. rec.slot .. ":" .. tostring(rec.bagKind)
+                end
+                return out
+            end
+            bags[0] = { false }
+            assert.same({ "0:1:nil" }, listed())
+
+            bags[2], families[2] = { false, { itemID = 1 } }, 4
+            assert.same({ "0:1:nil", "2:1:SOUL", "2:2:SOUL" }, listed())
+
+            bags[2], families[2] = nil, nil
+            assert.same({ "0:1:nil" }, listed())
+
+            bags[2], families[2] = { false, false }, 4
+            listed()
+            bags[2], families[2] = { false, false, false }, 1
+            assert.same({ "0:1:nil", "2:1:QUIVER", "2:2:QUIVER", "2:3:QUIVER" }, listed())
+
+            bags[2], families[2] = { false }, 0
+            assert.same({ "0:1:nil", "2:1:nil" }, listed())
+        end)
+
         it("leaves FreeAndTotal as before for the same bags", function()
             keyring = -1
             bags[0] = { false, { itemID = 1 } }

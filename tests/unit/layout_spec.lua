@@ -1488,4 +1488,138 @@ describe("ns.Layout", function()
             end
         end)
     end)
+
+    -- 006 T009: several specialty bags at once, one block per bag.
+    -- Source: research.md R3, R6, spec.md FR-001, FR-005, FR-006.
+    describe("several specialty-bag blocks (006)", function()
+        local function item(bag, slot, category)
+            return {
+                bag = bag, slot = slot, specialty = false, keyring = false,
+                facts = { itemID = 1000 + bag * 100 + slot }, category = category, pending = false,
+            }
+        end
+
+        local function empty(bag, slot)
+            return { bag = bag, slot = slot, specialty = false, keyring = false }
+        end
+
+        local function special(kind, rec)
+            rec.specialty, rec.bagKind = true, kind
+            return rec
+        end
+
+        local function keyring(rec)
+            rec.specialty, rec.keyring = true, true
+            return rec
+        end
+
+        local function keys(sections)
+            local out = {}
+            for i, s in ipairs(sections) do
+                out[i] = s.key
+            end
+            return out
+        end
+
+        -- Every block as { bag, kind, places }, in section order.
+        local function blocks(sections)
+            local out = {}
+            for _, sec in ipairs(sections) do
+                if sec.key == "SPECIALTY_BAG" then
+                    local places = {}
+                    for i, s in ipairs(sec.slots) do
+                        places[i] = s.bag .. ":" .. s.slot
+                    end
+                    out[#out + 1] = { bag = sec.bag, kind = sec.kind, places = places }
+                end
+            end
+            return out
+        end
+
+        it("gives two bags of different kinds one block each, in bag order", function()
+            local sections = L.Group({
+                item(0, 1, "MISC"), empty(0, 2),
+                special("SOUL", empty(3, 1)), special("SOUL", item(3, 2, "MISC")),
+                special("REAGENT", item(5, 1, "CRAFTING")), special("REAGENT", empty(5, 2)),
+                keyring(item(-2, 1, "MISC")),
+            })
+            assert.are.same({ "MISC", "EMPTY", "SPECIALTY_BAG", "SPECIALTY_BAG", "KEYRING" },
+                keys(sections))
+            assert.are.same({
+                { bag = 3, kind = "SOUL", places = { "3:2", "3:1" } },
+                { bag = 5, kind = "REAGENT", places = { "5:1", "5:2" } },
+            }, blocks(sections))
+        end)
+
+        it("gives three bags of different kinds one block each, no slot in another's", function()
+            local sections = L.Group({
+                empty(0, 1),
+                special("QUIVER", item(1, 1, "CONSUMABLE")), special("QUIVER", empty(1, 2)),
+                special("SOUL", empty(4, 1)), special("SOUL", item(4, 2, "MISC")),
+                special("REAGENT", empty(5, 1)), special("REAGENT", item(5, 2, "CRAFTING")),
+                keyring(empty(-2, 1)),
+            })
+            assert.are.same(
+                { "EMPTY", "SPECIALTY_BAG", "SPECIALTY_BAG", "SPECIALTY_BAG", "KEYRING" },
+                keys(sections))
+            assert.are.same({
+                { bag = 1, kind = "QUIVER", places = { "1:1", "1:2" } },
+                { bag = 4, kind = "SOUL", places = { "4:2", "4:1" } },
+                { bag = 5, kind = "REAGENT", places = { "5:2", "5:1" } },
+            }, blocks(sections))
+        end)
+
+        it("does not split the ordinary sections for a specialty bag in a middle bag slot", function()
+            local sections = L.Group({
+                item(0, 1, "QUEST"), empty(0, 2), item(1, 1, "MISC"),
+                special("SOUL", item(2, 1, "MISC")), special("SOUL", empty(2, 2)),
+                item(3, 1, "QUEST"), empty(3, 2), item(4, 1, "MISC"),
+            })
+            assert.are.same({ "QUEST", "MISC", "EMPTY", "SPECIALTY_BAG" }, keys(sections))
+            assert.are.equal(2, #sections[1].slots)
+            assert.are.equal(2, #sections[2].slots)
+            assert.are.equal(2, #sections[3].slots)
+            assert.are.same({ { bag = 2, kind = "SOUL", places = { "2:1", "2:2" } } },
+                blocks(sections))
+        end)
+
+        it("keeps two bags of the same kind as two blocks, listed twice by BlockKinds", function()
+            local sections = L.Group({
+                special("SOUL", item(1, 1, "MISC")), special("SOUL", empty(1, 2)),
+                special("SOUL", empty(2, 1)), special("SOUL", item(2, 2, "MISC")),
+            })
+            assert.are.same({
+                { bag = 1, kind = "SOUL", places = { "1:1", "1:2" } },
+                { bag = 2, kind = "SOUL", places = { "2:2", "2:1" } },
+            }, blocks(sections))
+            assert.are.same({ "SOUL", "SOUL" }, L.BlockKinds(sections))
+        end)
+
+        it("Compute starts each of three blocks on its own row with groupGap, in both modes", function()
+            local D = L.DEFAULTS
+            -- 3 ordinary slots, then blocks of 10 (two rows), 2 and 4 slots.
+            local slots = { item(0, 1, "MISC"), item(0, 2, "MISC"), item(0, 3, "MISC") }
+            for i = 1, 10 do
+                slots[#slots + 1] = special("SOUL", empty(2, i))
+            end
+            for i = 1, 2 do
+                slots[#slots + 1] = special("REAGENT", empty(5, i))
+            end
+            for i = 1, 4 do
+                slots[#slots + 1] = keyring(empty(-2, i))
+            end
+            local sections = L.Group(slots)
+            assert.are.same({ "MISC", "SPECIALTY_BAG", "SPECIALTY_BAG", "KEYRING" }, keys(sections))
+            for _, separate in ipairs({ false, true }) do
+                local r = L.Compute(sections, { columns = 8, separateGroups = separate })
+                assert.are.equal(19, #r.positions)
+                -- First slot of each block: 4, 14 and 16.
+                for _, first in ipairs({ 4, 14, 16 }) do
+                    assert.are.equal(D.padding, r.positions[first].x)
+                    assert.are.equal(r.positions[first - 1].y + D.cell + D.groupGap,
+                        r.positions[first].y)
+                end
+            end
+        end)
+    end)
 end)
