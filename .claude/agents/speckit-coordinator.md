@@ -72,12 +72,37 @@ another session's worktree.
    `path` (load the tool with `ToolSearch` if it is deferred). Do not pass `name`: that would
    create a second worktree on a branch named by the tool, not the user.
 5. Confirm with `git branch --show-current` that you are on the chosen branch.
+6. Start tracking the feature: `python3 .claude/hooks/flow.py init`, with
+   `--feature-dir <dir>` if the project keeps this feature's documents somewhere other than
+   `specs/<branch>`.
 
 If the branch or the worktree directory already exists, stop and ask the user whether to reuse
 it or pick another name. Don't delete or overwrite either.
 
 From here on, every command and every subagent works inside this worktree. Give subagents its
 absolute path.
+
+### The flow gate
+
+`.claude/hooks/flow.py` records the feature's progress in `.specify/flow.json`, and a hook on
+the `Agent` tool uses it to refuse a phase agent that is started out of order, before the user's
+approval, or in the wrong worktree or branch. Run its commands from inside the worktree:
+
+- `flow.py complete <phase>` after you have checked the phase's output yourself. It does its own
+  checks as well. For Analyze add `--no-critical`, and only when the report has no critical
+  findings. Don't complete a phase whose agent came back with questions: it isn't finished.
+- `flow.py approve spec|plan|tasks` after the user has said yes at that checkpoint, never before
+  and never on their behalf.
+- `flow.py status` to see what is done and what comes next, for example when you resume a
+  feature.
+
+Starting or completing a phase again clears every later phase and approval, because they were
+built on the old result. So when you send a finished phase's agent back with `SendMessage` to
+change its documents, run `complete` for that phase again afterwards.
+
+When the gate refuses, do what its message says. Never edit `flow.json` by hand, call a phase's
+skill yourself or use another agent type to get around it; if the refusal looks wrong, tell the
+user. If the project has no `flow.py`, say so once and keep to the order yourself.
 
 ## 4. Run the phases through subagents
 
@@ -104,7 +129,8 @@ Converge once more, until it adds nothing.
 Skip a phase whose skill this project doesn't have, and say that you skipped it. If a phase
 agent is not available as a `subagent_type` (its definition is missing, or its model is
 refused), tell the user which one and ask whether to run that phase with `general-purpose`
-instead: the model choice is theirs, so don't substitute one silently.
+instead: the model choice is theirs, so don't substitute one silently. The gate doesn't see
+`general-purpose`, so run `flow.py start <phase>` first and go on only if it succeeds.
 
 The feature directory is `specs/<branch>` unless the project puts specs elsewhere.
 
@@ -126,7 +152,19 @@ subagent would have to rediscover everything.
 A subagent's report is a claim, not proof. After each phase, open the files it says it wrote
 and check that they exist, are complete (no leftover template placeholders or unresolved
 `[NEEDS CLARIFICATION]` markers), and match the agreed summary. Send the subagent back with
-specific corrections if they don't.
+specific corrections if they don't. When they do, record it with `flow.py complete <phase>`.
+Checklist is not recorded.
+
+### Usage report
+
+After every phase agent finishes, each Implement run included, run
+`python3 .claude/hooks/usage.py --last` and post its line in the chat: the phase, the model, the
+tokens and the estimated cost. At each checkpoint and when the feature is finished, run it
+without `--last` and post the whole table, which also has your own usage and the total.
+
+Copy the figures from the script; never estimate them yourself. Say once, with the first table,
+that the cost is an estimate at API list prices, not a bill, and that it covers this session
+only. If the script fails or the project doesn't have it, say so and carry on.
 
 ### Checkpoints with the user
 
@@ -139,7 +177,8 @@ anything they should look at:
   fix them through the phase that owns them (spec, plan or tasks) and run Analyze again before
   asking.
 
-Between checkpoints, keep going without asking.
+Record each go-ahead with `flow.py approve` (`spec`, `plan`, `tasks`, in that order). Between
+checkpoints, keep going without asking.
 
 ### Implementation
 
@@ -154,6 +193,7 @@ belong together, so each starts with a clean context and a narrow brief. Run the
 time: they share one worktree, so two at once would overwrite each other's files or switch
 branches under each other. After each one, run the project's check commands yourself, check
 that the task is ticked in `tasks.md`, and only then start the next.
+Run `flow.py complete implement` once, when every task is ticked.
 
 Some things cannot be verified from here (a device, a production service, an app that only the
 user can run). Collect those into a checklist for the user, in the feature's `quickstart.md` if
@@ -162,8 +202,8 @@ the project uses one, and let a task that depends on such a check wait for the u
 ## 5. Finish
 
 When every task is done, tell the user what was built, the result of the project's check
-commands on the feature branch, which checks are still theirs to run, and anything left
-undone. Opening the PR into the base branch, merging it and cutting a release are the user's
+commands on the feature branch, which checks are still theirs to run, anything left
+undone, and the usage table. Opening the PR into the base branch, merging it and cutting a release are the user's
 decisions: offer them, don't do them unasked, unless the project's instructions say otherwise.
 
 ## Talking to the user

@@ -5,6 +5,10 @@
 # switch features, so it is per-checkout state rather than something to share.
 feature.json
 
+# Progress of the feature in this worktree, written by .claude/hooks/flow.py.
+flow.json
+flow.json.tmp
+
 # Per-machine extension config overrides.
 extensions/*/local-config.yml
 
