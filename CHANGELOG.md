@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Pointing at a bag on the game's bag bar (backpack, bag slots, reagent bag slot, keyring) with the
+  Bagger window open makes all of that bag's slots glow in the window, filled and empty, wherever
+  they are shown. The glow follows the mouse, ends when it leaves or the window closes, and appears
+  at once if the window opens with the mouse on a bag button (unless the window covers that
+  button). It is visual only, with no setting; the layout, footer, legend, sort and bag buttons do
+  not change.
+
 ## [0.2.3] - 2026-12-22
 
 ### Changed

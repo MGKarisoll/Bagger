@@ -17,6 +17,7 @@ Logic/SlotLook.lua
 Logic/Sort.lua
 Logic/DB.lua
 Logic/Hooks.lua
+Logic/BagHover.lua
 Logic/Money.lua
 Compat.lua
 Inventory.lua
@@ -26,4 +27,5 @@ UI/Frame.lua
 UI/ItemButtons.lua
 UI/Legend.lua
 UI/Money.lua
+UI/BagBar.lua
 Core.lua
