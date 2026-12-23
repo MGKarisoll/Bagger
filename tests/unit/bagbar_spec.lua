@@ -2,9 +2,10 @@
 local load = require("tests.helpers.load").load
 
 local BACKPACK, BAG1, BAG2 = "MainMenuBarBackpackButton", "CharacterBag0Slot", "CharacterBag1Slot"
+local REAGENT, KEYRING = "CharacterReagentBag0Slot", "KeyRingButton"
 local GLOBALS = {
-    BACKPACK, BAG1, BAG2, "CharacterBag2Slot", "CharacterBag3Slot", "CharacterReagentBag0Slot",
-    "KeyRingButton", "NUM_BAG_SLOTS", "NUM_REAGENTBAG_SLOTS",
+    BACKPACK, BAG1, BAG2, "CharacterBag2Slot", "CharacterBag3Slot", REAGENT,
+    KEYRING, "NUM_BAG_SLOTS", "NUM_REAGENTBAG_SLOTS",
 }
 
 -- A frame that records its HookScript handlers; `fail` names a script HookScript errors on.
@@ -30,7 +31,7 @@ local function mockFrame(fail)
 end
 
 describe("BagBar.Install", function()
-    local ns, window, glows, saved
+    local ns, window, glows, saved, keyBag
 
     -- The last bag passed to SetGlowBag, and how many calls there were.
     local function last()
@@ -46,6 +47,7 @@ describe("BagBar.Install", function()
         _G.NUM_BAG_SLOTS, _G.NUM_REAGENTBAG_SLOTS = 4, 1
         glows = { n = 0 }
         window = mockFrame()
+        keyBag = -1
         ns = load("Logic/BagHover.lua", {
             ItemButtons = {
                 SetGlowBag = function(bag)
@@ -53,7 +55,7 @@ describe("BagBar.Install", function()
                     glows[glows.n] = bag
                 end,
             },
-            Compat = { KeyringBag = function() return -1 end },
+            Compat = { KeyringBag = function() return keyBag end },
             UI = { BuildFrame = function() return window end },
         })
         load("UI/BagBar.lua", ns)
@@ -169,6 +171,62 @@ describe("BagBar.Install", function()
         assert.is_nil(last())
         _G[BAG1]:fire("OnEnter")
         assert.is_nil(last())
+    end)
+
+    it("glows the reagent bag from its own button", function()
+        buttons(REAGENT)
+        ns.BagBar.Install()
+        window:fire("OnShow")
+        _G[REAGENT]:fire("OnEnter")
+        assert.equal(5, last())
+        _G[REAGENT]:fire("OnLeave")
+        assert.is_nil(last())
+    end)
+
+    it("leaves the reagent button alone without reagent slots", function()
+        _G.NUM_REAGENTBAG_SLOTS = nil
+        buttons(BACKPACK, REAGENT)
+        ns.BagBar.Install()
+        assert.same({ BACKPACK }, foundNames())
+        assert.equal(0, _G[REAGENT]:hookCount())
+    end)
+
+    it("asks for the keyring bag at hover time", function()
+        buttons(KEYRING)
+        keyBag = nil
+        ns.BagBar.Install()
+        window:fire("OnShow")
+        keyBag = -1
+        _G[KEYRING]:fire("OnEnter")
+        assert.equal(-1, last())
+        _G[KEYRING]:fire("OnLeave")
+        assert.is_nil(last())
+        keyBag = -2
+        _G[KEYRING]:fire("OnEnter")
+        assert.equal(-2, last())
+    end)
+
+    it("glows nothing from the keyring button without a keyring bag", function()
+        buttons(BACKPACK, KEYRING)
+        ns.BagBar.Install()
+        window:fire("OnShow")
+        _G[BACKPACK]:fire("OnEnter")
+        keyBag = nil
+        local calls = glows.n
+        _G[KEYRING]:fire("OnEnter")
+        assert.equal(calls + 1, glows.n)
+        assert.is_nil(last())
+    end)
+
+    it("works for the other sources without a keyring button", function()
+        buttons(BACKPACK, BAG1, REAGENT)
+        ns.BagBar.Install()
+        assert.same({ BACKPACK, BAG1, REAGENT }, foundNames())
+        window:fire("OnShow")
+        for name, bag in pairs({ [BACKPACK] = 0, [BAG1] = 1, [REAGENT] = 5 }) do
+            _G[name]:fire("OnEnter")
+            assert.equal(bag, last())
+        end
     end)
 
     it("never calls SetScript", function()
