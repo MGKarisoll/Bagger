@@ -27,4 +27,5 @@ UI/Frame.lua
 UI/ItemButtons.lua
 UI/Legend.lua
 UI/Money.lua
+UI/BagBar.lua
 Core.lua

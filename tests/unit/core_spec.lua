@@ -35,6 +35,7 @@ describe("Core login wiring", function()
             Money = { Init = fake("MoneyInit") },
             Inventory = { ScanAll = fake("ScanAll"), RegisterEvents = fake("RegisterEvents") },
             Sorter = { RegisterEvents = fake("SorterRegisterEvents") },
+            BagBar = { Install = fake("BagBarInstall") },
             UI = {
                 BuildFrame = fake("BuildFrame"),
                 UpdateMoney = function(self)
@@ -65,8 +66,8 @@ describe("Core login wiring", function()
     it("runs the steps in order", function()
         onEvent(nil, "PLAYER_LOGIN")
         assert.same({ "Init", "BuildFrame", "MoneyInit", "ScanAll", "Refresh",
-            "RestorePosition", "InstallHooks", "RegisterEvents", "SorterRegisterEvents",
-            "UpdateMoney" }, calls)
+            "RestorePosition", "InstallHooks", "BagBarInstall", "RegisterEvents",
+            "SorterRegisterEvents", "UpdateMoney" }, calls)
         assert.same({}, printed)
     end)
 
