@@ -681,6 +681,68 @@ describe("ItemButtons", function()
             end
         end)
 
+        it("washes reagent bag and keyring slots, above the dimming of empty ones", function()
+            local other = bind(1, 2)
+            for _, bag in ipairs({ 5, -1 }) do
+                local empty = { bag = bag, slot = 1, specialty = true }
+                local b = IB.Acquire(bag, 1)
+                IB.Update(b, empty)
+                local dim = b.baggerOverlay
+                local color = dim.color
+                assert.is_true(dim.shown)
+
+                IB.SetGlowBag(bag)
+                assert.is_true(glowing(b))
+                assertGlow(other, false)
+                assert.is_true(b.baggerGlow.sublevel > dim.sublevel)
+                assert.equals(dim.layerName, b.baggerGlow.layerName)
+                IB.Update(b, empty)
+                assert.is_true(glowing(b))
+                assert.is_true(dim.shown)
+
+                IB.SetGlowBag(nil)
+                assert.is_false(glowing(b))
+                assert.is_true(dim.shown)
+                assert.equals(color, dim.color)
+            end
+        end)
+
+        it("tells two specialty bags of the same kind apart", function()
+            local function specialtyBag(bag)
+                local out = {}
+                for slot = 1, 3 do
+                    out[slot] = IB.Acquire(bag, slot)
+                    IB.Update(out[slot], { bag = bag, slot = slot, specialty = true, bagKind = "SOUL" })
+                end
+                return out
+            end
+            local four, five = specialtyBag(4), specialtyBag(5)
+            IB.SetGlowBag(4)
+            assertGlow(four, true)
+            assertGlow(five, false)
+            IB.SetGlowBag(5)
+            assertGlow(four, false)
+            assertGlow(five, true)
+        end)
+
+        it("glows a pinned item of the hovered bag in the pinned section", function()
+            load.load("Logic/Layout.lua", ns)
+            local function hearthstone(bag)
+                return { bag = bag, slot = 1, category = "MISC", specialty = bag == 5,
+                    facts = { itemID = ns.Layout.PINNED_ITEMS[1], texture = "t", count = 1 } }
+            end
+            local section = ns.Layout.Group({ hearthstone(1), hearthstone(5) })[1]
+            assert.equals("PINNED", section.key)
+            IB.SetGlowBag(5)
+            local buttons = {}
+            for i, r in ipairs(section.slots) do
+                buttons[i] = IB.Acquire(r.bag, r.slot)
+                IB.Update(buttons[i], r)
+            end
+            assert.is_false(glowing(buttons[1]))
+            assert.is_true(glowing(buttons[2]))
+        end)
+
         it("never calls a layout method on the button itself", function()
             local list = bind(1, 2)
             layoutCalls = {}
