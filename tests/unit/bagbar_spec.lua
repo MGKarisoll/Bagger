@@ -1,4 +1,5 @@
--- Spec for UI/BagBar.lua (007): which bag bar buttons get hooks and which bag is told to glow.
+-- Spec for UI/BagBar.lua (007): which bag bar buttons get hooks and which bag is told to glow,
+-- from a hover or from where the mouse is when the window opens.
 local load = require("tests.helpers.load").load
 
 local BACKPACK, BAG1, BAG2 = "MainMenuBarBackpackButton", "CharacterBag0Slot", "CharacterBag1Slot"
@@ -10,7 +11,7 @@ local GLOBALS = {
 
 -- A frame that records its HookScript handlers; `fail` names a script HookScript errors on.
 local function mockFrame(fail)
-    local f = { hooks = {}, setScripts = 0 }
+    local f = { hooks = {}, setScripts = 0, over = false, visible = true, asked = 0 }
     function f.HookScript(self, script, fn)
         if script == fail then error("cannot hook " .. script) end
         local list = self.hooks[script] or {}
@@ -18,7 +19,11 @@ local function mockFrame(fail)
         list[#list + 1] = fn
     end
     function f.SetScript(self) self.setScripts = self.setScripts + 1 end
-    function f.IsMouseOver() return false end
+    function f.IsMouseOver(self)
+        self.asked = self.asked + 1
+        return self.over
+    end
+    function f.IsVisible(self) return self.visible end
     function f.fire(self, script)
         for _, fn in ipairs(self.hooks[script] or {}) do fn(self) end
     end
@@ -239,5 +244,108 @@ describe("BagBar.Install", function()
         assert.equal(0, _G[BACKPACK].setScripts)
         assert.equal(0, _G[BAG1].setScripts)
         assert.equal(0, window.setScripts)
+    end)
+
+    -- Installs with the given buttons; the mouse is on those named in `over`.
+    local function installUnder(names, ...)
+        buttons(unpack(names))
+        ns.BagBar.Install()
+        for _, name in ipairs({ ... }) do
+            _G[name].over = true
+        end
+    end
+
+    local function fail()
+        error("no answer")
+    end
+
+    it("glows the bag under the mouse as the window opens", function()
+        installUnder({ BACKPACK, BAG1, BAG2 }, BAG2)
+        window:fire("OnShow")
+        assert.equal(2, last())
+        assert.equal(1, glows.n)
+        _G[BAG2]:fire("OnLeave")
+        assert.is_nil(last())
+    end)
+
+    it("takes the first source in bar order under the mouse", function()
+        installUnder({ BACKPACK, BAG1, BAG2 }, BAG1, BAG2)
+        window:fire("OnShow")
+        assert.equal(1, last())
+    end)
+
+    it("ignores a hidden source under the mouse", function()
+        installUnder({ BAG1, BAG2 }, BAG1, BAG2)
+        _G[BAG1].visible = false
+        window:fire("OnShow")
+        assert.equal(2, last())
+        window:fire("OnHide")
+        _G[BAG2].visible = false
+        window:fire("OnShow")
+        assert.is_nil(last())
+    end)
+
+    it("glows nothing when no source is under the mouse", function()
+        installUnder({ BACKPACK, BAG1 })
+        window:fire("OnShow")
+        assert.equal(1, glows.n)
+        assert.is_nil(last())
+    end)
+
+    for _, method in ipairs({ "IsMouseOver", "IsVisible" }) do
+        it("treats a button's " .. method .. " that errors as false", function()
+            installUnder({ BAG1, BAG2 }, BAG1, BAG2)
+            _G[BAG1][method] = fail
+            assert.has_no.errors(function() window:fire("OnShow") end)
+            assert.equal(2, last())
+        end)
+    end
+
+    it("glows nothing and asks no button when the window is under the mouse", function()
+        installUnder({ BACKPACK, BAG1 }, BAG1)
+        window.over = true
+        window:fire("OnShow")
+        assert.is_nil(last())
+        assert.equal(0, _G[BACKPACK].asked)
+        assert.equal(0, _G[BAG1].asked)
+    end)
+
+    it("scans when the window's IsMouseOver errors", function()
+        installUnder({ BAG1 }, BAG1)
+        window.IsMouseOver = fail
+        assert.has_no.errors(function() window:fire("OnShow") end)
+        assert.equal(1, last())
+    end)
+
+    it("scans when the window has no IsMouseOver", function()
+        installUnder({ BAG1 }, BAG1)
+        window.IsMouseOver = nil
+        assert.has_no.errors(function() window:fire("OnShow") end)
+        assert.equal(1, last())
+    end)
+
+    it("does not keep the glow over a close and a reopen away from the bar", function()
+        installUnder({ BAG1 })
+        window:fire("OnShow")
+        _G[BAG1]:fire("OnEnter")
+        assert.equal(1, last())
+        window:fire("OnHide")
+        window:fire("OnShow")
+        assert.is_nil(last())
+    end)
+
+    it("glows the bag under a resting mouse when B opens the window", function()
+        installUnder({ BAG1 }, BAG1)
+        -- No OnEnter at all: the mouse was there before the hooks, as after /reload.
+        window:fire("OnShow")
+        assert.equal(1, last())
+    end)
+
+    it("glows the backpack when a click on it opens the window", function()
+        installUnder({ BACKPACK }, BACKPACK)
+        _G[BACKPACK]:fire("OnEnter")
+        assert.is_nil(last())
+        window:fire("OnShow")
+        assert.equal(0, last())
     end)
 end)
