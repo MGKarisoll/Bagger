@@ -1,0 +1,23 @@
+specs/007-bag-hover-highlight/plan.md
+  s_41cda076e07c97::t_3554176dfd4a75 73,152-153
+specs/007-bag-hover-highlight/research.md
+  s_41cda076e07c97::t_ec06b76663cd30 135-136,305-319
+specs/007-bag-hover-highlight/tasks.md
+  s_41cda076e07c97::t_380fbe141be2d9 131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1a9383f60da48f600d92698dbf29792c9cceff3c",
+  "prompts": {},
+  "sessions": {
+    "s_41cda076e07c97": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c38ae112-24c3-44ec-86da-52d1b85eaa87",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
