@@ -20,6 +20,26 @@ local function usable(button)
         and type(button.IsMouseOver) == "function"
 end
 
+-- False when the call errors, which includes a missing method.
+local function ask(frame, method)
+    local ok, answer = pcall(frame[method], frame)
+    return ok and answer
+end
+
+-- The source whose button the mouse is on, or nil. Covered buttons still report IsMouseOver (gate
+-- G2c), so the window answers first: with the mouse on it, no button is asked (research R3).
+local function underMouse(window)
+    if ask(window, "IsMouseOver") then
+        return nil
+    end
+    for _, entry in ipairs(BagBar.found) do
+        if ask(entry.button, "IsVisible") and ask(entry.button, "IsMouseOver") then
+            return entry.source
+        end
+    end
+    return nil
+end
+
 -- False when a hook cannot be added. OnEnter goes last, so a dropped source can never start a glow
 -- that nothing would end.
 local function hook(button, source)
@@ -54,7 +74,8 @@ function BagBar.Install()
 
     local window = ns.UI.BuildFrame()
     window:HookScript("OnShow", function()
-        tracker:Open(nil)
+        -- No OnEnter fires for a window that opens under a resting mouse.
+        tracker:Open(underMouse(window))
         apply()
     end)
     window:HookScript("OnHide", function()
