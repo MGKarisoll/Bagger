@@ -55,6 +55,12 @@ The window also opens and closes with the normal bag keys and bag buttons; the d
   specialty bag.
 - If the client has a **keyring**, its slots form the last block, below any specialty-bag blocks
   (dimmed when empty).
+- While the window is open, pointing at a bag on the game's bag bar (backpack, bag slot, reagent
+  bag slot, keyring) makes all of that bag's slots glow in the window, filled and empty, wherever
+  they are shown (category groups, the pinned Hearthstone, empty slots, specialty-bag or keyring
+  block). The glow ends when the mouse leaves or the window closes, and appears at once if the
+  window opens with the mouse on a bag button (unless the window covers that button). There is no
+  setting.
 - Title-bar buttons:
   - The **sort button** (the default bag clean-up icon, left of `G`) sorts your bags: see
     [Sorting](#sorting).
@@ -125,8 +131,8 @@ Bagger.toc      addon manifest and file load order (a new .lua file must be list
 Core.lua        entry point, slash commands, login wiring
 Compat.lua      the only place that touches client API differences
 Inventory.lua   bag scanning and inventory events
-Logic/          pure logic (no WoW API): categories, classifier, layout, DB, hooks, money
-UI/             frames, item buttons, legend, money display
+Logic/          pure logic (no WoW API): categories, classifier, layout, DB, hooks, money, bag hover
+UI/             frames, item buttons, legend, money display, bag bar hover
 Locale/         enUS.lua (defaults) and ruRU.lua (overrides); strings go through ns.L
 specs/          Spec Kit documents per feature (spec, plan, research, contracts, tasks)
 tests/          busted unit tests (tests/unit) and helpers
