@@ -27,9 +27,10 @@ button-name table from G1/G1b; T004 relies on the hover detection that G2/G2b co
 every later task depend on T002 or T004 and so wait for the gate as well. If G2 or G2b shows that
 `IsMouseOver()` or the `OnEnter`/`OnLeave` hooks do not behave as research R2/R3 assume, stop
 after T001 and report it: the design has to be revised (`/speckit-plan`) before any code task.
-Gate G2c (a bag button covered by the Bagger window) concerns only the scan on open: if the covered
-button is reported as under the mouse, the plan is revised before **T006**; it does not block
-T002-T005.
+Gate G2c (a bag button covered by the Bagger window) concerns only the scan on open. It was run on
+2026-12-23 and the covered button **is** reported as under the mouse; the plan was revised the same
+day (research R3: `underMouse()` asks the window's own `IsMouseOver()` first) and **T006**
+implements that fix. It never blocked T002-T005.
 
 **Terms**: a "source" is a HoverSource (`specs/007-bag-hover-highlight/data-model.md` § HoverSource);
 the "tracker" is the HoverTracker (§ HoverTracker); "the glow" is `button.baggerGlow` (§ Glow).
@@ -41,15 +42,15 @@ the "tracker" is the HoverTracker (§ HoverTracker); "the glow" is `button.bagge
 
 ---
 
-## Phase 1: Client Gate (in game, needs the player) - G1/G1b/G2/G2b BLOCK T002 and T004; G2c blocks T006
+## Phase 1: Client Gate (in game, needs the player) - G1/G1b/G2/G2b BLOCK T002 and T004; G2c shapes T006
 
 **Purpose**: Confirm which bag bar buttons this client has, under which global names and bag IDs,
 that hover detection works on them, and whether a button covered by the Bagger window still
 reports `IsMouseOver()` (FR-011, FR-022, research R1-R3).
 
-- [ ] T001 Gates G1, G1b, G2, G2c, G2b (needs the player): ask the player to run, out of combat, the setup line and then G1, G1b, G2, G2c and G2b of `specs/007-bag-hover-highlight/quickstart.md` §3, in that order (G2c between G2 and G2b, G2b last, then `/reload`), and to paste the printed lines (order matters for G2b) and say whether the bag buttons' tooltips, clicks and highlights looked as usual. Record them with the date in `specs/007-bag-hover-highlight/research.md` § "Gate results": per candidate name whether it exists, is visible, its `GetID()`, `GetBagID()` and `IsProtected()` (G1); any bag-bar-like global the table misses (G1b); which name `IsMouseOver()` reported for each rested button and for empty space (G2); whether the G2 command, run with the Bagger window covering a bag button and the mouse resting on the covered button, reports that button (G2c: if it does, the scan on open would leave a stuck glow, so stop before T006 and report it for a plan revision; T002-T005 are not blocked); the enter/leave lines, including the fast sweep and the click that opens the bags (G2b); and whether the client has a keyring button (if not, US2 acceptance scenario 3 and checklist row 11 are recorded as N/A, FR-022). If a name differs or `GetBagID()` contradicts the arithmetic, correct the R1 table in `research.md` and the name list in the `Sources` comment of `specs/007-bag-hover-highlight/contracts/bag-hover.md` and the expected `Sources` result in `quickstart.md` §1 in this task, so that T002 builds the confirmed table. If G2 or G2b fails, stop and report it (see the note above). No Lua change
+- [X] T001 Gates G1, G1b, G2, G2c, G2b (needs the player): ask the player to run, out of combat, the setup line and then G1, G1b, G2, G2c and G2b of `specs/007-bag-hover-highlight/quickstart.md` §3, in that order (G2c between G2 and G2b, G2b last, then `/reload`), and to paste the printed lines (order matters for G2b) and say whether the bag buttons' tooltips, clicks and highlights looked as usual. Record them with the date in `specs/007-bag-hover-highlight/research.md` § "Gate results": per candidate name whether it exists, is visible, its `GetID()`, `GetBagID()` and `IsProtected()` (G1); any bag-bar-like global the table misses (G1b); which name `IsMouseOver()` reported for each rested button and for empty space (G2); whether the G2 command, run with the Bagger window covering a bag button and the mouse resting on the covered button, reports that button (G2c: if it does, the scan on open would leave a stuck glow, so stop before T006 and report it for a plan revision; T002-T005 are not blocked); the enter/leave lines, including the fast sweep and the click that opens the bags (G2b); and whether the client has a keyring button (if not, US2 acceptance scenario 3 and checklist row 11 are recorded as N/A, FR-022). If a name differs or `GetBagID()` contradicts the arithmetic, correct the R1 table in `research.md` and the name list in the `Sources` comment of `specs/007-bag-hover-highlight/contracts/bag-hover.md` and the expected `Sources` result in `quickstart.md` §1 in this task, so that T002 builds the confirmed table. If G2 or G2b fails, stop and report it (see the note above). No Lua change. Done 2026-12-23: G1, G1b, G2 (backpack), G2b pass; G2c reported the covered button, handled by the plan revision in research R3 and implemented in T006
 
-**Checkpoint**: research.md § "Gate results" holds the confirmed bag bar buttons and IDs, hover detection is confirmed, and the G2c result says whether T006 can go ahead as designed. Code tasks may start.
+**Checkpoint**: research.md § "Gate results" holds the confirmed bag bar buttons and IDs, hover detection is confirmed, and the G2c result (covered button reported) is recorded with the approved fix in research R3, which T006 implements. Code tasks may start.
 
 ---
 
@@ -116,9 +117,9 @@ bar: nothing glows (quickstart §4 rows 18-20).
 
 ### Implementation for User Story 3
 
-- [ ] T006 [US3] Glow at once when the window opens under a resting mouse (FR-011, research R3), per `specs/007-bag-hover-highlight/contracts/bag-hover.md` § `ns.BagBar` step 3 (`Open(underMouse())`) and `underMouse()`: in `UI/BagBar.lua` the window's `OnShow` hook calls `tracker:Open(underMouse())`, where `underMouse()` returns the source of the first `ns.BagBar.found` entry whose `button:IsVisible()` and `button:IsMouseOver()` are both true (each call in `pcall`; an error counts as false), else nil. Before starting, check the G2c result of T001 in `specs/007-bag-hover-highlight/research.md` § "Gate results": if a bag button covered by the Bagger window was reported as under the mouse, do not implement this task as written; report it so the plan is revised first. No `OnUpdate`, timer or event: one scan of at most 7 buttons per open (FR-018, research R8). First add to `tests/unit/bagbar_spec.lua` the remaining cases of `specs/007-bag-hover-highlight/quickstart.md` §1 § `BagBar.Install`: `OnShow` picks the first source that is visible and under the mouse (`SetGlowBag` of its bag at once, without any `OnEnter`); a hidden source under the mouse is ignored; no source under the mouse gives `SetGlowBag(nil)`; an `IsMouseOver` that errors is treated as false; close while hovering, then open with no source under the mouse -> nothing glows (FR-010, SC-004); a `B`-key open and a click on the backpack that opens the window are the same `OnShow` path (one case each, simulated by calling the hook with the mouse flag set). Depends on T001 (G2c result), T004
+- [ ] T006 [US3] Glow at once when the window opens under a resting mouse (FR-011, research R3), per `specs/007-bag-hover-highlight/contracts/bag-hover.md` § `ns.BagBar` step 3 (`Open(underMouse())`) and `underMouse()`: in `UI/BagBar.lua` the window's `OnShow` hook calls `tracker:Open(underMouse())`, where `underMouse()` first asks the window (the frame from `ns.UI.BuildFrame()`): if `window:IsMouseOver()` is true it returns nil without scanning any button, because the window covers whatever bag button lies under the pointer (gate G2c showed that a covered button still reports `IsMouseOver()`, research R3 and § "Gate results"); otherwise it returns the source of the first `ns.BagBar.found` entry whose `button:IsVisible()` and `button:IsMouseOver()` are both true, else nil. Every call is in `pcall` and an error counts as false; a window `IsMouseOver` that errors, or a window without an `IsMouseOver` function, counts as "not over the window", so the scan still runs (FR-011). The `OnEnter`/`OnLeave`/`OnHide` handling, the tracker and its API stay unchanged. No `OnUpdate`, timer or event: per open one window call and at most one scan of 7 buttons (FR-018, research R8). First add to `tests/unit/bagbar_spec.lua` (the fake window from `ns.UI.BuildFrame` gets a settable `IsMouseOver`) the remaining cases of `specs/007-bag-hover-highlight/quickstart.md` §1 § `BagBar.Install`: with the window not under the mouse, `OnShow` picks the first source that is visible and under the mouse (`SetGlowBag` of its bag at once, without any `OnEnter`); a hidden source under the mouse is ignored; no source under the mouse gives `SetGlowBag(nil)`; an `IsMouseOver` on a button that errors is treated as false; with the mouse over the window and over a source button it covers (both `IsMouseOver` true) -> `SetGlowBag(nil)` and no button's `IsMouseOver` is called; with the mouse on a source button outside the window (window `IsMouseOver` false) -> that bag glows; a window `IsMouseOver` that errors, and a window without `IsMouseOver`, -> the scan still runs and the button under the mouse glows; close while hovering, then open with no source under the mouse -> nothing glows (FR-010, SC-004); a `B`-key open and a click on the backpack that opens the window are the same `OnShow` path (one case each, simulated by calling the hook with the mouse flag set). `BaggerFrame:IsMouseOver()` inside its own `OnShow` is not verified in game: checklist row 30 (T010) verifies it. Accepted limitation (research R3): a bag button covered by another addon's frame can still glow by mistake until the window closes or the mouse enters and leaves a bag button; do not add code for it. Depends on T001, T004
 
-**Checkpoint**: All stories are implemented; quickstart §4 rows 1-3 and 16-30 can be tried in game (row 30: window over the bag bar, opened with `B` while the pointer is over a covered bag button; nothing glows, or the glow ends as soon as the mouse moves).
+**Checkpoint**: All stories are implemented; quickstart §4 rows 1-3 and 16-30 can be tried in game (row 30: window over the bag bar, opened with `B` while the pointer is over a covered bag button; nothing glows, and moving the mouse away leaves nothing glowing; this also verifies `BaggerFrame:IsMouseOver()` inside its own `OnShow`).
 
 ---
 
@@ -135,11 +136,11 @@ bar: nothing glows (quickstart §4 rows 18-20).
 
 ### Phase Dependencies
 
-- **Gate (Phase 1)**: T001 first; G1/G1b/G2/G2b **block T002 and T004** (and through them every later task); G2c decides whether T006 goes ahead as designed.
+- **Gate (Phase 1)**: T001 first; G1/G1b/G2/G2b **block T002 and T004** (and through them every later task); G2c (covered button reported, 2026-12-23) led to the window check in T006 (research R3).
 - **Foundational (Phase 2)**: T002 after T001.
 - **US1 (Phase 3)**: T003 after T002; T004 after T002 and T003 (it calls `SetGlowBag`) and T001.
 - **US2 (Phase 4)**: T005 after T004.
-- **US3 (Phase 5)**: T006 after T004 and T001's G2c result.
+- **US3 (Phase 5)**: T006 after T004 and T001 (done; G2c result recorded and the fix approved).
 - **Polish (Phase 6)**: T007 and T008 after T006; T009 after T005-T008; T010 last.
 
 ### User Story Dependencies

@@ -100,10 +100,12 @@ that keeps the addon loading and the rest of the feature working.
     hovered one (FR-008: entering another button simply replaces it).
   - `Leave(source)`: clears only when `source` is the hovered one, so an out-of-order leave of the
     previous button during a fast sweep never clears the new one (SC-004).
-  - `Open(sourceUnderMouse)`: called from `BaggerFrame`'s `OnShow` hook with the result of a scan
-    of the found sources: the first one with `IsVisible()` and `IsMouseOver()` both true, else nil
-    (FR-011). This covers a click on the backpack button that opened the window, the `B` key with
-    the mouse resting on a button, and a window opened by the game.
+  - `Open(sourceUnderMouse)`: called from `BaggerFrame`'s `OnShow` hook with the result of
+    `underMouse()`: nil at once when the window itself reports `IsMouseOver()` (it covers whatever
+    bag button lies under the pointer, gate G2c); otherwise a scan of the found sources: the first
+    one with `IsVisible()` and `IsMouseOver()` both true, else nil (FR-011). This covers a click on
+    the backpack button that opened the window, the `B` key with the mouse resting on a button, and
+    a window opened by the game.
   - `Close()`: from `BaggerFrame`'s `OnHide` hook; clears both (FR-010).
   - `GlowBag(keyringBag)`: the bag to glow, or nil (window closed, nothing hovered, keyring source
     without a keyring).
@@ -111,22 +113,37 @@ that keeps the addon loading and the rest of the feature working.
   when the window appears under a resting mouse (and after `/reload` none has fired at all).
   `IsMouseOver()` is **VERIFIED** on this client (005 G2b) and needs no `GetMouseFocus` (absent,
   005). `IsVisible()` is required because `IsMouseOver()` tests the rectangle and a hidden button
-  could match it. The scan runs once per window open over at most 7 buttons. Keeping the tracker
+  could match it. The scan runs at most once per window open over at most 7 buttons. Keeping the tracker
   pure makes every transition testable with busted (constitution quality gate).
 - **Gate**: G2 confirms that, with the mouse resting on each bag bar button and the chat line sent
   with Enter, exactly that button's `IsMouseOver()` is true; G2b confirms `OnEnter`/`OnLeave`
   hooks fire on these buttons, including for the click that opens the bags.
-- **Risk - covered button**: `IsVisible()` + `IsMouseOver()` test the rectangle, not mouse focus.
-  If the window opens while the pointer rests on a bag button covered by another frame (e.g. the
-  Bagger window dragged over the bag bar), the scan reports that button although the mouse never
-  entered it; no `OnLeave` follows and the glow sticks (FR-007, SC-004). Gate G2c checks whether
-  the client reports a covered button; checklist row 30 checks the behaviour in game. Decision
-  rule: if G2c reports the covered button, the design must handle it before T006 (the scan-on-open
-  task) and the fix is proposed then; no unverified focus API (`GetMouseFocus`,
-  `GetMouseFoci`) is assumed to exist.
+- **Covered button (gate G2c, decided 2026-12-23)**: `IsVisible()` + `IsMouseOver()` test the
+  rectangle, not mouse focus. G2c showed that a bag button covered by the Bagger window still
+  reports `IsMouseOver()` in the window's `OnShow` (Gate results), so a plain scan would start a
+  glow the mouse never entered; no `OnLeave` would follow and the glow would stick (FR-007,
+  SC-004). **Fix (approved by the user)**: `underMouse()` first asks the window itself. If
+  `window:IsMouseOver()` is true it returns nil without scanning: the window covers whatever bag
+  button lies there, so nothing glows. Otherwise it scans the found buttons as above. The window
+  call is in `pcall` like the button calls; an error, or a window without an `IsMouseOver`
+  function, counts as "not over the window", so the scan still runs and FR-011 still works. The
+  `OnEnter`/`OnLeave` handling, the tracker and its API are unchanged; no new API, `OnUpdate`,
+  timer or event.
+  - Why the window's answer is usable in `OnShow`: `UI/Frame.lua`'s `Show` does no layout work and
+    `Refresh` keeps the layout current even while the window is hidden, so the window's size and
+    position are normally already set when `OnShow` runs; the window is mouse-enabled.
+    **UNVERIFIED**: `BaggerFrame:IsMouseOver()` read inside its own `OnShow` (G2c read only the
+    bag buttons' `IsMouseOver()` there). Checklist row 30 verifies it in game.
+  - **Accepted limitation (user informed)**: a bag button covered by *another* addon's frame when
+    the window opens can still glow by mistake, until the window closes or the mouse enters and
+    leaves a bag button. No verified mouse-focus API exists on this client to tell which frame is
+    on top; no unverified one (`GetMouseFocus`, `GetMouseFoci`) is assumed to exist.
 - **Alternatives considered**: remembering the last `OnEnter` while the window is closed and using
   it at open (wrong after `/reload` and after a leave that happened while closed; the scan is
-  exact); `GetMouseFoci` (not known to exist here; 005 found no `GetMouseFocus`).
+  exact); `GetMouseFoci` (not known to exist here; 005 found no `GetMouseFocus`); for the covered
+  button, checking every visible frame's strata and level against each bag button (unbounded work
+  over unknown frames, and still a guess about mouse focus); polling the mouse after open to end a
+  wrong glow (`OnUpdate`/timer, Principle IV, FR-018).
 
 ## R4 - Drawing the glow on pooled secure buttons (FR-002..FR-005, FR-014, FR-015)
 
@@ -210,7 +227,8 @@ and the glow texture in `UI/ItemButtons.lua`; both get mock-based specs like the
 ## R8 - Performance (FR-018, SC-003, Principle IV)
 
 - Enter/leave: one `SetGlowBag` call, at most 2 x 36 texture `Show`/`Hide` (one bag off, one on).
-- Window open: one scan of at most 7 buttons. Window close: one `SetGlowBag(nil)`.
+- Window open: one `IsMouseOver()` call on the window, then (only when the mouse is not on the
+  window) one scan of at most 7 buttons. Window close: one `SetGlowBag(nil)`.
 - `Update`: one comparison and one `Show`/`Hide` per slot per refresh.
 - Memory: at most one texture per pooled button (bounded by the pool), one tracker, one source list
   of at most 7 entries built at login. No caches, no per-event tables, no `OnUpdate`, no timers.
@@ -220,7 +238,8 @@ and the glow texture in `UI/ItemButtons.lua`; both get mock-based specs like the
 1. Which bag bar buttons does the client have, and under which global names (G1, G1b)?
 2. Does `IsMouseOver()` report the button under a resting mouse, and do `OnEnter`/`OnLeave` hooks
    fire on these buttons, also for the click that opens the bags (G2, G2b)?
-3. Does `IsMouseOver()` also report a bag button that another frame covers (G2c, R3 risk)?
+3. Does `IsMouseOver()` also report a bag button that another frame covers (G2c, R3)? Answered
+   2026-12-23: yes (Gate results); R3 handles it.
 4. Is there a keyring button at all? If not, the keyring is simply not a hover source (FR-022) and
    User Story 2's keyring scenario is recorded as "not applicable on this client".
 
@@ -255,7 +274,14 @@ hover source.
 and the mouse elsewhere, it reported no button.
 Not tested on the other buttons.
 
-**G2c - OPEN.** No result identified as the covered-button case yet. Blocks T006 only.
+**G2c - the covered button IS reported.** On 2026-12-23 the player dragged the Bagger window over
+a bag button, closed it, hooked `BaggerFrame`'s `OnShow` to print each bag bar button whose
+`IsMouseOver()` is true, rested the mouse on that (covered) button and opened the window with `B`
+on top of it. Output (14:26:13): `open over CharacterBag0Slot`, then `opened`. So `IsMouseOver()`
+reports a button covered by the Bagger window, and a plain scan on open would start a glow that
+sticks. Fix approved by the user the same day: `underMouse()` asks the window's own
+`IsMouseOver()` first (R3). `BaggerFrame:IsMouseOver()` inside its own `OnShow` was not read in
+this test; checklist row 30 verifies it. T006 goes ahead with the fix.
 
 **G2b - PASS.** `OnEnter` and `OnLeave` hooks fired on all seven buttons, one leave before the next
 enter, also in a fast sweep in both directions. (A first run printed every line twice, most likely
