@@ -1,0 +1,33 @@
+Bagger.toc
+  s_41cda076e07c97::t_beb1731c8e970e 20
+Logic/BagHover.lua
+  s_41cda076e07c97::t_151783e9052ca6 1-82
+specs/007-bag-hover-highlight/tasks.md
+  s_41cda076e07c97::t_10734d578b06f2 61
+tests/unit/baghover_spec.lua
+  s_7978dc89bad8c9::t_469013a0c25081 1-218
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a0eefaacbd08b42cb0437daa8b1fc0e00a2cac70",
+  "prompts": {},
+  "sessions": {
+    "s_41cda076e07c97": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c38ae112-24c3-44ec-86da-52d1b85eaa87",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    },
+    "s_7978dc89bad8c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-ace175e17a44003b2",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
