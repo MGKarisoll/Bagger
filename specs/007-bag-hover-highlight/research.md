@@ -132,8 +132,8 @@ that keeps the addon loading and the rest of the feature working.
   - Why the window's answer is usable in `OnShow`: `UI/Frame.lua`'s `Show` does no layout work and
     `Refresh` keeps the layout current even while the window is hidden, so the window's size and
     position are normally already set when `OnShow` runs; the window is mouse-enabled.
-    **UNVERIFIED**: `BaggerFrame:IsMouseOver()` read inside its own `OnShow` (G2c read only the
-    bag buttons' `IsMouseOver()` there). Checklist row 30 verifies it in game.
+    **VERIFIED** by behaviour, 2026-12-23: checklist row 30 passed with the window's own
+    `IsMouseOver()` read inside its `OnShow` (§ Checklist results).
   - **Accepted limitation (user informed)**: a bag button covered by *another* addon's frame when
     the window opens can still glow by mistake, until the window closes or the mouse enters and
     leaves a bag button. No verified mouse-focus API exists on this client to tell which frame is
@@ -302,3 +302,18 @@ Run on 2026-12-23 (T009, quickstart §1) at `f751cae`, compared with the start c
 | `git diff 5e847d4 HEAD -- Bagger.toc` | PASS: two added lines (`Logic/BagHover.lua`, `UI/BagBar.lua`); `## Version:` unchanged |
 | No new global, event, `OnUpdate`, timer, `SetScript`, setting, string or SavedVariables field (FR-018, FR-019) | PASS: read the diff of the `.lua` files outside `tests/` (`Core.lua`, `Logic/BagHover.lua`, `UI/BagBar.lua`, `UI/ItemButtons.lua`). Blizzard frames and the window get `HookScript` only; `_G` is only read; the new state is on `ns` modules, locals and `button.baggerGlow` |
 | `Logic/BagHover.lua` references no WoW API | PASS: it calls only Lua's `type` and `setmetatable`; bag bar frame names appear as strings, slot counts arrive as arguments |
+
+## Checklist results
+
+Run by the player on 2026-12-23 (T010, quickstart §4) with the build at `ba111d5`, on the WoW
+Forever client. The player reported the checklist as a whole: "all test cases are okay".
+
+- **Rows 1-30: PASS**, as reported. No row was reported as failed or as N/A. The player gave no
+  notes per row, so it is not known whether any row that depends on equipment or client options (10:
+  two specialty bags of one kind, 29: hiding the bag bar) could not be run.
+- **Look (rows 13-15)**: accepted; no change of colour or strength was asked for, so
+  `ns.BagHover.GLOW` stays as designed (R5).
+- **Covered button (row 30)**: PASS, so the window check of R3 works in game.
+- **Bag bar buttons (FR-022)**: the seven of gate G1 (backpack, four bag slots, reagent bag slot,
+  keyring).
+- **enUS (FR-020)**: no enUS run was reported. The code reads no localized text.

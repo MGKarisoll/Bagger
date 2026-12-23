@@ -70,7 +70,7 @@ by 001-006.
 
 | Principle | Result |
 |-----------|--------|
-| I. Client API fidelity | PASS - new client dependencies: the bag bar buttons' global names (verified by gates G1/G1b on 2026-12-23; a missing name is skipped, FR-021/FR-022), `Frame:HookScript` (used since 001), `Frame:IsMouseOver` (verified 005 G2b; on the bag buttons inside `BaggerFrame`'s `OnShow` by G2/G2c; on `BaggerFrame` itself inside its own `OnShow` not yet verified, checklist row 30, and called in `pcall` with "not over the window" as the fallback), `Frame:IsVisible`, `Texture:SetBlendMode` (called only when present). No Retail-only API (`C_Container`, `GetMouseFocus`/`GetMouseFoci`) is used. Nothing here needs a new `ns.Compat` entry: the only uncertain items are frame names, resolved by a nil-safe lookup in `UI/BagBar.lua`, and the keyring through the existing `ns.Compat.KeyringBag()`. |
+| I. Client API fidelity | PASS - new client dependencies: the bag bar buttons' global names (verified by gates G1/G1b on 2026-12-23; a missing name is skipped, FR-021/FR-022), `Frame:HookScript` (used since 001), `Frame:IsMouseOver` (verified 005 G2b; on the bag buttons inside `BaggerFrame`'s `OnShow` by G2/G2c; on `BaggerFrame` itself inside its own `OnShow` by checklist row 30, 2026-12-23, and called in `pcall` with "not over the window" as the fallback), `Frame:IsVisible`, `Texture:SetBlendMode` (called only when present). No Retail-only API (`C_Container`, `GetMouseFocus`/`GetMouseFoci`) is used. Nothing here needs a new `ns.Compat` entry: the only uncertain items are frame names, resolved by a nil-safe lookup in `UI/BagBar.lua`, and the keyring through the existing `ns.Compat.KeyringBag()`. |
 | II. Combat-safe, taint-free | PASS - `HookScript` on the bag bar buttons and `BaggerFrame` adds handlers without replacing Blizzard's; nothing is shown, hidden, moved or re-scripted on the bag bar or on the secure item buttons; the hover only shows/hides a Bagger-owned texture, the same operation as the existing dim overlay and brackets (verified in combat). No protected call. Item buttons stay `ContainerFrameItemButtonTemplate`. |
 | III. Non-destructive | PASS - visual only (FR-017); no item action, no change to bag button clicks or drag-and-drop (FR-016). Sort untouched. |
 | IV. Lightweight performance | PASS - event-driven (`OnEnter`/`OnLeave`/`OnShow`/`OnHide`); no polling; bounded work per hover and per open; at most one texture per pooled button, no caches. |
@@ -149,8 +149,8 @@ specs, WoW-facing code in `UI/`, login wiring in `Core.lua`.
   plain scan on open would start a glow the mouse never entered and that no `OnLeave` would end
   (FR-007, SC-004). Fix (approved by the user, research R3): `underMouse()` asks
   `window:IsMouseOver()` first and returns nil without scanning when it is true; an error or a
-  missing method counts as "not over the window" and the scan runs. Not yet verified in game:
-  `BaggerFrame:IsMouseOver()` inside its own `OnShow` (checklist row 30). Accepted limitation: a bag
+  missing method counts as "not over the window" and the scan runs. Verified in game by
+  checklist row 30 (2026-12-23). Accepted limitation: a bag
   button covered by another addon's frame can still glow by mistake until the window closes or the
   mouse enters and leaves a bag button; no verified focus API (`GetMouseFocus`, `GetMouseFoci`)
   exists on this client.
