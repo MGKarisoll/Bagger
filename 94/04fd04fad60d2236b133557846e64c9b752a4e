@@ -1,0 +1,23 @@
+UI/BagBar.lua
+  s_41cda076e07c97::t_221d62d1e5e9b9 23-42,77-78
+specs/007-bag-hover-highlight/tasks.md
+  s_41cda076e07c97::t_e7dc0c420c29f4 120
+tests/unit/bagbar_spec.lua
+  s_41cda076e07c97::t_d95ba65c10ac46 1-2,14,22-26,248-350
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9404fd04fad60d2236b133557846e64c9b752a4e",
+  "prompts": {},
+  "sessions": {
+    "s_41cda076e07c97": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c38ae112-24c3-44ec-86da-52d1b85eaa87",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
