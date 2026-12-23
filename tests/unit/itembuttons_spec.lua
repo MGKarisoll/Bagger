@@ -21,6 +21,7 @@ local function texture(name)
     function t.ClearAllPoints(self) self.anchors = nil end
     function t.SetTexCoord(self, ...) self.coords = { ... } end
     function t.SetColorTexture(self, r, g, b, a) self.color = { r, g, b, a } end
+    function t.SetBlendMode(self, mode) self.blend = mode end
     function t.Show(self) self.shown = true end
     function t.Hide(self) self.shown = false end
     function t.IsShown(self) return self.shown end
@@ -73,6 +74,7 @@ end
 local function newNs(compat)
     local ns = load.load("Compat.lua", {})
     load.load("Logic/SlotLook.lua", ns)
+    load.load("Logic/BagHover.lua", ns)
     -- The shipped border and quality art (gate results) is tested in slotlook_spec; here a case
     -- that wants art sets its own list, and the others get the plain pieces.
     ns.SlotLook.CANDIDATES.border = {}
@@ -473,6 +475,232 @@ describe("ItemButtons", function()
             assert.is_true(b.baggerFrame:IsShown())
             assert.equals(4, shownCount(b))
             assert.same({ 0, 0.4, 0.9, 1 }, marks(b)[1].color)
+        end)
+    end)
+
+    describe("bag glow (007)", function()
+        local IB, ns, layoutCalls
+        -- A pool button that records every layout call made on it.
+        local function poolButton(parent)
+            local b = button()
+            b.parent = parent
+            for _, name in ipairs({ "Show", "Hide", "SetShown", "SetPoint", "ClearAllPoints", "SetAllPoints" }) do
+                b[name] = function() layoutCalls[#layoutCalls + 1] = name end
+            end
+            function b.SetParent(self, p)
+                self.parent = p
+                layoutCalls[#layoutCalls + 1] = "SetParent"
+            end
+            function b.GetParent(self) return self.parent end
+            function b.SetID(self, id)
+                self.id = id
+                layoutCalls[#layoutCalls + 1] = "SetID"
+            end
+            return b
+        end
+        local function holder()
+            local f = {}
+            function f.SetID() end
+            function f.SetSize() end
+            function f.SetParent() end
+            return f
+        end
+
+        before_each(function()
+            layoutCalls = {}
+            _G.UIParent = {}
+            _G.InCombatLockdown = function() return false end
+            _G.CreateFrame = function(kind, _, parent)
+                if kind == "Button" then
+                    return poolButton(parent)
+                end
+                return holder()
+            end
+            ns = newNs()
+            IB = ns.ItemButtons
+        end)
+        after_each(function()
+            _G.UIParent, _G.InCombatLockdown, _G.CreateFrame = nil, nil, nil
+        end)
+
+        -- Bound buttons of `bag`; odd slots are filled, even slots empty.
+        local function bind(bag, size)
+            local out = {}
+            for slot = 1, size do
+                local b = IB.Acquire(bag, slot)
+                local facts = slot % 2 == 1 and { texture = "t", count = 1 } or nil
+                IB.Update(b, { bag = bag, slot = slot, facts = facts })
+                out[slot] = b
+            end
+            return out
+        end
+        local function glowing(b)
+            return b.baggerGlow ~= nil and b.baggerGlow.shown
+        end
+        local function assertGlow(list, expected)
+            for _, b in ipairs(list) do
+                assert.equals(expected, glowing(b))
+            end
+        end
+        local function glowTextures(b)
+            local n = 0
+            for _, t in ipairs(b.allTex or {}) do
+                if t.layerName == "OVERLAY" and t.sublevel == 7 then n = n + 1 end
+            end
+            return n
+        end
+
+        it("shows the glow on every bound button of the hovered bag only, then moves it", function()
+            local one, two, three = bind(1, 4), bind(2, 4), bind(3, 4)
+            IB.SetGlowBag(1)
+            assert.equals(1, IB.glowBag)
+            assertGlow(one, true)
+            assertGlow(two, false)
+            assertGlow(three, false)
+            IB.SetGlowBag(2)
+            assert.equals(2, IB.glowBag)
+            assertGlow(one, false)
+            assertGlow(two, true)
+            assertGlow(three, false)
+            IB.SetGlowBag(nil)
+            assert.is_nil(IB.glowBag)
+            assertGlow(two, false)
+        end)
+
+        it("does nothing when the bag is unchanged", function()
+            local list = bind(1, 2)
+            IB.SetGlowBag(1)
+            list[1].baggerGlow:Hide()
+            IB.SetGlowBag(1)
+            assert.is_false(glowing(list[1]))
+        end)
+
+        it("shows nothing for a bag with no bound button", function()
+            local list = bind(1, 2)
+            assert.has_no.errors(function() IB.SetGlowBag(4) end)
+            assertGlow(list, false)
+            assert.equals(4, IB.glowBag)
+        end)
+
+        it("follows Update: on for rec.bag == glowBag, off otherwise", function()
+            local b = button()
+            IB.SetGlowBag(2)
+            IB.Update(b, { bag = 2, slot = 1 })
+            assert.is_true(glowing(b))
+            IB.Update(b, { bag = 3, slot = 1 })
+            assert.is_false(glowing(b))
+            IB.Update(b, { bag = 2, slot = 1, facts = { texture = "t", count = 1 } })
+            assert.is_true(glowing(b))
+        end)
+
+        it("is on exactly the hovered bag's slots after a redraw with released and new slots", function()
+            local one, two = bind(1, 3), bind(2, 3)
+            IB.SetGlowBag(1)
+            local released = one[3]
+            IB.Release(1, 3)
+            assert.is_false(glowing(released))
+            local added = bind(2, 4)
+            assertGlow(added, false)
+            assertGlow(bind(1, 2), true)
+            assert.equals(two[1], added[1])
+        end)
+
+        it("is hidden by Clear", function()
+            local b = button()
+            IB.SetGlowBag(0)
+            IB.Update(b, { bag = 0, slot = 1 })
+            IB.Clear(b)
+            assert.is_false(glowing(b))
+        end)
+
+        it("is not created before it is first needed", function()
+            local list = bind(1, 2)
+            IB.SetGlowBag(2)
+            IB.Clear(list[2])
+            IB.SetGlowBag(nil)
+            for _, b in ipairs(list) do
+                assert.is_nil(b.baggerGlow)
+                assert.equals(0, glowTextures(b))
+            end
+        end)
+
+        it("is created once per button, on OVERLAY 7, inset and styled by GLOW", function()
+            local GLOW = ns.BagHover.GLOW
+            local b = bind(1, 1)[1]
+            IB.SetGlowBag(1)
+            IB.SetGlowBag(nil)
+            IB.SetGlowBag(1)
+            IB.Update(b, { bag = 1, slot = 1 })
+            assert.equals(1, glowTextures(b))
+            local glow = b.baggerGlow
+            assert.same({ "OVERLAY", 7 }, { glow.layerName, glow.sublevel })
+            assert.same({ { "TOPLEFT", b, "TOPLEFT", GLOW.inset, -GLOW.inset },
+                { "BOTTOMRIGHT", b, "BOTTOMRIGHT", -GLOW.inset, GLOW.inset } }, glow.anchors)
+            assert.same({ GLOW.r, GLOW.g, GLOW.b, GLOW.a }, glow.color)
+            assert.equals(GLOW.blend, glow.blend)
+        end)
+
+        it("works with a texture that has no SetBlendMode", function()
+            local b = button()
+            local orig = b.CreateTexture
+            function b.CreateTexture(self, ...)
+                local t = orig(self, ...)
+                t.SetBlendMode = nil
+                return t
+            end
+            IB.SetGlowBag(0)
+            assert.has_no.errors(function() IB.Update(b, { bag = 0, slot = 1 }) end)
+            assert.is_true(glowing(b))
+        end)
+
+        it("leaves quality mark, brackets, count, icon and dimming as they were", function()
+            ns.Categories = { byKey = { MISC = { color = { r = 0, g = 0, b = 1 } } } }
+            _G.ITEM_QUALITY_COLORS = { [3] = { r = 0, g = 0.4, b = 0.9 } }
+            finally(function() _G.ITEM_QUALITY_COLORS = nil end)
+            local filled = { bag = 1, slot = 1, category = "MISC",
+                facts = { texture = "t", count = 3, quality = 3 } }
+            local empty = { bag = 1, slot = 2, specialty = true }
+            local function state(b)
+                local out = {}
+                for _, t in ipairs(b.allTex) do
+                    if t ~= b.baggerGlow then
+                        out[#out + 1] = { t.layerName, t.sublevel or false, t.shown, t.tex or false, t.color or false }
+                    end
+                end
+                return out, b.created.text, b.created.shown
+            end
+            for _, r in ipairs({ filled, empty }) do
+                local b = button()
+                IB.SetGlowBag(nil)
+                IB.Update(b, r)
+                local before = { state(b) }
+                IB.SetGlowBag(1)
+                IB.Update(b, r)
+                assert.is_true(glowing(b))
+                assert.same(before, { state(b) })
+            end
+        end)
+
+        it("never calls a layout method on the button itself", function()
+            local list = bind(1, 2)
+            layoutCalls = {}
+            IB.SetGlowBag(1)
+            IB.Update(list[1], { bag = 1, slot = 1 })
+            IB.Clear(list[2])
+            IB.SetGlowBag(nil)
+            assert.same({}, layoutCalls)
+        end)
+
+        it("skips a button without CreateTexture", function()
+            local b = IB.Acquire(1, 1)
+            b.CreateTexture = nil
+            assert.has_no.errors(function()
+                IB.SetGlowBag(1)
+                IB.Update(b, { bag = 1, slot = 1 })
+                IB.Clear(b)
+                IB.SetGlowBag(nil)
+            end)
+            assert.is_nil(b.baggerGlow)
         end)
     end)
 
