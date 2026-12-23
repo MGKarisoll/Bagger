@@ -444,7 +444,7 @@ end
 
 local function overlayOf(button)
     local overlay = button.baggerOverlay
-    if not overlay then
+    if not overlay and button.CreateTexture then
         overlay = button:CreateTexture(nil, "OVERLAY", nil, 6)
         overlay:SetAllPoints(button)
         solid(overlay, 0, 0, 0, 0.55)
@@ -642,8 +642,53 @@ local function setIcon(button, texture, desaturated)
     end
 end
 
--- Empties the visible state of a button (icon, count, quality mark, dimming): used on Release so
--- a pooled button never shows a stale item.
+-- Bag glow (007, research R4, R5): one additive wash over the icon area of every slot of the
+-- hovered bag, OVERLAY above the dimming (6). Created the first time a slot must show it. Only
+-- this texture is touched, never the button itself, so it may change in combat. UNVERIFIED IN GAME.
+local function setGlow(button, shown)
+    local glow = button.baggerGlow
+    if not shown then
+        if glow then
+            glow:Hide()
+        end
+        return
+    end
+    if not glow then
+        if not button.CreateTexture then
+            return
+        end
+        local style = ns.BagHover.GLOW
+        glow = button:CreateTexture(nil, "OVERLAY", nil, style.sublevel)
+        glow:SetPoint("TOPLEFT", button, "TOPLEFT", style.inset, -style.inset)
+        glow:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -style.inset, style.inset)
+        solid(glow, style.r, style.g, style.b, style.a)
+        if glow.SetBlendMode then
+            glow:SetBlendMode(style.blend)
+        end
+        button.baggerGlow = glow
+    end
+    glow:Show()
+end
+
+local function setBagGlow(bag, shown)
+    for _, button in pairs(bound[bag] or {}) do
+        setGlow(button, shown)
+    end
+end
+
+-- Moves the glow to the slots of `bag` (nil: no glow). `Update` keeps it on redrawn slots.
+function ItemButtons.SetGlowBag(bag)
+    local old = ItemButtons.glowBag
+    if bag == old then
+        return
+    end
+    setBagGlow(old, false)
+    setBagGlow(bag, true)
+    ItemButtons.glowBag = bag
+end
+
+-- Empties the visible state of a button (icon, count, quality mark, dimming, bag glow): used on
+-- Release so a pooled button never shows a stale item.
 function ItemButtons.Clear(button)
     setIcon(button, nil, false)
     setCount(button, 0)
@@ -652,6 +697,7 @@ function ItemButtons.Clear(button)
         button.baggerOverlay:Hide()
     end
     setBrackets(button, nil, nil)
+    setGlow(button, false)
 end
 
 local function setCooldown(button, bag, slot)
@@ -671,9 +717,9 @@ local function setCooldown(button, bag, slot)
     end
 end
 
--- Icon, count, quality mark, lock desaturation, cooldown and specialty dimming, set directly on
--- the resolved children (no Blizzard helper that assumes named children). Textures only, so it is
--- safe in combat.
+-- Icon, count, quality mark, lock desaturation, cooldown, specialty dimming and bag glow, set
+-- directly on the resolved children (no Blizzard helper that assumes named children). Textures
+-- only, so it is safe in combat.
 function ItemButtons.Update(button, rec)
     local facts = rec.facts
     ItemButtons.SuppressTemplateArt(button)
@@ -685,9 +731,12 @@ function ItemButtons.Update(button, rec)
     setCooldown(button, rec.bag, rec.slot)
     setBrackets(button, facts, rec.category)
     local overlay = overlayOf(button)
-    if facts == nil and rec.specialty == true then
-        overlay:Show()
-    else
-        overlay:Hide()
+    if overlay then
+        if facts == nil and rec.specialty == true then
+            overlay:Show()
+        else
+            overlay:Hide()
+        end
     end
+    setGlow(button, ItemButtons.glowBag ~= nil and rec.bag == ItemButtons.glowBag)
 end
