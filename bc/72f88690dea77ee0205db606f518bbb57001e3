@@ -1,0 +1,41 @@
+specs/007-bag-hover-highlight/checklists/requirements.md
+  s_41cda076e07c97::t_1997b0758575a6 1-46
+specs/007-bag-hover-highlight/data-model.md
+  s_41cda076e07c97::t_1e538c6304084f 1-71
+specs/007-bag-hover-highlight/plan.md
+  s_41cda076e07c97::t_2774181590b5ee 1-155
+specs/007-bag-hover-highlight/quickstart.md
+  s_41cda076e07c97::t_9633633f0d7205 1-150
+specs/007-bag-hover-highlight/research.md
+  s_41cda076e07c97::t_29b05f9908c5b5 1-263
+specs/007-bag-hover-highlight/spec.md
+  s_41cda076e07c97::t_937ff8d5948918 1-317
+specs/007-bag-hover-highlight/contracts/bag-hover.md
+  s_53d7a2fa39b060::t_5d52d23dae30db 1-88
+specs/007-bag-hover-highlight/tasks.md
+  s_53d7a2fa39b060::t_b31d16ce64df66 1-201
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bc72f88690dea77ee0205db606f518bbb57001e3",
+  "prompts": {},
+  "sessions": {
+    "s_41cda076e07c97": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c38ae112-24c3-44ec-86da-52d1b85eaa87",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    },
+    "s_53d7a2fa39b060": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-abd4183c493f9a8d6",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
