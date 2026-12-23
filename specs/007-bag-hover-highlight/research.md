@@ -287,3 +287,18 @@ this test; checklist row 30 verifies it. T006 goes ahead with the fix.
 enter, also in a fast sweep in both directions. (A first run printed every line twice, most likely
 because the hook command had been run twice.) The player confirmed that the buttons'
 tooltips and clicks stayed as usual.
+
+## Offline check results
+
+Run on 2026-12-23 (T009, quickstart §1) at `f751cae`, compared with the start commit `5e847d4`
+(release 0.2.3). Nothing here was verified in game; that is T010 (quickstart §4).
+
+| Check | Result |
+|---|---|
+| `luacheck .` | PASS: 0 warnings, 0 errors in 46 files |
+| `busted` | PASS: 759 successes, 0 failures, 0 errors, 0 pending |
+| `git diff 5e847d4 HEAD -- tests/unit` | PASS: only `baghover_spec.lua` and `bagbar_spec.lua` (new), `itembuttons_spec.lua` and `core_spec.lua` (changed) |
+| Diff of `Compat.lua`, `Inventory.lua`, `Sorter.lua`, `Logic/{Layout,Sort,Hooks,DB}.lua`, `UI/{Frame,Legend,Skin}.lua`, `Locale/`, `.luacheckrc` | PASS: empty |
+| `git diff 5e847d4 HEAD -- Bagger.toc` | PASS: two added lines (`Logic/BagHover.lua`, `UI/BagBar.lua`); `## Version:` unchanged |
+| No new global, event, `OnUpdate`, timer, `SetScript`, setting, string or SavedVariables field (FR-018, FR-019) | PASS: read the diff of the `.lua` files outside `tests/` (`Core.lua`, `Logic/BagHover.lua`, `UI/BagBar.lua`, `UI/ItemButtons.lua`). Blizzard frames and the window get `HookScript` only; `_G` is only read; the new state is on `ns` modules, locals and `button.baggerGlow` |
+| `Logic/BagHover.lua` references no WoW API | PASS: it calls only Lua's `type` and `setmetatable`; bag bar frame names appear as strings, slot counts arrive as arguments |
