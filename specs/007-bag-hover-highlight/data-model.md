@@ -38,7 +38,7 @@ Invariant: `source == nil` whenever `shown == false` (FR-009, FR-010). At most o
 
 | Event (caller) | Method | Result |
 |----------------|--------|--------|
-| `BaggerFrame` `OnShow` (`UI/BagBar.lua`) | `Open(underMouse)` | `shown = true`, `source = underMouse` (nil when no visible source reports `IsMouseOver()`) (FR-011) |
+| `BaggerFrame` `OnShow` (`UI/BagBar.lua`) | `Open(underMouse)` | `shown = true`, `source = underMouse` (nil when the window itself reports `IsMouseOver()`, since it covers any bag button there (research R3, G2c), or when no visible source reports `IsMouseOver()`) (FR-011) |
 | `BaggerFrame` `OnHide` | `Close()` | `shown = false`, `source = nil` (FR-010) |
 | source button `OnEnter` | `Enter(s)` | if `shown`: `source = s` (replaces any other, FR-008); else nothing (FR-009) |
 | source button `OnLeave` or `OnHide` | `Leave(s)` | if `source == s`: `source = nil` (FR-007); else nothing (late leave of a previous button) |

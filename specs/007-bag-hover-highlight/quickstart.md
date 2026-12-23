@@ -28,7 +28,11 @@ Expected new or changed unit coverage (summary; `tasks.md` holds the full case l
   `CreateTexture`; the button's own `Show`/`Hide`/`SetPoint` are never called by these paths.
 - `BagBar.Install`: missing globals and frames without `HookScript`/`IsMouseOver` are skipped
   without error; hooks are installed once; `OnShow` picks the first source that is visible and
-  under the mouse; a hidden source under the mouse is ignored; the window's `OnHide` clears the
+  under the mouse; a hidden source under the mouse is ignored; with the mouse over the window and
+  over a source button it covers, `OnShow` gives `SetGlowBag(nil)` and scans no button; with the
+  mouse on a source button outside the window (window `IsMouseOver` false), that bag glows; a
+  window `IsMouseOver` that errors, or a window without `IsMouseOver`, still lets the scan run (the
+  button under the mouse glows); the window's `OnHide` clears the
   glow; a source button's `OnHide` acts as its leave; enter while the window is hidden changes
   nothing.
 - `Core`: the login step list has `BagBar.Install` right after `UI.InstallHooks`
@@ -78,13 +82,13 @@ Expected: exactly the hovered button's name, then `done`; only `done` in empty s
 /run for _,n in ipairs(BN) do local b=_G[n] if b and b:IsVisible() and b:IsMouseOver() then print("under mouse:",n) end end print("done")
 ```
 
-**G2c - A covered bag button.** Open the Bagger window (`B`) and drag it by its title bar so that
-it covers at least one bag bar button. Type the G2 line in the chat, rest the mouse on the Bagger
-window where it covers that button, and press Enter without moving the mouse. Report the printed
-lines and which button was covered. Expected (the safe answer): only `done`. If the covered
-button's name is printed, `IsMouseOver()` ignores covering frames and the scan on open could leave a
-glow that never ends (research R3 risk): the design is then fixed before T006 (the scan on open).
-Drag the window back afterwards.
+**G2c - A covered bag button. RESOLVED 2026-12-23** (research § Gate results). The player dragged
+the Bagger window over a bag button, closed it, hooked `BaggerFrame`'s `OnShow` to print each bag
+bar button whose `IsMouseOver()` is true, rested the mouse on the covered button and opened the
+window with `B`. The hook printed `open over CharacterBag0Slot`: `IsMouseOver()` ignores covering
+frames. The design was fixed before T006: `underMouse()` returns nil when the window itself is
+under the mouse (research R3); checklist row 30 verifies it in game. The line below is the G2
+form of the test, kept for reference; it need not be run again.
 
 ```text
 /run for _,n in ipairs(BN) do local b=_G[n] if b and b:IsVisible() and b:IsMouseOver() then print("under mouse:",n) end end print("done")
@@ -103,8 +107,8 @@ remove the test hooks.
 If a name is missing in G1 but G1b shows a matching button under another name, the name tables in
 research R1, `contracts/bag-hover.md` (§ `ns.BagHover`, `Sources`) and §1 above are corrected
 before implementation (`Logic/BagHover.lua` does not exist yet). If `GetBagID()` in G1 contradicts
-the bag numbers of research R1, report it: the mapping is corrected the same way. If G2c prints
-the covered button, the fix is proposed and agreed before T006.
+the bag numbers of research R1, report it: the mapping is corrected the same way. G2c printed the
+covered button; the agreed fix (research R3) is part of T006.
 
 ### Non-blocking
 
@@ -147,4 +151,4 @@ R5 on that slot. For each row record PASS / FAIL / N/A and notes.
 | 27 | Bank, vendor and mailbox each open with the window: hover bag bar buttons, then the bank's bag buttons | Bag bar works as in rows 4-6; bank bag buttons make nothing glow | edge case |
 | 28 | With no bag hovered, compare layout, footer, legend and a Sort result with the previous version | Identical | SC-007, FR-019 |
 | 29 | If the client lets you hide or collapse the bag bar: do it while the window is open | No error; nothing stays glowing | edge case, FR-021 |
-| 30 | Drag the window so it covers the bag bar, close it, rest the pointer where the window will cover a bag button and open it with `B` | Nothing glows, or any glow ends as soon as the mouse moves; never a glow that stays | FR-007, FR-011, SC-004 (research R3 risk) |
+| 30 | Drag the window so it covers the bag bar, close it, rest the pointer where the window will cover a bag button and open it with `B` | Nothing glows; moving the mouse away (off the window and the bag bar) leaves nothing glowing. This also verifies `BaggerFrame:IsMouseOver()` inside its own `OnShow` (UNVERIFIED until this row passes). Another addon's frame covering a bag button is out of scope (accepted limitation, research R3) | FR-007, FR-011, SC-004 (research R3, G2c) |

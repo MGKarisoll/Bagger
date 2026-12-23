@@ -64,8 +64,12 @@ ns.BagBar.found          -- array of { source = HoverSource, button = frame }, f
 3. `ns.UI.BuildFrame():HookScript("OnShow", ...)` -> `tracker:Open(underMouse())` then apply;
    `HookScript("OnHide", ...)` -> `tracker:Close()` then apply.
 
-`underMouse()`: the first kept entry whose `button:IsVisible()` and `button:IsMouseOver()` are both
-true (each call in `pcall`), else nil. `apply`: `ns.ItemButtons.SetGlowBag(tracker:GlowBag(ns.Compat.KeyringBag()))`.
+`underMouse()`: nil, without scanning, when the window itself reports `window:IsMouseOver()` true
+(the window covers whatever bag button lies under the pointer, so nothing glows; research R3, gate
+G2c); otherwise the source of the first kept entry whose `button:IsVisible()` and
+`button:IsMouseOver()` are both true, else nil. Every call is in `pcall`; an error counts as false.
+A window call that errors, or a window without an `IsMouseOver` function, counts as "not over the
+window", so the scan still runs (FR-011). `apply`: `ns.ItemButtons.SetGlowBag(tracker:GlowBag(ns.Compat.KeyringBag()))`.
 
 Never: `SetScript` on a Blizzard frame, showing/hiding/moving a bag bar button, touching
 `GameTooltip`, `OnUpdate`, timers, new events.
