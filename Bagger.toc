@@ -15,6 +15,7 @@ Logic/Layout.lua
 Logic/Theme.lua
 Logic/SlotLook.lua
 Logic/Sort.lua
+Logic/Empty.lua
 Logic/DB.lua
 Logic/Hooks.lua
 Logic/BagHover.lua
