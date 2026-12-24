@@ -36,6 +36,26 @@ function Empty.Count(slots, bag)
     return occupied, total
 end
 
+-- The number of slots of `bag` when it is an ordinary bag with no item in it; nil when it holds an
+-- item, is a specialty bag or the keyring, or is not there (research R13).
+function Empty.EmptySize(slots, bag)
+    if type(bag) ~= "number" then
+        return nil
+    end
+    local occupied, total = Empty.Count(slots, bag)
+    if occupied > 0 or total == 0 then
+        return nil
+    end
+    for i = 1, #slots do
+        local slot = slots[i]
+        if type(slot) == "table" and slot.bag == bag
+            and (slot.specialty == true or slot.keyring == true) then
+            return nil
+        end
+    end
+    return total
+end
+
 -- Planner (research R4) ---------------------------------------------------------------------------
 
 -- The clicked bag's occupied slots and the slots of the other carried bags, both in list order,
