@@ -11,7 +11,9 @@ sys.dont_write_bytecode = True
 
 FLOW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "flow.py")
 BRANCH = "008-foo"
-SKILLS = ["specify", "clarify", "plan", "tasks", "analyze", "implement", "converge"]
+SKILLS = [
+    "specify", "clarify", "plan", "checklist", "tasks", "analyze", "implement", "converge",
+]
 
 
 class FlowTest(unittest.TestCase):
@@ -26,6 +28,7 @@ class FlowTest(unittest.TestCase):
             self.write(f".claude/skills/speckit-{skill}/SKILL.md", "x", self.main)
         self.write(".specify/templates/spec-template.md", "# [FEATURE NAME]\n", self.main)
         self.write(".specify/templates/plan-template.md", "# [FEATURE]\n", self.main)
+        self.write(".specify/templates/checklist-template.md", "# [CHECKLIST TYPE]\n", self.main)
         self.git("add", "-A")
         self.git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x")
         self.git("worktree", "add", "-q", "-b", BRANCH, self.tree)
@@ -79,12 +82,14 @@ class FlowTest(unittest.TestCase):
                            json.dumps({"feature_directory": f"specs/{BRANCH}"}))
             elif phase == "plan":
                 self.write(f"specs/{BRANCH}/plan.md", "# Foo\n")
+            elif phase == "checklist":
+                self.write(f"specs/{BRANCH}/checklists/ux.md", "- [ ] CHK001 Is it clear?\n")
             elif phase == "tasks":
                 self.write(f"specs/{BRANCH}/tasks.md", "- [ ] T001 Do it\n")
             elif phase == "implement":
                 self.write(f"specs/{BRANCH}/tasks.md", "- [x] T001 Do it\n")
             self.ok("complete", phase, *(["--no-critical"] if phase == "analyze" else []))
-            approval = {"clarify": "spec", "plan": "plan", "analyze": "tasks"}.get(phase)
+            approval = {"clarify": "spec", "checklist": "plan", "analyze": "tasks"}.get(phase)
             if approval:
                 self.ok("approve", approval)
             if phase == last:
@@ -171,6 +176,9 @@ class FlowTest(unittest.TestCase):
         self.allowed("plan")
         self.blocked("tasks", "plan is not complete")
         self.ok("complete", "plan")
+        self.blocked("tasks", "checklist is not complete")
+        self.allowed("checklist")
+        self.ok("complete", "checklist")
         self.blocked("tasks", "not approved the plan")
 
     def test_completing_again_resets_later_ones(self):
@@ -187,9 +195,28 @@ class FlowTest(unittest.TestCase):
         self.refused("T002", "complete", "implement")
         self.blocked("converge", "implement is not complete")
 
-    def test_checklist_is_optional(self):
+    def test_checklist_needs_earlier_phases(self):
         self.run_until("specify")
-        self.blocked("checklist", "plan is not complete")
+        self.blocked("checklist", "clarify is not complete")
+
+    def test_tasks_need_the_checklist(self):
+        self.run_until("plan")
+        self.refused("checklist is not complete", "approve", "plan")
+        self.blocked("tasks", "checklist is not complete")
+
+    def test_checklist_output(self):
+        self.run_until("plan")
+        self.allowed("checklist")
+        folder = f"specs/{BRANCH}/checklists"
+        self.refused("no checklist besides", "complete", "checklist")
+        self.write(f"{folder}/requirements.md", "- [x] CHK001 Built in\n")
+        self.refused("no checklist besides", "complete", "checklist")
+        self.write(f"{folder}/ux.md", "# UX\n")
+        self.refused("no items", "complete", "checklist")
+        self.write(f"{folder}/ux.md", "# [CHECKLIST TYPE]\n- [ ] CHK001 Is it clear?\n")
+        self.refused("placeholders", "complete", "checklist")
+        self.write(f"{folder}/ux.md", "# UX\n- [ ] CHK001 Is it clear? [Clarity]\n")
+        self.ok("complete", "checklist")
 
     def test_phase_without_a_skill_is_not_required(self):
         self.run_until("specify")

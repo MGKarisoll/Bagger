@@ -20,15 +20,15 @@ import re
 import subprocess
 import sys
 
-PHASES = ["specify", "clarify", "plan", "tasks", "analyze", "implement", "converge"]
+PHASES = [
+    "specify", "clarify", "plan", "checklist", "tasks", "analyze", "implement", "converge",
+]
 # Approval -> the phase whose result the user approves.
-APPROVALS = {"spec": "clarify", "plan": "plan", "tasks": "analyze"}
+APPROVALS = {"spec": "clarify", "plan": "checklist", "tasks": "analyze"}
 # Phase -> the approval it needs before it starts.
 NEEDS_APPROVAL = {"plan": "spec", "tasks": "plan", "implement": "tasks"}
 # These may also run on a per-task branch (NNN-TXXX-description).
 TASK_BRANCH_PHASES = ("implement", "converge")
-# Optional phases: checked for place and prerequisite, not recorded. Phase -> prerequisite.
-OPTIONAL = {"checklist": "plan"}
 AGENT_NAME = re.compile(r"^speckit-([a-z]+)-agent$")
 
 
@@ -137,10 +137,7 @@ def check_feature_json(root, state):
 
 
 def check_order(root, state, phase):
-    if phase in OPTIONAL:
-        before = [OPTIONAL[phase]]
-    else:
-        before = PHASES[: PHASES.index(phase)]
+    before = PHASES[: PHASES.index(phase)]
     required = required_phases(root)
     missing = [p for p in before if p in required and p not in state["done"]]
     if missing:
@@ -184,6 +181,24 @@ def check_filled_in(root, feature_dir, name):
     return text
 
 
+def check_checklist(root, feature_dir):
+    """At least one checklist besides requirements.md, which Specify writes itself."""
+    directory = os.path.join(feature_dir, "checklists")
+    names = sorted(os.listdir(directory)) if os.path.isdir(directory) else []
+    names = [name for name in names if name.endswith(".md") and name != "requirements.md"]
+    if not names:
+        raise FlowError(f"{directory} has no checklist besides requirements.md.")
+    template = os.path.join(root, ".specify", "templates", "checklist-template.md")
+    unfilled = placeholders(read_text(template)) if os.path.isfile(template) else set()
+    for name in names:
+        text = read_text(os.path.join(directory, name))
+        if not re.search(r"^\s*- \[[ xX]\] CHK\d+\b", text, flags=re.M):
+            raise FlowError(f"{name} has no items of the form `- [ ] CHK001 ...`.")
+        left = sorted(placeholders(text) & unfilled)
+        if left:
+            raise FlowError(f"{name} still has template placeholders: {', '.join(left[:5])}")
+
+
 def task_lines(feature_dir):
     text = read_text(os.path.join(feature_dir, "tasks.md"))
     tasks = re.findall(r"^\s*- \[([ xX])\] (T\d+)\b", text, flags=re.M)
@@ -201,6 +216,8 @@ def check_output(root, state, phase, no_critical):
             raise FlowError("spec.md still has [NEEDS CLARIFICATION] markers.")
     elif phase == "plan":
         check_filled_in(root, feature_dir, "plan")
+    elif phase == "checklist":
+        check_checklist(root, feature_dir)
     elif phase == "tasks":
         task_lines(feature_dir)
     elif phase == "analyze":
@@ -253,16 +270,15 @@ def cmd_init(root, args):
 
 
 def start(root, phase):
-    if phase not in PHASES and phase not in OPTIONAL:
+    if phase not in PHASES:
         raise FlowError(f"Unknown phase: {phase}.")
     state = load(root)
     check_place(root, state, phase)
     check_order(root, state, phase)
-    if phase in PHASES:
-        reset_from(state, phase)
-        if phase not in state["started"]:
-            state["started"].append(phase)
-        save(root, state)
+    reset_from(state, phase)
+    if phase not in state["started"]:
+        state["started"].append(phase)
+    save(root, state)
 
 
 def cmd_start(root, args):
@@ -351,7 +367,7 @@ def main():
     init.add_argument("--feature-dir")
     init.add_argument("--reset", action="store_true")
     commands.add_parser("status")
-    commands.add_parser("start").add_argument("phase", choices=PHASES + list(OPTIONAL))
+    commands.add_parser("start").add_argument("phase", choices=PHASES)
     complete = commands.add_parser("complete")
     complete.add_argument("phase", choices=PHASES)
     complete.add_argument("--no-critical", action="store_true")
