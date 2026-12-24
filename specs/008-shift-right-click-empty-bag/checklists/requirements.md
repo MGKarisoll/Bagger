@@ -37,3 +37,6 @@
   emptying click stops the active run (FR-014); a stack counts as one item in the message (FR-016);
   no message after a complete emptying (FR-018); no tooltip hint on the bag buttons (Assumptions).
 - FR-022 needs an in-game check by the player before implementation starts.
+- Amended 2026-12-24 after the player's test in the game (FR-007, FR-021, FR-024 to FR-027, SC-001,
+  SC-008 to SC-011, US4 to US6); all items were checked again and still pass. FR-022 was met before
+  the first implementation and needs no new check for the amendment.

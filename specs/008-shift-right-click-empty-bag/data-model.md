@@ -9,7 +9,7 @@ Runtime only. `BaggerDB`, its version and its migrations do not change. `BagSlot
 |---|---|
 | clicked bag | bag ID of the button's `HoverSource.bag` when it is a number >= 1 (`ns.BagHover.CanEmpty`): 1-4 and the reagent bag 5. Backpack (0) and `KEYRING` are excluded (FR-003) |
 | source slots | records with `bag == clicked bag`, occupied, in slot order |
-| destination slots | records with another `bag` and `keyring ~= true`, in bag order |
+| destination slots | records with another `bag` and `keyring ~= true`, in bag order; for a free ordinary slot the backpack (bag 0) comes after all others (research R10) |
 | specialty destination | `rec.specialty == true`; takes an item when `rec.reagentBag` and `facts.isReagent`, else when `ns.Sort.Accepts(rec.family, facts.itemFamily)` |
 | ordinary destination | `rec.specialty ~= true`; takes every item |
 | partial stack | same `itemID`, `count < maxStack` of the moved item |
@@ -70,6 +70,30 @@ Stop reasons are those of 003 and the new `SPELL` (emptying only): `COMBAT`, `CO
 `heldTick`: the `GetTime()` value for which the window keeps its visibility, or nil. Set by
 `Hold(now)`; ignored as soon as `now` differs. Never saved.
 
+## Held layout and emptied bag (amendment, research R11 to R13)
+
+Module-local state of `Sorter.lua`. Never saved, one value each.
+
+| Field | Meaning |
+|---|---|
+| `begun` | an emptying has really begun (it was active after `run:Start`) and its end was not handled yet |
+| `lastBag` | the ordinary bag whose slots are shown last among the empty slots, or nil |
+| `lastSize` | the number of slots of `lastBag` when the order began |
+
+| Event | `begun` | `lastBag` | Window |
+|---|---|---|---|
+| an emptying click begins a run | true | nil | slots keep their places from here on |
+| a click that begins no run: empty bag, bag slot without a bag, refused start, nothing has a place | - | - | unchanged |
+| during the run: flush, lock, item data, "separate groups" button | - | - | contents and free-slot count in place |
+| end, reason not `WINDOW`, clicked bag ordinary and completely empty | false | the bag | one layout |
+| end otherwise, also when the last move is still settling | false | nil | one layout |
+| the bag holds an item, is gone, or has another size or kind | - | nil | usual order at the next layout |
+| the window closes (Alt+Z included) without an emptying (a sort may be running) while `lastBag` is set | - | nil | one layout, hidden |
+| a sort starts, runs or ends | - | - | as before |
+
+"One layout" waits for `PLAYER_REGEN_ENABLED` when the game is in combat lockdown. A layout clears both
+pending flags, `UI.layoutPending` and `Inventory.layoutPending`.
+
 ## Invariants
 
 - The total count of every item over the carried bags is the same before and after every move
@@ -80,3 +104,10 @@ Stop reasons are those of 003 and the new `SPELL` (emptying only): `COMBAT`, `CO
   (item, bag, `free`) is. One does not rule out the other (FR-008).
 - An item is never planned into a bag that does not accept it.
 - No pickup is issued while a spell or item effect is waiting for a target (FR-013).
+- No slot changes its place while `Sorter.IsEmptying()` is true (FR-024).
+- In combat no slot changes its place, and after every flush each slot already shown and the free-slot count
+  match the records, with or without an emptying (FR-027). A placed slot without a record, because its bag
+  is gone or smaller, looks empty; a slot that was not placed appears at the next layout.
+- `lastBag` is nil while an emptying is active and after the window has closed.
+- `lastBag` changes only the order inside the `EMPTY` section: not the set of slots, the order of items,
+  the blocks or the free-slot count.

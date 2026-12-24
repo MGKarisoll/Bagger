@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: Draft
+**Status**: Approved, amended 2026-12-24
 
 **Input**: User description: "Shift+right-clicking one of the four equipped bag slots or the reagent bag slot on the game's bag bar moves that bag's items into the player's other carried bags, so the bag can be taken off or replaced. It works only while the Bagger window is open; with the window closed Bagger does nothing on that click. Items first top up partial stacks of the same item, then go to a free slot in a matching specialty or reagent bag, then to an ordinary bag or the backpack. If not everything fits, Bagger moves what it can and says in chat how many items stayed behind. Like sorting, it doesn't run in combat and stops cleanly if interrupted. Out of scope: emptying the backpack or keyring, moving items to the bank, and taking the bag off automatically."
 
@@ -38,6 +38,18 @@ Decisions made after the checklist review:
 
 - Q: What happens when a spell or item effect (an enchant, disenchanting, a sharpening stone) is waiting for a target item? → A: Emptying does not start, or a running one stops, and a message says why (FR-012, FR-013).
 - Q: May a bag that refused to top up a stack still take the item in a free slot? → A: Yes, in the same run. A bag that refused the item in a free slot is not tried again for free slots (FR-008).
+
+### Session 2026-12-24 (after the player's test in the game)
+
+The feature was built and works. After trying it, the player agreed to exactly these three changes:
+
+- Q: Which ordinary bag gives its free slots first? → A: The backpack comes last, after every other ordinary bag, because the bag taken off needs a free slot, most conveniently in the backpack. Topping up stacks and specialty bags stay as they are (FR-007).
+- Q: Where does the window show the slots of the bag just emptied? → A: Last among the empty slots, because a bag cannot be put into itself and its slots could be the first ones shown (FR-026).
+- Q: May the window be laid out again after every move of a run? → A: No. Every slot keeps its place until the run ends, its contents are updated in place, and the window is laid out once at the end (FR-024, FR-025). The sort's display does not change.
+
+The player then agreed to one more change:
+
+- Q: Does the window show bag changes in combat at once, also without an emptying? → A: Yes. The contents and the free-slot count are updated in place, and no slot moves until combat ends (FR-027).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -148,6 +160,70 @@ up, the reagent is in the reagent bag, and the ordinary item is in an ordinary b
    an ordinary bag or the backpack.
 5. **Given** the bag being emptied is itself a specialty bag, **When** it is emptied, **Then** its items
    may go to ordinary bags or the backpack.
+6. **Given** an item that needs a free slot in general space, and free slots in both the backpack and
+   another ordinary bag, **When** the bag is emptied, **Then** the item goes to the other ordinary bag.
+7. **Given** the only free slots left in general space are in the backpack, **When** the bag is
+   emptied, **Then** the items go there, even if the backpack fills up.
+
+---
+
+### User Story 5 - The window stays steady during emptying (Priority: P2)
+
+While a bag is being emptied, the player watches items leave their slots and appear in others. No
+slot changes its place, so nothing looks like a sort. When the run ends, the window is laid out
+once.
+
+**Why this priority**: A window that is laid out again after every move is hard to follow and easy
+to misclick, but the items move correctly without this.
+
+**Independent Test**: Empty a bag with several items of different categories and watch the window,
+once with "separate groups" off and once with it on. No slot changes its place until the run ends;
+then the window is laid out once.
+
+**Acceptance Scenarios**:
+
+1. **Given** a bag is being emptied, **When** an item moves, **Then** its old slot shows as empty and
+   its new slot shows the item, both in the places they already had in the window.
+2. **Given** a bag is being emptied, **When** the run ends, whether finished, cancelled or stopped,
+   **Then** the window is laid out once for the actual contents.
+3. **Given** a run stops because combat started, **When** the game forbids rearranging the window in
+   combat, **Then** the slots keep their places, still showing their actual contents, and the window
+   is laid out when combat ends.
+4. **Given** a bag is being emptied, **When** the player clicks or points at a slot, **Then** the click
+   or tooltip applies to the item shown there.
+5. **Given** a bag is being emptied, **When** the player clicks the "separate groups" button, **Then**
+   the window may be laid out at once in the chosen mode, the run carries on, and the slots keep
+   their new places until it ends.
+6. **Given** the player is in combat with the window open and no bag was emptied, **When** loot arrives
+   or an item is used up, **Then** the slot concerned and the free-slot count show it at once, no slot
+   changes its place, and the window is laid out when combat ends.
+
+---
+
+### User Story 6 - The emptied bag's slots are shown last (Priority: P3)
+
+The player has emptied a bag and wants to put it into a free slot. The first empty slots in the
+window belong to other bags, so the player does not try to put the bag into itself.
+
+**Why this priority**: It prevents a confusing refusal by the game, but the player can also find a
+suitable slot without it.
+
+**Independent Test**: Empty the first equipped bag with free slots left in a later ordinary bag. The
+later bag's empty slots come before those of the emptied bag. Close and reopen the window: the empty
+slots are in their usual order.
+
+**Acceptance Scenarios**:
+
+1. **Given** an emptying has left an ordinary bag completely empty and other ordinary bags have free
+   slots, **When** the window is laid out at the end of the run, **Then** the emptied bag's slots come
+   after all other empty slots of the ordinary bags.
+2. **Given** an emptied bag's slots are shown last and the player is out of combat, **When** the window
+   is closed and opened again, an item is put into that bag, or that bag is taken off or replaced,
+   **Then** the empty slots are shown in their usual order.
+3. **Given** an emptied bag's slots are shown last, **When** another emptying starts, **Then** that
+   order ends, and the window shows it no longer once it is next laid out.
+4. **Given** items stayed behind in the clicked bag, or the clicked bag is a specialty bag, **When** the
+   run ends, **Then** the empty slots are shown in their usual order.
 
 ---
 
@@ -188,6 +264,36 @@ up, the reagent is in the reagent bag, and the ordinary item is in an ordinary b
 - The mouse rests on the bag's button during the run: the highlight of feature 007 keeps marking
   that bag's slots.
 - A bag bar button is absent or hidden on this client: there is nothing to click and no error.
+- Everything fits, but no free slot is left in the other ordinary bags or the backpack: the bag is
+  empty, no message appears, and the player has to make room before taking it off, unless they
+  replace it directly.
+- During a run an item's new slot lies away from the item's category group, or an empty slot appears
+  inside a group: both stay so until the window is laid out at the end of the run. The same holds for
+  a pinned item (the Hearthstone), which is first again only then, and for the order inside a
+  specialty bag's block.
+- The game calls its own functions for closing or opening bags while it handles an emptying click: the
+  window stays open (FR-005), so this neither stops the run nor ends the order of FR-026.
+- A bag is put on, taken off or swapped during a run, so that the number of slots changes: the run
+  stops as for any outside change (FR-013), and the new slots appear, or the old ones go, when the
+  window is laid out at its end. If only the keyring grows, the run carries on and the new keyring
+  slots appear at its end.
+- Loot arrives right after a run: it is shown as usual. If it lands in the emptied bag, the empty slots
+  return to their usual order; if it lands elsewhere, the emptied bag's slots stay last.
+- The player picks up the emptied bag from the bag bar: its slots stay last while it is on the cursor,
+  and also if it is put back. They go only when the bag is really taken off.
+- A sort starts while an emptied bag's slots are shown last: that alone does not end the order. It ends
+  when the sort puts an item into that bag.
+- The window closes during a run: the run stops, and the next time the window opens it is laid out for
+  the actual contents, with the empty slots in their usual order. In combat this waits as in FR-025.
+- The emptied bag has the only empty slots of the ordinary bags: they are shown where the empty slots
+  always are.
+- The player Shift+right-clicks an already empty bag, or emptying cannot start: no emptying starts, so
+  an emptied bag's slots that are shown last stay last.
+- The run is stopped while its last move is still settling, and the bag turns out empty only
+  afterwards: its slots are not shown last.
+- The player hides the whole game interface (Alt+Z): this counts as closing the window.
+- A bag is taken off, swapped or put back in combat, if the game allows it: the slots already shown
+  show what is really there, or look empty if they are gone. New slots appear when combat ends.
 
 ## Requirements *(mandatory)*
 
@@ -216,10 +322,12 @@ up, the reagent is in the reagent bag, and the ordinary item is in an ordinary b
   1. partial stacks of the same item in the other carried bags, including stacks placed there
      earlier in the same run;
   2. a free slot in another specialty bag that accepts the item (the reagent bag included);
-  3. a free slot in an ordinary bag or the backpack.
+  3. a free slot in another ordinary bag; the backpack's free slots come last, after those of
+     every other ordinary bag.
 
   What is left of a stack after step 1 MUST continue with steps 2 and 3. Where several places of
-  one step qualify, the first in bag order MUST be used. The clicked bag's items MUST be taken in
+  one step qualify, the first in bag order MUST be used, except that in step 3 the backpack is last.
+  The backpack MAY fill up when there is no other room. The clicked bag's items MUST be taken in
   slot order, first slot first, so the same bags always give the same result.
 - **FR-008**: An item MUST NOT be put into a bag that does not accept it. If the game refuses a
   move, the item MUST be back in its slot at once and the run MUST carry on, with these limits for
@@ -288,14 +396,49 @@ up, the reagent is in the reagent bag, and the ordinary item is in an ordinary b
 
 - **FR-020**: The feature MUST NOT cause an "action blocked" message or a script error, in or out of
   combat, and MUST NOT disturb the game's own bag buttons.
-- **FR-021**: The window MUST keep showing the actual bag contents during and after emptying, in
-  both display modes.
+- **FR-021**: The window MUST keep showing the actual contents of every slot during and after
+  emptying, in both display modes. During a run it does so without moving any slot (FR-024).
 - **FR-022**: Before implementation starts, the player MUST confirm in the game that
   Shift+right-click on these buttons can be noticed by Bagger, and what the game itself does on that
   click, in particular whether it opens or closes bags. If FR-001 or FR-005 cannot be met safely,
   the trigger goes back to the player for a decision.
 - **FR-023**: User documentation that says Bagger moves items only from the sort button MUST be
   updated to include this click and describe the gesture.
+
+**Display**
+
+- **FR-024**: From the start to the end of a run, every slot MUST keep its place in the window, in
+  both display modes. The contents shown in each slot (icon, count, colours, or the look of an empty
+  slot), and the free-slot count, MUST still be updated in place after every move, so that the
+  window never shows an item that is not there and a click always acts on what the player sees. The
+  one exception is a layout the player asks for with the "separate groups" button: it MAY happen at
+  once (otherwise the chosen mode shows at the end of the run), MUST NOT stop the run, and the slots
+  then keep their new places.
+- **FR-025**: When a run ends, for whatever reason, the window MUST be laid out once for the actual
+  contents. If the game forbids rearranging in combat, this MUST happen when combat ends (001
+  FR-014a). If the run ended because the window closed, it MUST be done by the time the window opens
+  again. Changes after the end of the run, including a last move that settles only then, are shown as
+  usual. A click after which no item can be moved, or that cannot start, changes nothing in the window
+  and needs no layout.
+- **FR-026**: When a run ends, for any reason but the window closing, with the clicked bag
+  completely empty and that bag is an ordinary bag, its slots MUST be shown, in slot order, after
+  all other empty slots of the ordinary bags (the backpack included), in both display modes, from
+  the layout of FR-025 on. This lasts until the first of these:
+  - the Bagger window closes;
+  - the bag holds an item again;
+  - the bag is taken off, moved to another bag slot or replaced, except as in Assumptions;
+  - another emptying starts. The slots still keep their places during that run (FR-024).
+
+  After that the empty slots MUST return to their usual order the next time the window is laid out. After
+  the window was closed, that MUST be by the time it opens again, or when combat ends if the game
+  forbids rearranging in combat.
+  Only the order of the ordinary bags' empty slots changes: the order of items, the free-slot count
+  and the specialty-bag and keyring blocks MUST stay as they are. Nothing about it may be saved
+  between sessions.
+- **FR-027**: While the game forbids rearranging in combat, the window MUST still show the actual
+  contents of every slot it already shows, and the free-slot count, whenever the bags change, whether
+  or not a bag was emptied. No slot changes its place until combat ends. This MUST NOT cause an
+  "action blocked" message or visible stutter.
 
 ### Key Entities
 
@@ -306,7 +449,8 @@ up, the reagent is in the reagent bag, and the ordinary item is in an ordinary b
   moved items.
 - **Destination bag**: Any other carried bag. It is either a **specialty bag**, which accepts only
   certain items (the reagent bag included), or an **ordinary bag**, which accepts any item. The
-  backpack counts as ordinary for destinations; the keyring is never a destination.
+  backpack counts as ordinary for destinations, but its free slots are used last (FR-007); the
+  keyring is never a destination.
 - **Partial stack**: A stack of an item that has room for more of it.
 - **Emptying run**: The work started by one click. It ends as finished (nothing left that FR-007 and
   FR-008 leave a place for), cancelled by the player, or stopped with a reason.
@@ -316,8 +460,9 @@ up, the reagent is in the reagent bag, and the ordinary item is in an ordinary b
 
 ### Measurable Outcomes
 
-- **SC-001**: With enough room elsewhere, one click leaves the bag with 0 items, and the player can
-  then take it off without moving anything by hand.
+- **SC-001**: With enough room elsewhere, one click leaves the bag with 0 items. If a free slot is
+  then left in the backpack or another ordinary bag, the player can take the bag off without moving
+  any item by hand.
 - **SC-002**: In 100% of finished, cancelled or interrupted runs, the total count of every item is
   the same before and after, apart from what an outside change (such as loot) added or removed, and
   Bagger leaves no item on the cursor.
@@ -332,6 +477,18 @@ up, the reagent is in the reagent bag, and the ordinary item is in an ordinary b
 - **SC-006**: Using the feature in and out of combat produces 0 "action blocked" messages and 0
   script errors.
 - **SC-007**: The same bags give the same result on a Russian and an English client.
+- **SC-008**: During a run in which the player does not click the "separate groups" button, 0 slots
+  change their place in the window, in both display modes, and the end of the run causes exactly 1
+  new layout. Layouts for changes after the end of the run (FR-025) do not count. A click after which
+  no item can be moved, or that cannot start, needs no layout.
+- **SC-009**: In a run without refused moves, Bagger puts an item into a free slot of the backpack only
+  when no other ordinary bag, the clicked bag aside, has a free slot left.
+- **SC-010**: If an ordinary bag is completely empty at the end of the run that emptied it, then from
+  the layout at the end of that run until a condition of FR-026 ends the order, 0 of that bag's slots
+  are shown before an empty slot of another ordinary bag or the backpack.
+- **SC-011**: While the game forbids rearranging in combat, with the window open, 100% of bag changes
+  show at once in the slots already shown and in the free-slot count, 0 slots change their place
+  before combat ends, and there are 0 "action blocked" messages and no visible stutter.
 
 ## Assumptions
 
@@ -348,7 +505,16 @@ up, the reagent is in the reagent bag, and the ordinary item is in an ordinary b
   is planned from the actual contents.
 - Windows other than vendor, bank, mail and trade (the auction house, for example) do not stop a run.
 - A spell waiting for a target other than an item may block or stop emptying in the same way.
-- The sort's own rules for starting and stopping do not change.
+- The sort's own rules for starting and stopping do not change, and neither does the way the window
+  is shown during a sort. The only difference a sort can show is the order of the empty slots while
+  FR-026 applies.
+- FR-024 makes an exception to 001 FR-014a and 006 FR-014, under which the window is laid out again
+  whenever contents change: during a run this waits for its end. With FR-027 the window behaves
+  this way in combat too.
+- FR-026 makes an exception to the usual order of the ordinary bags' empty slots, which is bag order.
+- If the emptied bag is replaced by, or trades places with, another empty ordinary bag with the same
+  number of slots, Bagger may not notice, and that bag's slots may stay last until another condition
+  of FR-026 ends it. This is harmless.
 - Emptying does not sort. Items take the first suitable place, and the player can sort afterwards.
 - Bagger does not make extra room by merging stacks that lie in the other bags.
 - Which items a specialty bag accepts is what the game itself allows for that bag.
@@ -357,4 +523,5 @@ up, the reagent is in the reagent bag, and the ordinary item is in an ordinary b
 - The game cannot be run in the development environment, so the player confirms in-game behaviour
   with this feature's checklist.
 - Out of scope: emptying the backpack or keyring, moving items to the bank, emptying bank bags,
-  taking the bag off or replacing it automatically, and undo.
+  taking the bag off or replacing it automatically, undo, keeping a slot free for the bag that is
+  taken off, and any change to how the window is shown during a sort.

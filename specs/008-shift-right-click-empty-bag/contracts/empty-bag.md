@@ -15,6 +15,12 @@ ns.Empty.NextMoves(slots, bag, refused, knowsFamily) -> moves, reason
 -- knowsFamily: the client can report item families; when false a missing family counts as 0.
 -- NOT_READY: an occupied slot of `bag` lacks a detail listed in research R4.
 -- LOCKED: the next move's source or destination is locked.
+-- Free slots of ordinary bags: the first in bag order, but the backpack (bag 0) after all others.
+-- Never errors on empty or malformed input.
+
+ns.Empty.EmptySize(slots, bag) -> number | nil     -- amendment
+-- The number of slots of `bag` when it is an ordinary bag (specialty and keyring not true) with no
+-- item in it; nil when it holds an item, is a specialty bag or the keyring, or is not there.
 -- Never errors on empty or malformed input.
 
 ns.Empty.RefusedKey(itemID, bag, kind) -> string   -- kind "merge" or "free"; separate per kind
@@ -55,6 +61,8 @@ Without a job `env.spellWaiting` is never read and no action, reason or order ch
 ns.Sorter.Start()               -- unchanged: starts a sort, or cancels the active run of either kind
 ns.Sorter.Empty(bag)            -- NEW; the only way an emptying begins
 ns.Sorter.IsEmptying() -> boolean   -- NEW: a run is active and it is an emptying
+ns.Sorter.LastBag() -> bag | nil    -- amendment: the emptied bag whose slots are shown last
+ns.Sorter.WindowClosed()            -- amendment: called by the window's OnHide only
 ```
 
 `Empty(bag)`, in this order: total slots 0 -> return; a run is active -> cancel it, silent; occupied
@@ -64,8 +72,36 @@ slots 0 -> return; else `run:Start(slots, env, ns.Empty.NewJob(bag, ns.Compat.Ha
   exactly its four fields.
 - Messages: `ns.L["EMPTY_STOP_" .. reason]` for an emptying, `SORT_STOP_` for a sort; `CANCELLED`
   prints nothing. On `done` of an emptying: `ns.L.EMPTY_LEFT:format(n)` when `n > 0`.
+- **Begin and end (amendment)**: an emptying has begun when `run:IsActive()` is true right after
+  `run:Start` in `Empty`; that clears the last bag. The `done` or `stop` action of a run that has begun,
+  whatever the reason, does this once, after its message: unless the reason is `WINDOW`, the last bag
+  becomes the clicked bag when `ns.Empty.EmptySize` gives a size, else none; then `ns.UI:Refresh()` is
+  called once (nil-safe). A click that begins no run does neither. A sort does neither.
+- `LastBag()`: nil without an order, and then nothing is read. Otherwise it compares
+  `ns.Empty.EmptySize(slots, bag)` with the size stored at the end of the run; when they differ the order
+  is over for good and it returns nil. `OnBagsSettled` calls it first on every flush.
+- `WindowClosed()`: `Stop("WINDOW")`; then, if there is a last bag, clears it and calls
+  `ns.UI:Refresh()` once.
 - The watchdog performs the action of `run:OnTimeout(slots, env)`; a stale token still does nothing.
 - `ns.Compat.PickupItem` and `ClearCursor` are still called from this file only.
+
+## `ns.Layout` (amended, `Logic/Layout.lua`)
+
+```lua
+ns.Layout.Group(slots, lastBag) -> sections
+-- lastBag (optional): the empty slots of this ordinary bag come after all others in EMPTY, in input
+-- order. nil, or a bag without such slots: exactly as before. No other section depends on it.
+```
+
+## `ns.Inventory` (amended, `Inventory.lua`)
+
+```lua
+ns.Inventory.OnLaidOut()   -- the window has just been laid out: clears layoutPending and pendingDirty
+```
+
+- `Flush` in combat, after it held the layout request back, calls `ns.UI:RefreshContents()` (nil-safe),
+  with or without an emptying (FR-027).
+  Out of combat nothing changes, and `Sorter.OnBagsSettled` is still called after the refresh request.
 
 ## `ns.Compat` (amended, `Compat.lua`)
 
@@ -84,7 +120,23 @@ ns.Compat.SpellWaiting() -> true | false | nil
 ```lua
 decider:Hold(now)        -- while now is the current tick, Apply returns `shown` and changes nothing
 ns.UI.HoldWindow()       -- decider:Hold(GetTime())
+ns.UI:RefreshContents()  -- amendment: every placed slot and the free-slot count in place; safe in combat
 ```
+
+Amendment:
+
+- `UI:RefreshContents`: for every (bag, slot) the last layout placed, `button = ItemButtons.Acquire(bag,
+  slot)` (already bound, so never nil and never new). If `ns.Inventory.slots[bag][slot]` exists,
+  `rec.button = button` and `ItemButtons.Update(button, rec)`; else `ItemButtons.Update` with a reused record
+  holding only `bag` and `slot`, so the slot looks empty. Then the free-slot count. It lays out nothing,
+  and skips slots that were not placed. `UI/ItemButtons.lua` does not change.
+- `UI:Refresh`: in combat **or while `ns.Sorter.IsEmptying()`** it sets `layoutPending`, calls
+  `RefreshContents` and returns. Otherwise it lays out, clears `layoutPending` and calls
+  `ns.Inventory.OnLaidOut()`.
+- The layout uses `ns.Layout.Group(slots, ns.Sorter.LastBag())`.
+- `SetSeparateGroups` is unchanged: during an emptying the button changes at once and the new mode shows
+  at the end of the run (FR-024).
+- The window's `OnHide` calls `ns.Sorter.WindowClosed()` instead of `ns.Sorter.Stop("WINDOW")`.
 
 `onHook` still hides the default container frames while held. The sort button's tooltip is
 `EMPTY_CANCEL` when `ns.Sorter.IsEmptying()`, else as before.
@@ -134,5 +186,8 @@ a waiting spell may be added (quickstart §3). Never:
 - `Bagger.toc`: `Logic/Empty.lua` after `Logic/Sort.lua`.
 - `.luacheckrc` `read_globals`: `IsShiftKeyDown`, `IsControlKeyDown`, `IsAltKeyDown`,
   `IsMetaKeyDown`, `SpellIsTargeting`, `SpellCanTargetItem`. No new global is written.
-- Unchanged: `Inventory.lua`, `Core.lua` (no new login step or event), `Logic/DB.lua`,
-  `Logic/Layout.lua`, `UI/ItemButtons.lua`, `UI/Legend.lua`, `UI/Skin.lua`, `UI/Money.lua`.
+- Unchanged: `Core.lua` (no new login step or event), `Logic/DB.lua`, `UI/ItemButtons.lua`,
+  `UI/Legend.lua`, `UI/Skin.lua`, `UI/Money.lua`.
+- The amendment changes only `Logic/Empty.lua`, `Logic/Layout.lua`, `Sorter.lua`, `Inventory.lua` and
+  `UI/Frame.lua`. `Bagger.toc`, `.luacheckrc`, `Logic/Sort.lua`, `Logic/Hooks.lua`,
+  `Logic/BagHover.lua`, `Compat.lua`, `UI/BagBar.lua` and the locale files stay as merged.

@@ -98,7 +98,9 @@ Statements about the client are marked **VERIFIED** (with the spec that recorded
 - **Rationale**: the shared part is what protects items, was verified in game by 003, and gives
   FR-014 with no extra code. The change to `Logic/Sort.lua` and `Sorter.lua` is small.
 - **Regression proof**: `sort_spec.lua` and `sorter_spec.lua` must pass **with no existing case
-  edited** (cases are only added). A throwaway prototype outside the repository (planner, run and
+  edited** (cases are only added). *This held for T001 to T009. The amendment changes four
+  `sorter_spec.lua` cases of the block "emptying", because of the new destination order (R10); the
+  cases about the sort still may not change.* A throwaway prototype outside the repository (planner, run and
   `Sorter.lua` with stubs for the game; not the click hook or the window hold) passed all 759
   existing specs unmodified. Results of its simulation on 2026-12-24, with the rules of R4 to R6 and
   R9:
@@ -127,7 +129,8 @@ Statements about the client are marked **VERIFIED** (with the spec that recorded
   the current scan. It walks the clicked bag's occupied slots in slot order and returns the first one
   that has a destination, one move at a time (`ns.Sort.BATCH` is not used). Destination order:
   1. a partial stack of the same item; 2. a free slot in a specialty bag that accepts it; 3. a free
-  slot in an ordinary bag. Within a step, the first in bag order.
+  slot in an ordinary bag. Within a step, the first in bag order; since the amendment of 2026-12-24
+  the backpack is last in step 3 (R10).
 - **Refusals are kept per item, bag and kind of move** (FR-008): `merge` (top-up) or `free` (free
   slot). A bag that refused a top-up is skipped in step 1 only and still offers its free slots; a bag
   that refused a free slot is skipped in steps 2 and 3 only and may still be topped up.
@@ -225,6 +228,8 @@ Statements about the client are marked **VERIFIED** (with the spec that recorded
 
 ## R8 - Performance (Principle IV, SC-004)
 
+*(Amended: the window no longer lays itself out after every move, see R11; that is less work, not more.)*
+
 One pass over at most ~150 slot records per event while a run is active, nothing while idle, no new
 event, `OnUpdate` or frame. One extra script hook per button. One move per round trip empties a bag
 of up to 36 slots; the sort moved full bags within its 15-second target at the same pace (003 S12,
@@ -237,8 +242,8 @@ without measured times). Checklist row 21 measures it.
   destroy it.
 - **Decision**: `ns.Compat.SpellWaiting()` asks `SpellIsTargeting()`; if that function is missing,
   `SpellCanTargetItem()`; if both are missing it returns nil. Both functions exist (**VERIFIED**,
-  gate G2, § Gate results). Whether a waiting effect is reported is **UNVERIFIED** (click b
-  postponed).
+  gate G2, § Gate results). A waiting effect is reported at `PreClick`: click b, first postponed, was
+  reported as passed by the player (§ Checklist results).
   `SpellIsTargeting` is preferred because it also covers effects with other targets, which the spec
   allows to block as well (§ Assumptions).
 - **A missing function means "cannot tell", and then emptying is unavailable** (`UNAVAILABLE`, nothing
@@ -257,7 +262,7 @@ without measured times). Checklist row 21 measures it.
   an emptying, and the run looks at it only when it has a job. The existing `sorter_spec.lua` case that
   compares the sort's whole `env` stays as it is and proves this.
 - **The click itself**: a right-click may cancel a waiting effect. Whether that happens before or after
-  `PreClick` is unknown (G2 click b is postponed); G2 prints the state on press, at `PreClick` and
+  `PreClick` was unknown when this was written; click b has since given the first of the results below. G2 prints the state on press, at `PreClick` and
   on release. If the effect is
   still waiting at `PreClick`, the design works as planned. If it is there on press but gone at
   `PreClick`, the handler also remembers the state from `OnMouseDown`. If it is gone on press already,
@@ -266,6 +271,169 @@ without measured times). Checklist row 21 measures it.
 - **Alternatives considered**: cancelling the effect for the player (rejected: it is the player's
   action); stopping on a spell-cast event (rejected: one more unverified event, no added safety);
   adding the check to the sort (excluded by the spec; the sort has the same exposure, see plan § Risks).
+
+## Amendment of 2026-12-24 (R10 to R14)
+
+Designed against the merged code of T001 to T009 (`2f2f287`). A second throwaway prototype outside the
+repository applied these decisions to a copy of the code. `luacheck` found nothing in the changed files, all 904 existing cases
+passed except the seven listed in R10, and nine added cases ran the real `Inventory.lua`,
+`Sorter.lua` and `UI/Frame.lua` against a stub client. Where a decision below says "prototype", it
+was observed there. Nothing of the amendment is verified in game.
+
+## R10 - The backpack's free slots come last (FR-007, SC-009)
+
+- **Decision**: in step 3 `ns.Empty.NextMoves` remembers the first free slot of the backpack (bag 0)
+  apart from the first one of the other ordinary bags, and uses it only when there is no other.
+  Steps 1 and 2 stay in bag order. The step limit of R4 does not depend on the order and stays.
+- **Alternative**: passing the slots in another order. Rejected: it would also change which stack is
+  topped up first, and the run compares slots by their place in the list.
+- **Existing cases that must change**, only in their expected destination (found with the prototype):
+  - `empty_spec.lua`, `Empty.NextMoves`: "takes the first destination in bag order within each step";
+    "keeps a bag's free slots open after a refused top-up"; "asks for the item family only when another
+    carried bag needs it";
+  - `sorter_spec.lua`, block "emptying": "moves the bag's items out one move at a time and ends
+    silently"; "refused at once is put back and the run goes on elsewhere"; "refused without a word is
+    dropped by the watchdog and the run goes on"; "with the item's slot still locked waits under a
+    watchdog of its own".
+
+  No case about the sort is among them, and `sort_spec.lua` does not change.
+
+## R11 - Slots keep their place during an emptying (FR-021, FR-024, FR-027)
+
+- **What the code does today** (read, not assumed):
+  - Every layout goes through `UI:Refresh` -> `layoutAll`; nothing else places a slot, sizes the window
+    or changes the legend.
+  - Outside combat three paths ask for one: `Inventory.Flush`, an `ITEM_LOCK_CHANGED` that changes a
+    category, and late item data (`OnItemInfo`). `SetSeparateGroups` calls `UI:Refresh` itself.
+  - A pooled button is bound to one (bag, slot) and only `layoutAll` rebinds it. Updating it in place
+    therefore keeps clicks and tooltips on the item that is shown (US5-4).
+- **Decision**: one condition in `UI:Refresh`: in combat **or while `ns.Sorter.IsEmptying()`** it
+  updates every placed slot and the free-slot count in place, sets `UI.layoutPending` and does no layout. This
+  covers all paths above, because out of combat they all end there. A sort is not an emptying, so its
+  display does not change.
+- **The "separate groups" button waits too**: FR-024 allows a layout at once or at the end. Waiting needs
+  no code, is what the button already does in combat, and leaves exactly one layout per run. The button
+  itself shows the new state at once.
+- **In combat the buttons are not updated on every path.** `Inventory.requestRefresh` holds the request
+  back without calling the UI, so after `Inventory.Flush` in combat neither the buttons nor the free-slot
+  count change until combat ends. Only slots named by a lock event or by late item data are redrawn. For
+  this feature it matters when combat stops a run while the last move is still settling (US5-3). It
+  is an older gap that affects loot in combat as well. FR-027 (SC-011) requires it closed for every bag
+  change in combat, with or without an emptying.
+  **Decision**: in combat `Flush` also calls the new `UI:RefreshContents()`, which updates every placed slot
+  (rule below) and the count (textures and text only, as the lock path already does in combat). It is called in `Flush`
+  and not in `requestRefresh`, because the other two callers redraw their slots already. No slot changes its place; the
+  held layout follows when combat ends. Covered by the `steady_window_spec.lua` case
+  "a flush in combat without an emptying updates every slot and the free-slot count in place"
+  (quickstart §1) and in game by row 43.
+  Prototype: without it the vacated slot still showed the item.
+- **`RefreshContents` goes by the placed slots, not by the records.** `ScanBag` drops the records of a bag
+  that is taken off or smaller, and makes new ones, without a `button`, when a bag is put back. Going by
+  `rec.button` would leave the old picture in both cases, while a click acts on what is really there.
+  **Decision**: for every (bag, slot) in `placed`, take the bound button with `ItemButtons.Acquire(bag,
+  slot)`; with a record, set `rec.button` to it and call `ItemButtons.Update(button, rec)`; without one,
+  call `Update` with a reused record that has only `bag` and `slot`, which draws an empty slot. Setting
+  `rec.button` also lets the lock and item-data paths reach the slot again. Checked in the code:
+  - *`Acquire` cannot return nil or bind anew here*: `layoutAll` adds a slot to `placed` only with the
+    button it has just bound, and unbinds and removes both together, never in combat. `Acquire` returns a
+    bound button before it looks at combat. So nothing is created, moved, shown or re-parented.
+  - *Look*: icon, count, quality, brackets and dimming go; background and border stay.
+    `ItemButtons.Clear` gives the same look but leaves a running cooldown on the slot, so it is not used.
+    `Update` asks for the cooldown of a slot that is gone; `ns.Compat.GetCooldown` turns no answer into 0
+    (that the client gives no error for it is **UNVERIFIED**, rows 18 and 43).
+  - *Clicks*: the button keeps its (bag, slot) and the game's own handler, which finds no item there.
+    With an item on the cursor the game decides, as for every slot (**UNVERIFIED**, row 43).
+  - *Keyring*: its slots are in `placed` and in `Inventory.slots` like all others.
+  - *During an emptying outside combat* the same rule applies through `UI:Refresh`.
+
+  Prototype with the real `UI/ItemButtons.lua`: a bag taken off in combat, then none, a smaller, an equal or
+  a larger one put on. All correct with this rule; the old item stayed visible with the earlier one.
+- **Slots without a button** (the keyring grows, a bag is put on or is larger than before) are not in
+  `placed` and appear at the next layout: at the end of the run, or when combat ends. When a bag is taken off, the run stops in the same `Flush`, unless a slot of the
+  current move is still locked; it then stops at the unlock or by the watchdog.
+- **Alternatives considered**: holding requests in `Inventory` (rejected: three places instead of one,
+  and `SetSeparateGroups` would go past it); remembering the order of the slots and laying out in that
+  order (rejected: more state for the same picture).
+
+## R12 - Exactly one layout at the end of a run (FR-025, SC-008)
+
+- **Problem**: `Flush` asks for its refresh before it calls `Sorter.OnBagsSettled`. When that call ends
+  the run, the refresh was already held back, so the end has to ask for the layout itself.
+- **Every end passes `handle` in `Sorter.lua`**: finished, stopped with a reason, cancelled by either
+  button, watchdog, refused drop. All return a `done` or `stop` action to it. A refused start does too,
+  so the action alone does not say whether a run took place.
+- **Decision**: `Sorter.Empty` looks at `run:IsActive()` right after `run:Start`. If it is true, a run
+  has begun (`begun = true`). `handle` calls `finish(reason)` on `done` or `stop` only when `begun` is
+  set. `finish` clears it, decides the order of R13 and calls `UI:Refresh()` once. The run is idle by
+  then, so the refresh is not held back.
+- **A start that ends in the same call without a move** (a refused start, or nothing has a place) never
+  held the window and changed nothing: no layout (FR-025 and SC-008 ask for none after such a click), and
+  an order that applies stays. While an order
+  applies, "nothing has a place" cannot occur, because the emptied bag itself has room.
+- **A run stopped by combat**: at `PLAYER_REGEN_DISABLED` the lockdown may not be active yet
+  (**UNVERIFIED** here). `UI:Refresh` asks `InCombatLockdown()`, so the layout happens at once or when
+  combat ends. FR-025 allows both.
+- **Two pending flags**: `Inventory.layoutPending` and `UI.layoutPending` are each served by their own
+  `PLAYER_REGEN_ENABLED` handler. If a run ends under lockdown and its last move settles afterwards,
+  both are set. With the window's handler first, which is the order they are registered in, the prototype
+  laid out twice. **Decision**: after a layout `UI:Refresh` calls `ns.Inventory.OnLaidOut()`, which
+  clears Inventory's flag and held set: a full layout answers every waiting request. One layout, in
+  either handler order.
+- **Window closed**: see R13. The layout happens while the window is hidden, as every refresh of a hidden
+  window does today, so `UI:Show` still needs none.
+- **The emptying click does not close the window**: gate G1 has all of the game's bag calls in the tick
+  of `PreClick`; with the hold (R2) `decider:Apply` returns the current visibility and `onHook` then does
+  not call `setVisible`, so `OnHide` does not fire. The emptying the player reported as passed agrees:
+  an `OnHide` would have stopped it with the "window was closed" message.
+- **Alternatives considered**: calling `OnBagsSettled` before the refresh in `Flush` (rejected: it
+  changes the order for the sort, and an `inventory_spec.lua` case fixes it; ends outside a flush would
+  still need their own call); a callback from the run in `Logic/Sort.lua` (rejected: `handle` already
+  sees every end).
+
+## R13 - The emptied bag's slots last (FR-026, SC-010)
+
+- **Decision, order**: `ns.Layout.Group(slots, lastBag)` puts the ordinary empty slots of `lastBag` at
+  the end of the `EMPTY` section, in slot order. Both display modes use the same sections. Without
+  `lastBag` nothing changes; items, specialty-bag blocks and the keyring are not looked at.
+- **Decision, state**: `Sorter.lua` keeps the bag ID and its size, in memory only.
+  `ns.Empty.EmptySize(slots, bag)`, pure, gives the size of an ordinary bag that is completely empty,
+  else nil. It decides both when the order begins and when it ends:
+
+  | Spec | Where |
+  |---|---|
+  | begins: run ended, not by the window, bag ordinary and empty | `finish` |
+  | ends: the bag holds an item; is taken off; its size or kind changed | `Sorter.LastBag()`: `EmptySize` differs from the stored size |
+  | ends: another emptying starts | `Sorter.Empty`, once the run has begun |
+  | ends: the window closes | `Sorter.WindowClosed()` |
+
+- **When it is checked**: `layoutAll` asks `Sorter.LastBag()`, so a layout never uses an order that has
+  ended. `Sorter.OnBagsSettled` asks too, which covers combat: an item that enters the bag and leaves it
+  before combat ends has still ended the order. Once ended, it does not come back.
+- **The bag's identity is its bag ID, its size and being ordinary**: what the `Inventory` records hold.
+  A swap with, or a trade of places between, *empty ordinary bags with the same number of slots* is not
+  noticed, even if they are different items. The spec accepts this (§ Assumptions). It is
+  harmless: those slots stay last until another condition ends it. Telling two such bags apart would
+  need the item in the bag slot, a client call Bagger does not use yet.
+- **A bag on the cursor** keeps its slots until it is really taken off (assumed from the client's
+  behaviour elsewhere, **UNVERIFIED**, checklist row 38), so the order stays. No code looks at the cursor.
+- **Closing the window**: `onFrameHide` calls `Sorter.WindowClosed()`: it stops a run (`WINDOW`, whose
+  end lays out and sets no order), or, when an order applies, ends it and asks for a layout. Never both.
+  In combat that layout waits for the end of combat, also when the window is opened again before.
+  `OnHide` also fires when the game hides its whole interface (Alt+Z). That already stops a run as if the
+  window had closed, and it ends the order in the same way: the spec counts it as closing the window (edge
+  case; row 42).
+- **Last move not settled at the end** (a cancel, combat): the bag still holds the item in the last scan,
+  so no order begins, even if the bag turns out empty a moment later. The spec says so in an edge case, and
+  FR-025 treats the late move as a change after the end.
+- **Alternatives considered**: sorting in `Inventory:OrderedSlots` (rejected: the planners need bag
+  order); a field on the slot records (rejected: scans reuse and drop records); keeping the state in
+  `UI/Frame.lua` (rejected: hardly unit-tested, and the start and end of a run are known in `Sorter.lua`).
+
+## R14 - Nothing new from the client
+
+No new client function, event, frame, setting, text or saved value, and no gate. The amendment uses
+calls that are already in use, and its UI work in combat is limited to what `UI:Refresh` already does
+there.
 
 ## Gate results
 
@@ -341,7 +509,9 @@ Nothing is waiting for a decision of the player.
 ## Offline check results
 
 Run on 2026-12-24 (T009, quickstart §1) at `c9c2409`, compared with the start commit `84e211c`.
-Nothing here was verified in game; that is T010 (quickstart §4).
+Nothing here was verified in game; that is T010 (quickstart §4). These results are for T001 to T009. The
+amendment (R10 to R14) needs its own check; it changes `Inventory.lua` and `Logic/Layout.lua`, which
+are listed as unchanged below.
 
 | Check | Result |
 |---|---|
@@ -358,3 +528,23 @@ Nothing here was verified in game; that is T010 (quickstart §4).
 | `Logic/Empty.lua` uses no WoW API | PASS: read the file; it uses Lua's own functions and `ns.Sort.Accepts` only |
 | No new global, event, `OnUpdate`, frame, setting or saved value | PASS: read the diff of the `.lua` files outside `tests/` and of `.luacheckrc`, whose six new names are all in `read_globals`. The one new hook is `HookScript` `PreClick` on the bag buttons; `C_Timer.After` is the watchdog the sort already had; `Logic/DB.lua` is unchanged |
 | Unit coverage listed in quickstart §1 | PASS: a spec case was found for every item of the list; none added |
+
+## Checklist results
+
+T010, in progress. Run by the player with the build at `2f2f287` (quickstart §4).
+
+- **Gate G2 click b (postponed in T001) - PASS**, 2026-12-24. The player reported it as passed
+  against these expectations: `PreClick=true` with an effect waiting, nothing moved, and the
+  waiting-effect message appeared. The printed line was not pasted, and whether the cursor still
+  waited afterwards was not said. Matching row: "`true` at `PreClick`", the check as planned.
+- **First emptying of the first bag - PASS**, 2026-12-24, as reported: part of row 2 (the other bags
+  are still to be run).
+- **Taking the emptied bag off - works, after a false alarm**, 2026-12-24. The player first could not
+  put the emptied bag 2 anywhere (free slots then: backpack, bags 1, 3 and 5: 0; bag 2: 14; bag 4: 5)
+  and reported that it dragged without Bagger. Later, with Bagger on, a drop on the bag bar printed
+  `OnReceiveDrag=false` (the cursor was empty afterwards), and after the advice to drop bag 2 on
+  bag 4's button the player reported "now it works". No code was changed in between. The likely cause
+  is that the places tried had no room; the first report is not fully explained.
+- **Reported by the player, open**: the window reshuffles after every move of an emptying (slots are
+  shown in bag order and redrawn per move). Not covered by the spec; no item outside the clicked bag
+  is moved.
