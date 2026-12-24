@@ -15,10 +15,11 @@ cursor before the game's own click handler runs. It keeps the window from being 
 in (R3). The new pure `Logic/Empty.lua` plans each move (R4) and checks that each move had exactly the
 expected result (R5). While a spell or item effect waits for a target, nothing is picked up (R9). No setting, event, frame or saved value is added.
 
-**Required before implementation** (quickstart §3): gate G1 (nobody has yet seen what the client does on
-this click), and the first line and click a of gate G2 (whether the client can tell an addon that a
-spell is waiting). Click b of G2 needs an item or spell that waits for a target; if the player has
-none, it may follow later, but the feature is not finished until checklist rows 30 and 31 pass. If a
+**Required before implementation** (quickstart §3): gate G1 (what the client does on this click),
+and the first line and click a of gate G2 (whether the client can tell an addon that a spell is
+waiting). These passed on 2026-12-24 (research § Gate results). Click b of G2 needs an item or spell
+that waits for a target; it is postponed, but the feature is not finished until checklist rows 30
+and 31 pass. If a
 gate shows no safe route, the question goes back to the player (FR-022).
 
 ## Technical Context
@@ -43,7 +44,7 @@ time; item-moving calls only in `Compat.lua`, called only from `Sorter.lua`
 
 **Scale/Scope**: 1 new Lua file, 9 changed (2 of them locale files); 3 new and 5 extended specs
 
-**Unknowns**: no NEEDS CLARIFICATION. Unverified client behaviour: the click itself (G1); the waiting-spell functions (G2); how a server
+**Unknowns**: no NEEDS CLARIFICATION. Unverified client behaviour: whether a waiting effect is reported (G2 click b); how a server
 refusal looks (R6, handled in both forms); the event when an equipped bag is picked up (checklist
 row 18).
 
@@ -53,7 +54,7 @@ row 18).
 
 | Principle | Result |
 |-----------|--------|
-| I. Client API fidelity | PASS, with gate G1 and G2 (first line and click a) before implementation; click b of G2 may follow, and rows 30 and 31 must pass before the feature is finished. New names: the `PreClick` script, the modifier-key functions and `SpellIsTargeting` / `SpellCanTargetItem`. The functions go through `ns.Compat.OnlyShiftDown` and `ns.Compat.SpellWaiting`, which tolerate missing ones; if the client cannot tell whether a spell is waiting, emptying is unavailable. Moving items uses calls verified by 003. |
+| I. Client API fidelity | PASS. Gate G1 and G2 (first line and click a) passed on 2026-12-24; click b of G2 is postponed, and rows 30 and 31 must pass before the feature is finished. New names: the `PreClick` script, the modifier-key functions and `SpellIsTargeting` / `SpellCanTargetItem`. The functions go through `ns.Compat.OnlyShiftDown` and `ns.Compat.SpellWaiting`, which tolerate missing ones; if the client cannot tell whether a spell is waiting, emptying is unavailable. Moving items uses calls verified by 003. |
 | II. Combat-safe, taint-free | PASS. `HookScript` only, on buttons that are not protected (007 G1). No `RegisterForClicks`, no `SetScript`, no replaced global. A run does not start in combat and stops when it begins. The hold only makes Bagger's own reaction to the game's bag calls pause for one frame. No secure frame is touched. |
 | III. Non-destructive | PASS. Starts only from the player's click, one move at a time, waits for locks, stops cleanly and never resumes. Refused items are put back at once. Stricter than the sort: each move's result is compared with the expected one, and no item is picked up while a spell or item effect waits for a target. No call to sell, delete, use, equip, mail or bank. |
 | IV. Lightweight performance | PASS. Driven by the existing bag and lock notifications, which return at once while idle. No `OnUpdate`, new event or new frame. The refused set is emptied when the run ends. |
@@ -146,11 +147,11 @@ run; renaming it would touch every caller for no gain.
 
 ## Risks
 
-- **The game acts on this click in an unexpected way**: gate G1, with a fallback or a return to the
-  player for each outcome.
+- **The game acts on this click in an unexpected way**: settled by gate G1 (research § Gate
+  results): `PreClick` comes before the game's bag calls, in the same tick.
 - **Regressing the sort**: existing sort specs stay unedited; a prototype passed them all (R3);
   checklist row 27.
-- **The client does not report a waiting effect**: gate G2; if click b has to follow later, this
+- **The client does not report a waiting effect**: gate G2; click b is postponed, so this
   risk stays open until rows 30 and 31 pass. Without a reliable answer emptying is not offered, because disenchanting the wrong item cannot be undone (R9).
 - **The sort has no waiting-spell check.** Its rules stay as they are (spec § Assumptions), so a sort
   started or running while an effect waits is probably exposed to the same danger. A separate fix is worth

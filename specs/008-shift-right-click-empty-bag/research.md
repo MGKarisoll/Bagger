@@ -19,8 +19,9 @@ Statements about the client are marked **VERIFIED** (with the spec that recorded
 - The reagent bag reports family 0 and takes items by the client's reagent flag (003 R10).
 - `UI/Frame.lua`'s `onHook` turns a game call such as `ToggleBag` or `ToggleAllBags` into a toggle
   of the Bagger window. Hiding the window calls `Sorter.Stop("WINDOW")`, which prints a message.
-- What the game does on Shift+right-click on these buttons, and whether they are registered for
-  right clicks, is **UNVERIFIED**.
+- On Shift+right-click the five buttons run `PreClick` and `OnClick`, and between them the game
+  calls its bag functions in the same tick. **VERIFIED** (G1, § Gate results; bag 1 and the reagent
+  bag were clicked).
 
 ## R1 - Noticing the click (FR-001 to FR-005, FR-022)
 
@@ -40,7 +41,8 @@ Statements about the client are marked **VERIFIED** (with the spec that recorded
 - **Taint**: the buttons are not protected, `PreClick` is separate from `OnClick`, and
   `HookScript` leaves Blizzard's own handlers in place. No Blizzard function is replaced and no
   property of the button changes.
-- **Gate G1** shows whether `PreClick` fires for this click, and in which order. **UNVERIFIED**.
+- **Gate G1**: `PreClick` fires once for this click, before the game's bag calls and `OnClick`.
+  **VERIFIED** (§ Gate results).
 - **Fallback if no `PreClick`/`OnClick` fires for the right button** (button not registered for
   right clicks): the same handler on `OnMouseUp`, acting only when the button is still under the
   mouse. In that case the game's click handler does not run either, so nothing needs to be sampled
@@ -74,8 +76,8 @@ Statements about the client are marked **VERIFIED** (with the spec that recorded
   one case and not in another. A click with the window closed holds nothing: the game opens the bags
   as today.
 - **Where**: in the pure decider (`Logic/Hooks.lua`), so it is covered by `hooks_spec.lua`.
-- **Depends on G1**: the game's calls must come in the same tick as `PreClick`. If they come later,
-  see the outcome table in quickstart §3.
+- **Depends on G1**: the game's calls must come in the same tick as `PreClick`. They do
+  (**VERIFIED**, § Gate results), so the hold lasts for the current tick.
 - **Alternatives considered**: reopening the window after the game closed it (rejected: the run is
   already stopped, and the window flickers); ignoring `OnHide` during a run (rejected: closing the
   window must stop the run); a flag cleared in `OnClick` (rejected: stays set if `OnClick` does not
@@ -234,7 +236,9 @@ without measured times). Checklist row 21 measures it.
   an item can apply the effect to that item (assumed, not tested on purpose). Disenchanting would
   destroy it.
 - **Decision**: `ns.Compat.SpellWaiting()` asks `SpellIsTargeting()`; if that function is missing,
-  `SpellCanTargetItem()`; if both are missing it returns nil. **UNVERIFIED**, gate G2.
+  `SpellCanTargetItem()`; if both are missing it returns nil. Both functions exist (**VERIFIED**,
+  gate G2, § Gate results). Whether a waiting effect is reported is **UNVERIFIED** (click b
+  postponed).
   `SpellIsTargeting` is preferred because it also covers effects with other targets, which the spec
   allows to block as well (§ Assumptions).
 - **A missing function means "cannot tell", and then emptying is unavailable** (`UNAVAILABLE`, nothing
@@ -253,7 +257,8 @@ without measured times). Checklist row 21 measures it.
   an emptying, and the run looks at it only when it has a job. The existing `sorter_spec.lua` case that
   compares the sort's whole `env` stays as it is and proves this.
 - **The click itself**: a right-click may cancel a waiting effect. Whether that happens before or after
-  `PreClick` is unknown; G2 prints the state on press, at `PreClick` and on release. If the effect is
+  `PreClick` is unknown (G2 click b is postponed); G2 prints the state on press, at `PreClick` and
+  on release. If the effect is
   still waiting at `PreClick`, the design works as planned. If it is there on press but gone at
   `PreClick`, the handler also remembers the state from `OnMouseDown`. If it is gone on press already,
   no addon can see it: nothing can be applied to an item, but the bag would be emptied without the
@@ -264,4 +269,71 @@ without measured times). Checklist row 21 measures it.
 
 ## Gate results
 
-Not run yet: G1, G2 (quickstart §3).
+Run by the player on 2026-12-24 (T001) on the ruRU client.
+
+**G1 - PASS.** Line 1 printed `5` and three function values, so `IsControlKeyDown`,
+`IsAltKeyDown` and `IsMetaKeyDown` exist. Lines 2 and 3 printed nothing and gave no error.
+
+Click d (plain right-click, bag 1), in the printed order. After `RightButton` come the script's
+third argument, Shift held (`false`: not held), cursor has an item, and the time:
+
+```text
+1 OnMouseDown RightButton nil false false 3936.679
+1 OnMouseUp RightButton true false false 3936.739
+1 PreClick RightButton false false false 3936.739
+game ToggleBag 1 3936.739
+1 OnClick RightButton false false false 3936.739
+```
+
+Click a with the quickstart lines: only the tail of the output was received (`game` lines for
+`ToggleBag 0`, `ToggleBackpack`, `OpenBackpack`, `OpenBag` 1 to 5 and `ToggleAllBags`, then
+`1 OnClick RightButton false true false`, all at 3991.449). It was repeated with a shortened test
+that joins each click into one line: `S` = Shift held, `+` / `-` = `BaggerFrame` shown / hidden,
+`g` = a call of one of `ToggleBackpack`, `ToggleBag`, `ToggleAllBags`, `OpenAllBags`,
+`CloseAllBags`, `OpenBag`, `CloseBag`, the number = `GetTime()` modulo 100, the last value =
+`CursorHasItem()` one second later.
+
+Click a (first bag):
+
+```text
+1 OnMouseDownS+47.93 OnMouseUpS+48.01 PreClickS+48.01 gS-48.01 gS-48.01 gS+48.01 gS+48.01 gS+48.01 gS+48.01 gS+48.01 gS-48.01 OnClickS-48.01  false
+```
+
+Click b (reagent bag):
+
+```text
+5 OnMouseDownS+60.38 OnMouseUpS+60.47 PreClickS+60.47 gS-60.47 gS-60.47 gS+60.47 gS+60.47 gS+60.47 gS+60.47 gS+60.47 gS-60.47 OnClickS-60.47  false
+```
+
+Click c was not done with the window closed: the third line again starts with the window open
+(`+`) and looks like a:
+
+```text
+1 OnMouseDownS+86.35 OnMouseUpS+86.42 PreClickS+86.42 gS-86.42 gS-86.42 gS+86.42 gS+86.42 gS+86.42 gS+86.42 gS+86.42 gS-86.42 OnClickS-86.42  false
+```
+
+It decides nothing that is built; checklist row 4 covers the closed window.
+
+The player was asked about menus or other windows and did not mention any.
+
+Matching row of the G1 table: "`PreClick` once, every `game` line after it and with the same time":
+as expected, the design as planned. Without the hold the window would end closed.
+
+**G2 - PASS for the first line and click a; click b postponed.** The first line and the clicks were
+entered separately, and the click line asked `SpellIsTargeting` only.
+
+- First line: two function values, so `SpellIsTargeting` and `SpellCanTargetItem` both exist.
+  Matching row: "both functions", `SpellIsTargeting` is used.
+- Click a (nothing waiting): `OnMouseDown=false OnMouseUp=false PreClick=false`
+- Click b: **postponed** at the player's decision (2026-12-24). No row of the outcome table applies
+  yet, and whether a waiting effect is reported is UNVERIFIED. T010 must run it first and stays open
+  until checklist rows 30 and 31 pass.
+
+**Variant built**
+
+- Handler script: `PreClick` (one call, on release).
+- Hold: for the current tick. No duration, so the contract and the data model stay as they are.
+- Spell function: `SpellIsTargeting`, with `SpellCanTargetItem` as fallback.
+- Waiting spell from `OnMouseDown`: not remembered, unless the postponed click b asks for it.
+
+Nothing is waiting for a decision of the player.
