@@ -169,3 +169,75 @@ describe("ns.Hooks default container frames", function()
         assert.is_true(H.ShouldHideDefault(frame({ getBagID = 1 }), 4, true))
     end)
 end)
+
+describe("ns.Hooks decider window hold (008)", function()
+    local H, D
+    before_each(function()
+        H = load("Logic/Hooks.lua", {}).Hooks
+        D = H.NewDecider()
+    end)
+
+    -- The game's calls after PreClick on a Shift+right-click on a bag button, all in one tick,
+    -- as measured in gate G1 (008 research § Gate results).
+    local CLICK = {
+        { "ToggleBag", 0 }, { "ToggleBackpack" }, { "OpenBackpack" },
+        { "OpenBag", 1 }, { "OpenBag", 2 }, { "OpenBag", 3 }, { "OpenBag", 4 }, { "OpenBag", 5 },
+        { "ToggleAllBags" },
+    }
+
+    -- Plays the calls as onHook does; returns the window's visibility after each of them.
+    local function replay(now, shown)
+        local seen = {}
+        for i, call in ipairs(CLICK) do
+            shown = D:Apply(H.ActionFor(call[1], call[2], true, 5), now, shown)
+            seen[i] = shown
+        end
+        return seen
+    end
+
+    local ALL_SHOWN = { true, true, true, true, true, true, true, true, true }
+
+    it("without a hold the click's calls close, open and close the window", function()
+        D:Manual(true, false)
+        assert.same({ false, false, true, true, true, true, true, true, false }, replay(10, true))
+    end)
+
+    it("keeps a shown window shown through all of the click's calls", function()
+        D:Manual(true, false)
+        D:Hold(10)
+        assert.same(ALL_SHOWN, replay(10, true))
+        assert.is_false(D.openedByGame)
+    end)
+
+    it("behaves as usual again on the next tick", function()
+        D:Hold(10)
+        replay(10, true)
+        assert.is_false(D:Apply("toggle", 11, true))
+        assert.is_true(D:Apply("show", 12, false))
+        assert.is_true(D.openedByGame)
+    end)
+
+    it("keeps a hidden window hidden for its tick only", function()
+        D:Hold(10)
+        assert.is_false(D:Apply("show", 10, false))
+        assert.is_false(D:Apply("toggle", 10, false))
+        assert.is_false(D.openedByGame)
+        assert.is_true(D:Apply("toggle", 11, false))
+    end)
+
+    it("leaves openedByGame as it was, so a vendor's close still hides the window", function()
+        assert.is_true(D:Apply("show", 1, false))
+        D:Hold(2)
+        assert.same(ALL_SHOWN, replay(2, true))
+        assert.is_true(D.openedByGame)
+        assert.is_false(D:Apply("hide", 3, true))
+    end)
+
+    it("does not group a held call with the calls after the hold", function()
+        D:Apply("show", 1, false)
+        D:Hold(2)
+        D:Apply("toggle", 2, true)
+        assert.is_false(D:Apply("toggle", 3, true))
+        assert.is_false(D.openedByGame)
+    end)
+end)
