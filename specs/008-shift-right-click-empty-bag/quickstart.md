@@ -32,14 +32,17 @@ Expected new unit coverage:
   totals never change, no refused place is tried again, nothing that still has a place is left. The
   worst case of research R4 (every top-up and free slot refused by all bags) ends without `STUCK`.
 - **`sort_spec.lua`**: with a job, `OnRefused` into an ordinary bag goes on; `OnTimeout` per row of
-  data-model § Run; without a job it always gives `TIMEOUT`; `spellWaiting` true or nil at the start,
+  data-model § Run; without a job it always gives `TIMEOUT`; a refused move dropped while the next
+  slot is locked waits with its own watchdog, after `OnRefused`, a refused outcome and `OnTimeout`;
+  `spellWaiting` true or nil at the start,
   before the next move, while waiting for a lock and after the last move (silent end); a sort ignores
   it; a start while waiting cancels for all
   four combinations of sort and emptying.
 - **`sorter_spec.lua`**: order of checks in `Empty`, including silence for an empty bag in combat and
   no cancel for a slot without a bag; message prefixes; `EMPTY_LEFT` with the right number and only
   when above 0; `IsEmptying`; no pickup while a spell is waiting; `spellWaiting` in `env` for an
-  emptying only (the existing case for the sort's `env` stays unedited); loot in a slot of the move gives `CHANGED`; both forms of refusal.
+  emptying only (the existing case for the sort's `env` stays unedited); loot in a slot of the move
+  gives `CHANGED`; both forms of refusal; that wait stops with `TIMEOUT`.
 - **`hooks_spec.lua`**: `Hold` keeps shown and hidden windows for its tick only and leaves
   `openedByGame` as it was.
 - **`bagbar_spec.lua`**: `PreClick` on the five buttons only; every other mouse button, modifier or a
