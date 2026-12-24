@@ -1,0 +1,35 @@
+specs/008-shift-right-click-empty-bag/checklists/requirements.md
+  s_eed1be7d4f9174::t_df4d61623da4ed 40-42
+specs/008-shift-right-click-empty-bag/checklists/steady-window.md
+  s_eed1be7d4f9174::t_a2d627e9039d7a 1-66
+specs/008-shift-right-click-empty-bag/contracts/empty-bag.md
+  s_eed1be7d4f9174::t_a05afd9926b726 18-23,64-65,75-84,88-105,123,126-140,189-193
+specs/008-shift-right-click-empty-bag/data-model.md
+  s_eed1be7d4f9174::t_1e0268b6db687a 12,73-96,107-113
+specs/008-shift-right-click-empty-bag/plan.md
+  s_eed1be7d4f9174::t_e8dc5ddfe59c27 18-36,39-41,63-64,66,68-71,79,90-101,110,114,137-149,168-172,190-202,205-210,225-226,239-254
+specs/008-shift-right-click-empty-bag/quickstart.md
+  s_eed1be7d4f9174::t_fe2229c05f684d 14-19,58-86,205-215,219,235,243,249-260
+specs/008-shift-right-click-empty-bag/research.md
+  s_eed1be7d4f9174::t_023007818925c4 101-103,132-133,231-232,245-246,265,275-437,512-514,531-550
+specs/008-shift-right-click-empty-bag/spec.md
+  s_eed1be7d4f9174::t_7a5e987a1021bf 7,42-53,163-226,267-296,325-326,329-330,399-400,408-442,452-453,463-465,480-491,508-517,526-527
+specs/008-shift-right-click-empty-bag/tasks.md
+  s_eed1be7d4f9174::t_ed6a7197d53be3 10-14,20-22,24-26,29-34,37-38,43-45,54,95,127-128,132,134-135,143-177,185-187,196-230,234-236,254-255,259-262
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "55dbab62252551c401e524ba35627e8ab0ed33b7",
+  "prompts": {},
+  "sessions": {
+    "s_eed1be7d4f9174": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "70d1269e-d0ea-4608-8d05-dd1230d364ae",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
