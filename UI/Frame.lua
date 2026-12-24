@@ -78,12 +78,16 @@ end
 
 local function showSortTooltip(button)
     GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
-    GameTooltip:SetText(sortActive() and ns.L.SORT_CANCEL or ns.L.SORT)
+    local text = sortActive() and ns.L.SORT_CANCEL or ns.L.SORT
+    if ns.Sorter and ns.Sorter.IsEmptying() then
+        text = ns.L.EMPTY_CANCEL
+    end
+    GameTooltip:SetText(text)
     GameTooltip:Show()
 end
 
--- An ordinary (non-secure) icon button. A click starts a sort, or cancels the running one;
--- nothing else starts a sort (FR-004).
+-- An ordinary (non-secure) icon button. A click starts a sort, or cancels the running sort or
+-- emptying (008); nothing else starts a sort (FR-004).
 function UI.BuildSortButton(parent, groupsButton)
     local button = ns.Skin.MakeButton(parent)
     placeLeftOf(button, groupsButton)
@@ -101,8 +105,9 @@ function UI.BuildSortButton(parent, groupsButton)
     return button
 end
 
--- Busy look while a sort runs: the on look of Skin.SetOn and the icon desaturated. The button stays
--- enabled, because a click during a run cancels it. Called by ns.Sorter after every state change.
+-- Busy look while a sort or an emptying (008) runs: the on look of Skin.SetOn and the icon
+-- desaturated. The button stays enabled, because a click during a run cancels it. Called by
+-- ns.Sorter after every state change.
 function UI.UpdateSortButton()
     local button = frame and frame.sortButton
     if not button then
@@ -270,13 +275,20 @@ function UI:Toggle()
     setVisible(not visible)
 end
 
+-- Keeps the window as it is while the game handles the current click (008 FR-005): the bag calls
+-- of this tick neither open nor close it. The default bag frames are still hidden (onHook).
+function UI.HoldWindow()
+    decider:Hold(GetTime())
+end
+
 -- Bag-opening hooks (research R5, contracts/ui-window.md § Hook behaviour) ---------------------
 -- UNVERIFIED IN GAME (quickstart rows 2, 3, 22, 23).
 
 UI.missingHooks = {}
 
 -- Escape and the close button hide the frame directly: that clears the flag too.
--- A running sort stops with the window (003, FR-011); Stop does nothing when no sort is running.
+-- A running sort or emptying stops with the window (003, FR-011; 008); Stop does nothing when
+-- no run is active.
 local function onFrameHide()
     decider.openedByGame = false
     if ns.Sorter then

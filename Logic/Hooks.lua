@@ -103,6 +103,7 @@ function Hooks.NewDecider()
         openedByGame = false, -- FR-002a
     }
     local tick, baseShown, baseOpened
+    local heldTick -- the tick for which the window keeps its visibility (008), or nil
 
     --- Decide the window's visibility for one hook call.
     -- @param action "toggle" | "show" | "hide"
@@ -110,6 +111,9 @@ function Hooks.NewDecider()
     -- @param shown  whether the window is currently shown
     -- @return the visibility the window should have after this hook
     function d.Apply(_, action, now, shown)
+        if now == heldTick then
+            return shown -- held: nothing of the decider's state changes
+        end
         if now ~= tick then
             tick, baseShown, baseOpened = now, shown, d.openedByGame
         end
@@ -133,6 +137,12 @@ function Hooks.NewDecider()
             d.openedByGame = baseOpened
         end
         return target
+    end
+
+    --- Keep the window as it is, shown or hidden, for the rest of the tick `now` (008 FR-005).
+    -- The hold ends by itself with the next tick.
+    function d.Hold(_, now)
+        heldTick = now
     end
 
     --- Record a player-driven change (/bagger, toggle, close button, Escape).
