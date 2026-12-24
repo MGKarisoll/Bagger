@@ -1,0 +1,23 @@
+Inventory.lua
+  s_eed1be7d4f9174::t_f12553e9c30cc8 3-4,158-160,185-186,200-205,214-215,235-242
+specs/008-shift-right-click-empty-bag/tasks.md
+  s_eed1be7d4f9174::t_51366a54e8638e 166
+tests/unit/inventory_spec.lua
+  s_eed1be7d4f9174::t_257b8a8e6952ce 817-936
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f8203041db8a1989fa9211e7fd4ef509935aa518",
+  "prompts": {},
+  "sessions": {
+    "s_eed1be7d4f9174": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "70d1269e-d0ea-4608-8d05-dd1230d364ae",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
