@@ -1,0 +1,23 @@
+UI/BagBar.lua
+  s_eed1be7d4f9174::t_89aefd849f9368 1-6,63-76,89-91
+specs/008-shift-right-click-empty-bag/tasks.md
+  s_eed1be7d4f9174::t_117f1ce75365c2 82
+tests/unit/bagbar_spec.lua
+  s_eed1be7d4f9174::t_860c2858cb8a9a 3,28,127,353-462
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d8f0edfd69b2b204aff9b134f2b5e37b0d374882",
+  "prompts": {},
+  "sessions": {
+    "s_eed1be7d4f9174": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "70d1269e-d0ea-4608-8d05-dd1230d364ae",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
