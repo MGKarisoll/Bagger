@@ -1,0 +1,29 @@
+.luacheckrc
+  s_eed1be7d4f9174::t_335893744936be 48-53
+Compat.lua
+  s_eed1be7d4f9174::t_28803b151cdead 90-91,127-128,136-159
+Logic/BagHover.lua
+  s_eed1be7d4f9174::t_5ad20d16b7fd62 45-50
+specs/008-shift-right-click-empty-bag/tasks.md
+  s_eed1be7d4f9174::t_3e04cd3e1fde10 66
+tests/unit/baghover_spec.lua
+  s_eed1be7d4f9174::t_fa3c475513ec30 105-134
+tests/unit/compat_click_spec.lua
+  s_eed1be7d4f9174::t_ce6550cab78b85 1-117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "070378243c56ad8e2df0d8469e9ae55350ddbae9",
+  "prompts": {},
+  "sessions": {
+    "s_eed1be7d4f9174": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "70d1269e-d0ea-4608-8d05-dd1230d364ae",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
