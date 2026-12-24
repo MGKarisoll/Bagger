@@ -87,7 +87,8 @@ local flags = {
         return Compat.KeyringBag() ~= nil
     end,
     -- 003 (contracts/sort.md): the item-moving call, or nil when this client has neither form.
-    -- This is the only item-moving call in the addon; ns.Sorter is its only caller.
+    -- This is the only item-moving call in the addon; ns.Sorter is its only caller, for sorting and
+    -- for emptying a bag (008).
     PickupItem = function()
         return resolve("PickupContainerItem", "PickupContainerItem")
     end,
@@ -123,12 +124,37 @@ function Compat.CursorBusy()
     return false
 end
 
--- Puts a picked-up item back. Called by ns.Sorter only, after a drop the game refused (R13).
+-- Puts a picked-up item back. Called by ns.Sorter only, after a drop the game refused while sorting
+-- or emptying a bag (003 R13, 008 R6).
 function Compat.ClearCursor()
     local f = legacyFn("ClearCursor")
     if f then
         f()
     end
+end
+
+-- 008 (contracts/empty-bag.md § ns.Compat, research R1, R9): the questions behind the emptying click.
+
+local function modifierDown(name)
+    local f = legacyFn(name)
+    return f ~= nil and f() and true or false
+end
+
+-- True when Shift is held and no other modifier is. A missing function counts as "not down".
+function Compat.OnlyShiftDown()
+    return modifierDown("IsShiftKeyDown")
+        and not (modifierDown("IsControlKeyDown") or modifierDown("IsAltKeyDown")
+            or modifierDown("IsMetaKeyDown"))
+end
+
+-- Whether a spell or item effect is waiting for a target: true or false, or nil when the client has
+-- neither function and so cannot tell (emptying is then unavailable).
+function Compat.SpellWaiting()
+    local f = legacyFn("SpellIsTargeting") or legacyFn("SpellCanTargetItem")
+    if not f then
+        return nil
+    end
+    return f() and true or false
 end
 
 -- What the client says about the atlas `name`, or nil. Never errors.
