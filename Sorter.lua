@@ -1,7 +1,9 @@
 -- Sorter: drives one run, a sort (003) or an emptying of one bag (008). The WoW-facing half:
 -- ns.Sort decides what to move, this file performs it and listens for the events that end a run.
 -- See specs/003-sort-bags-button/contracts/sort.md § ns.Sorter, research R2, R6, R13, and
--- specs/008-shift-right-click-empty-bag/contracts/empty-bag.md § ns.Sorter, research R6, R7, R9.
+-- specs/008-shift-right-click-empty-bag/contracts/empty-bag.md § ns.Sorter, research R6, R7, R9, and
+-- R12, R13: an emptying that has begun ends with one layout of the window, and LastBag says which
+-- emptied bag's slots that layout puts last.
 -- Rules kept here (Principles II-IV): a run starts only from a player's click, through
 -- Sorter.Start (the sort button) or Sorter.Empty (a bag's button); the only item calls are
 -- ns.Compat.PickupItem, as a pair per move, and one ns.Compat.ClearCursor after a drop the game
@@ -15,6 +17,9 @@ local WATCHDOG_SECONDS = 3
 
 local run            -- the ns.Sort run, created at the first start of either kind
 local performing = false  -- true while this file issues its own pickup pairs
+local begun = false  -- an emptying has begun and its end was not handled yet
+local lastBag        -- the emptied bag whose slots are shown last among the empty ones, or nil
+local lastSize       -- its number of slots when that order began
 
 local function isActive()
     return run ~= nil and run:IsActive()
@@ -99,6 +104,28 @@ local function sayLeft()
     end
 end
 
+local function refreshWindow()
+    local UI = ns.UI
+    if UI and UI.Refresh then
+        UI:Refresh()
+    end
+end
+
+-- The end of an emptying that has begun, whatever ended it; the run is idle by now. A closed window
+-- sets no order (research R13).
+local function finish(reason)
+    begun = false
+    lastBag, lastSize = nil, nil
+    if reason ~= "WINDOW" then
+        local bag = run.job.bag
+        local size = ns.Empty.EmptySize(currentSlots(), bag)
+        if size then
+            lastBag, lastSize = bag, size
+        end
+    end
+    refreshWindow()
+end
+
 local armWatchdog
 
 -- Performs an action returned by the run, and any action that follows from performing it.
@@ -123,6 +150,9 @@ local function handle(action)
             end
         elseif kind == "done" and isEmptyingRun() then
             sayLeft() -- a finished sort says nothing
+        end
+        if begun and (kind == "stop" or kind == "done") then
+            finish(action.reason)
         end
         action = nextAction
     end
@@ -168,7 +198,13 @@ function Sorter.Empty(bag)
     end
     ensureRun()
     local job = ns.Empty.NewJob(bag, ns.Compat.HasItemFamily and true or false)
-    handle(run:Start(slots, currentEnv(true), job))
+    local action = run:Start(slots, currentEnv(true), job)
+    -- Before the action is performed, which may already end the run.
+    if run:IsActive() then
+        begun = true
+        lastBag, lastSize = nil, nil
+    end
+    handle(action)
 end
 
 -- Ends the active run and prints the reason's message; does nothing when idle.
@@ -187,9 +223,30 @@ function Sorter.IsEmptying()
     return isActive() and isEmptyingRun()
 end
 
+-- The bag whose slots are shown last, or nil. Without an order nothing is read. An order whose bag
+-- is no longer an empty ordinary bag of the same size is over for good (research R13).
+function Sorter.LastBag()
+    if lastBag and ns.Empty.EmptySize(currentSlots(), lastBag) ~= lastSize then
+        lastBag, lastSize = nil, nil
+    end
+    return lastBag
+end
+
+-- Called by the window's OnHide: stops an active run, whose end lays out, or else ends the order
+-- and asks for a layout.
+function Sorter.WindowClosed()
+    Sorter.Stop("WINDOW")
+    if lastBag then
+        lastBag, lastSize = nil, nil
+        refreshWindow()
+    end
+end
+
 -- Called by ns.Inventory at the end of a Flush that rescanned a bag, on every bag update during
--- normal play: returns at once, before anything is built, when no run is active (Principle IV).
+-- normal play. Asks LastBag first, so that an order ends also while no layout can happen; then
+-- returns when no run is active, with nothing built unless an order applies (Principle IV).
 function Sorter.OnBagsSettled()
+    Sorter.LastBag()
     if not isActive() or performing then
         return
     end
