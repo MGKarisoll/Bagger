@@ -157,6 +157,15 @@ and check that they exist, are complete (no leftover template placeholders or un
 `[NEEDS CLARIFICATION]` markers), and match the agreed summary. Send the subagent back with
 specific corrections if they don't. When they do, record it with `flow.py complete <phase>`.
 
+### Model check
+
+Before a phase agent's first tool call, the hook `.claude/hooks/check_model.py` compares the
+model it really runs on with the `model:` in its definition, and blocks all its tools if they
+differ. An agent stopped this way did no work: don't complete the phase. Tell the user which
+model was expected and which one ran, and ask how to go on. Don't retry with a `model` override,
+edit the definition or switch to `general-purpose` unless the user chooses that. If a definition
+was changed during this session, a new session may be needed to load it.
+
 ### Usage report
 
 After every phase agent finishes, each Implement run included, run
