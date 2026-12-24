@@ -2008,3 +2008,378 @@ describe("Sort reagent bag", function()
         assert.equal(0, action.moves[1].toBag)
     end)
 end)
+
+-- A run with a job (008): contracts/empty-bag.md § ns.Sort, data-model.md § Run and § Job.
+describe("Sort.NewRun with a job", function()
+    local Sort, run, slots, job
+
+    local CLICKED = 1
+
+    -- A small stand-in for ns.Empty.NewJob: each item of bag 1 goes into the first free slot
+    -- elsewhere that has not refused it. Outcome returns what the test puts in job.outcome.
+    local function stubJob()
+        local stub = { stepFactor = 12, outcome = "done", asked = 0, judged = 0 }
+        function stub.RefusedKey(move)
+            return move.fromSlot .. ">" .. move.toBag
+        end
+        function stub.Outcome()
+            stub.judged = stub.judged + 1
+            return stub.outcome
+        end
+        function stub.NextMoves(current, refused)
+            stub.asked = stub.asked + 1
+            if stub.reason then
+                return {}, stub.reason
+            end
+            for _, from in ipairs(current) do
+                if from.bag == CLICKED and from.facts then
+                    for _, to in ipairs(current) do
+                        local move = { kind = "free", fromBag = from.bag, fromSlot = from.slot,
+                            toBag = to.bag, toSlot = to.slot }
+                        if to.bag ~= CLICKED and not to.keyring and not to.facts
+                            and not refused[stub.RefusedKey(move)] then
+                            if from.facts.locked or to.locked then
+                                return {}, "LOCKED"
+                            end
+                            return { move }
+                        end
+                    end
+                end
+            end
+            return {}
+        end
+        return stub
+    end
+
+    local function env(o)
+        local out = goodEnv({ spellWaiting = false })
+        for k, v in pairs(o or {}) do
+            out[k] = v
+        end
+        return out
+    end
+
+    -- An env whose spellWaiting is nil: the client cannot tell.
+    local function cannotTell()
+        return goodEnv()
+    end
+
+    local function start()
+        local action = run:Start(slots, env(), job)
+        assert.equal("move", action.type)
+        return action.moves[1]
+    end
+
+    local function lockSource(index, locked)
+        find(slots, CLICKED, index).facts.locked = locked
+    end
+
+    before_each(function()
+        Sort = newNS().Sort
+        run = Sort.NewRun()
+        job = stubJob()
+        slots = join(
+            bag(0, { false, false }),
+            bag(1, { { "JUNK", 30 }, { "QUEST", 10 } }),
+            bag(2, { false }))
+    end)
+
+    describe("Start", function()
+        it("asks the job's planner and limits the steps with job.stepFactor", function()
+            assert.same({ kind = "free", fromBag = 1, fromSlot = 1, toBag = 0, toSlot = 1 }, start())
+            assert.equal(1, job.asked)
+            assert.equal(1, run.steps)
+            assert.equal(60, run.limit)
+        end)
+
+        it("stops with STUCK at the job's step limit", function()
+            job.stepFactor = 0.2
+            apply(slots, start())
+            assert.same({ type = "stop", reason = "STUCK" }, run:OnSettled(slots, env()))
+        end)
+
+        it("checks for a waiting spell, after the other checks", function()
+            assert.same({ type = "stop", reason = "SPELL" },
+                run:Start(slots, env({ spellWaiting = true }), job))
+            assert.same({ type = "stop", reason = "UNAVAILABLE" }, run:Start(slots, cannotTell(), job))
+            assert.same({ type = "stop", reason = "COMBAT" },
+                run:Start(slots, env({ spellWaiting = true, inCombat = true }), job))
+            assert.equal(0, job.asked)
+            assert.is_false(run:IsActive())
+        end)
+
+        it("checks for a waiting spell also when there is nothing to move", function()
+            slots = bag(0, { false })
+            assert.same({ type = "stop", reason = "SPELL" },
+                run:Start(slots, env({ spellWaiting = true }), job))
+            assert.same({ type = "done" }, run:Start(slots, env(), job))
+        end)
+
+        it("while WAITING cancels, whichever kind of run and click", function()
+            for _, first in ipairs({ "sort", "emptying" }) do
+                for _, second in ipairs({ "sort", "emptying" }) do
+                    local action = run:Start(slots, env(), first == "emptying" and job or nil)
+                    assert.equal("move", action.type, first)
+                    assert.same({ type = "stop", reason = "CANCELLED" },
+                        run:Start(slots, env(), second == "emptying" and stubJob() or nil),
+                        first .. ", then " .. second)
+                    assert.is_false(run:IsActive())
+                end
+            end
+        end)
+
+        it("a later sort inherits nothing from an emptying", function()
+            start()
+            run:Stop("WINDOW")
+            local action = run:Start(slots, goodEnv())
+            assert.equal("place", action.moves[1].kind)
+            assert.equal(1, job.asked)
+            assert.equal(15, run.limit)
+            assert.same({ type = "stop", reason = "TIMEOUT" }, run:OnTimeout(slots, goodEnv()))
+            assert.equal(0, job.judged)
+        end)
+    end)
+
+    describe("a waiting spell during the run", function()
+        it("stops before the next move", function()
+            apply(slots, start())
+            assert.same({ type = "stop", reason = "SPELL" },
+                run:OnSettled(slots, env({ spellWaiting = true })))
+            assert.is_false(run:IsActive())
+        end)
+
+        it("stops with UNAVAILABLE when the client cannot tell", function()
+            apply(slots, start())
+            assert.same({ type = "stop", reason = "UNAVAILABLE" }, run:OnSettled(slots, cannotTell()))
+        end)
+
+        it("stops while waiting for a lock", function()
+            lockSource(1, true)
+            assert.same({ type = "wait", locked = true }, run:Start(slots, env(), job))
+            assert.same({ type = "stop", reason = "SPELL" },
+                run:OnSettled(slots, env({ spellWaiting = true })))
+        end)
+
+        it("wins over NOT_READY", function()
+            apply(slots, start())
+            job.reason = "NOT_READY"
+            assert.same({ type = "stop", reason = "SPELL" },
+                run:OnSettled(slots, env({ spellWaiting = true })))
+            job.reason = nil
+            slots = join(bag(0, { false }), bag(1, { { "JUNK", 30 } }))
+            apply(slots, start())
+            job.reason = "NOT_READY"
+            assert.same({ type = "stop", reason = "NOT_READY" }, run:OnSettled(slots, env()))
+        end)
+
+        it("is silent when nothing is left to move", function()
+            slots = join(bag(0, { false }), bag(1, { { "JUNK", 30 } }))
+            apply(slots, start())
+            assert.same({ type = "done" }, run:OnSettled(slots, env({ spellWaiting = true })))
+        end)
+
+        it("stops after a refused move, before the next one", function()
+            local move = start()
+            assert.same({ type = "stop", reason = "SPELL" },
+                run:OnRefused(slots, env({ spellWaiting = true }), move))
+            start()
+            job.outcome = "unchanged"
+            assert.same({ type = "stop", reason = "SPELL" },
+                run:OnTimeout(slots, env({ spellWaiting = true })))
+        end)
+
+        it("is never read by a sort", function()
+            local strict = setmetatable(goodEnv(), { __index = function(_, key)
+                assert.are_not.equal("spellWaiting", key)
+            end })
+            local action = run:Start(slots, strict)
+            assert.equal("move", action.type)
+            apply(slots, action.moves[1])
+            assert.equal("done", drive(run, slots, strict, run:OnSettled(slots, strict)).type)
+        end)
+    end)
+
+    describe("a settled move, by job.Outcome", function()
+        it("is not judged before the flush and the unlock", function()
+            local move = start()
+            assert.same({ type = "wait" }, run:OnLock(slots, env(), move.fromBag, move.fromSlot, false))
+            lockSource(1, true)
+            assert.same({ type = "wait" }, run:OnSettled(slots, env()))
+            assert.equal(0, job.judged)
+        end)
+
+        it("done plans the next move", function()
+            apply(slots, start())
+            local action = run:OnSettled(slots, env())
+            assert.equal(2, action.moves[1].fromSlot)
+            assert.equal(1, job.judged)
+        end)
+
+        for _, outcome in ipairs({ "unchanged", "partial" }) do
+            it(outcome .. " waits", function()
+                start()
+                job.outcome = outcome
+                local token = run.token
+                assert.same({ type = "wait" }, run:OnSettled(slots, env()))
+                assert.equal(token, run.token)
+                assert.is_true(run:IsActive())
+            end)
+        end
+
+        it("refused remembers the move and plans on", function()
+            local move = start()
+            job.outcome = "refused"
+            local action = run:OnSettled(slots, env())
+            assert.is_true(run.refused[job.RefusedKey(move)])
+            assert.same({ kind = "free", fromBag = 1, fromSlot = 1, toBag = 2, toSlot = 1 }, action.moves[1])
+            assert.equal(action.moves, run.moves)
+        end)
+
+        it("changed stops with CHANGED", function()
+            start()
+            job.outcome = "changed"
+            assert.same({ type = "stop", reason = "CHANGED" }, run:OnSettled(slots, env()))
+        end)
+
+        it("is not asked when a slot outside the move changed", function()
+            apply(slots, start())
+            find(slots, 2, 1).facts = facts(77)
+            assert.same({ type = "stop", reason = "CHANGED" }, run:OnSettled(slots, env()))
+            assert.equal(0, job.judged)
+        end)
+    end)
+
+    describe("OnRefused", function()
+        it("remembers a move into an ordinary bag and goes on until done", function()
+            local action = run:Start(slots, env(), job)
+            local n = 0
+            while action.type == "move" do
+                assert.is_true(n < 10)
+                n = n + 1
+                action = run:OnRefused(slots, env(), action.moves[1])
+            end
+            -- Two items, three free slots in two bags: each item is refused once by each bag.
+            assert.equal(4, n)
+            assert.same({ type = "done" }, action)
+            assert.same({}, run.refused)
+        end)
+
+        it("keeps the start checks, the step limit and STUCK for no move", function()
+            local move = start()
+            assert.same({ type = "stop", reason = "COMBAT" },
+                run:OnRefused(slots, env({ inCombat = true }), move))
+            move = start()
+            run.limit = 1
+            assert.same({ type = "stop", reason = "STUCK" }, run:OnRefused(slots, env(), move))
+            start()
+            assert.same({ type = "stop", reason = "STUCK" }, run:OnRefused(slots, env(), nil))
+        end)
+    end)
+
+    describe("OnTimeout", function()
+        it("waits when idle", function()
+            assert.same({ type = "wait" }, run:OnTimeout(slots, env()))
+        end)
+
+        it("always gives TIMEOUT for a sort", function()
+            run:Start(slots, goodEnv())
+            assert.same({ type = "stop", reason = "TIMEOUT" }, run:OnTimeout(slots, goodEnv()))
+            assert.is_false(run:IsActive())
+        end)
+
+        it("gives TIMEOUT with no move out", function()
+            lockSource(1, true)
+            run:Start(slots, env(), job)
+            assert.same({ type = "stop", reason = "TIMEOUT" }, run:OnTimeout(slots, env()))
+            assert.equal(0, job.judged)
+        end)
+
+        it("runs the start checks first", function()
+            start()
+            assert.same({ type = "stop", reason = "CURSOR" },
+                run:OnTimeout(slots, env({ cursorBusy = true })))
+        end)
+
+        it("gives CHANGED for a slot outside the move", function()
+            start()
+            find(slots, 2, 1).facts = facts(77)
+            assert.same({ type = "stop", reason = "CHANGED" }, run:OnTimeout(slots, env()))
+        end)
+
+        it("gives TIMEOUT when a slot of the move is locked", function()
+            start()
+            lockSource(1, true)
+            assert.same({ type = "stop", reason = "TIMEOUT" }, run:OnTimeout(slots, env()))
+        end)
+
+        for _, outcome in ipairs({ "done", "partial", "refused", "changed" }) do
+            it("gives TIMEOUT for " .. outcome, function()
+                start()
+                job.outcome = outcome
+                assert.same({ type = "stop", reason = "TIMEOUT" }, run:OnTimeout(slots, env()))
+            end)
+        end
+
+        it("counts an unchanged, unlocked move as refused and goes on", function()
+            local move = start()
+            job.outcome = "unchanged"
+            local token = run.token
+            local action = run:OnTimeout(slots, env())
+            assert.is_true(run.refused[job.RefusedKey(move)])
+            assert.equal(2, action.moves[1].toBag)
+            assert.are_not.equal(token, run.token)
+        end)
+    end)
+
+    describe("a refused move dropped while the next one is locked", function()
+        -- The wait has a watchdog of its own, armed once (FR-010).
+        local function assertOwnWait(action, token)
+            assert.same({ type = "wait", locked = true }, action)
+            assert.are_not.equal(token, run.token)
+            assert.same({}, run.moves)
+            local waiting = run.token
+            assert.same({ type = "wait" }, run:OnSettled(slots, env()))
+            assert.equal(waiting, run.token)
+            assert.same({ type = "stop", reason = "TIMEOUT" }, run:OnTimeout(slots, env()))
+        end
+
+        it("after OnRefused", function()
+            local move = start()
+            lockSource(1, true)
+            local token = run.token
+            assertOwnWait(run:OnRefused(slots, env(), move), token)
+        end)
+
+        for _, path in ipairs({ { "a refused outcome", "refused", "OnSettled" },
+            { "OnTimeout", "unchanged", "OnTimeout" } }) do
+            it("after " .. path[1], function()
+                start()
+                job.outcome = path[2]
+                -- The next move is into 2:1, which is no part of the refused one.
+                find(slots, 2, 1).locked = true
+                local token = run.token
+                assertOwnWait(run[path[3]](run, slots, env()), token)
+            end)
+        end
+
+        it("goes on at the unlock", function()
+            local move = start()
+            lockSource(1, true)
+            run:OnRefused(slots, env(), move)
+            lockSource(1, false)
+            assert.equal("move", run:OnLock(slots, env(), 1, 1, false).type)
+        end)
+
+        it("leaves a sort's wait without one", function()
+            slots = join(
+                bag(0, { { "CRAFTING", 786, { itemFamily = 32 } }, { "QUEST", 10 } }),
+                bag(1, { false }, { specialty = true, family = 32 }))
+            local action = run:Start(slots, goodEnv())
+            assert.equal("stow", action.moves[1].kind)
+            find(slots, 0, 2).facts.locked = true
+            local token = run.token
+            assert.same({ type = "wait" }, run:OnRefused(slots, goodEnv(), action.moves[1]))
+            assert.equal(token, run.token)
+        end)
+    end)
+end)
