@@ -1,0 +1,23 @@
+Logic/Sort.lua
+  s_eed1be7d4f9174::t_05a7896071035b 4-5,464-466,480,482,507-518,581-595,601-603,650-663,678-692,698,701-702,708-709,717-718,740-763,796-798,803-807,809,812
+specs/008-shift-right-click-empty-bag/tasks.md
+  s_eed1be7d4f9174::t_c556284b47da17 63
+tests/unit/sort_spec.lua
+  s_eed1be7d4f9174::t_904a280514605b 2011-2385
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "51804985f211e5bc6ea48042015d727ae0a8c5c4",
+  "prompts": {},
+  "sessions": {
+    "s_eed1be7d4f9174": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "70d1269e-d0ea-4608-8d05-dd1230d364ae",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
