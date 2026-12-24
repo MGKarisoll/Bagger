@@ -337,3 +337,24 @@ entered separately, and the click line asked `SpellIsTargeting` only.
 - Waiting spell from `OnMouseDown`: not remembered, unless the postponed click b asks for it.
 
 Nothing is waiting for a decision of the player.
+
+## Offline check results
+
+Run on 2026-12-24 (T009, quickstart §1) at `c9c2409`, compared with the start commit `84e211c`.
+Nothing here was verified in game; that is T010 (quickstart §4).
+
+| Check | Result |
+|---|---|
+| `luacheck .` | PASS: 0 warnings, 0 errors in 50 files |
+| `busted` | PASS: 904 successes, 0 failures, 0 errors, 0 pending. In two parts: `empty_spec.lua` 42 successes, all other specs 862 successes, no failures, errors or pending |
+| `git diff 84e211c HEAD -- tests/unit/{sort,sorter,hooks}_spec.lua` | PASS: only added lines (375, 339 and 72), none removed |
+| `git diff 84e211c HEAD -- tests/unit/bagbar_spec.lua` | PASS: one existing line differs, the hook count of a bag button (3 to 4; the backpack stays at 3). The other lines are added: a header comment line, `IsShown` in `mockFrame` and a new `describe` block. `mockFrame.fire` is unchanged |
+| The other specs that existed | PASS: only `baghover_spec.lua` changed, 30 added lines and none removed. New: `compat_click_spec.lua`, `empty_spec.lua`, `locale_spec.lua` |
+| Files the contract § Project files lists as unchanged (`Inventory.lua`, `Core.lua`, `Logic/{DB,Layout}.lua`, `UI/{ItemButtons,Legend,Skin,Money}.lua`) | PASS: the diff is empty |
+| `git diff 84e211c HEAD -- Bagger.toc` | PASS: one added line, `Logic/Empty.lua` after `Logic/Sort.lua`; `## Version:` unchanged |
+| `grep` for `PickupContainerItem` in the addon's Lua files (tests aside) | PASS: `Compat.lua` only |
+| `grep` for `PickupItem` and `ClearCursor` in the addon's Lua files (tests aside) | PASS: defined in `Compat.lua`, called from `Sorter.lua` only |
+| `grep -rn "RegisterForClicks" UI/BagBar.lua` | PASS: no match |
+| `Logic/Empty.lua` uses no WoW API | PASS: read the file; it uses Lua's own functions and `ns.Sort.Accepts` only |
+| No new global, event, `OnUpdate`, frame, setting or saved value | PASS: read the diff of the `.lua` files outside `tests/` and of `.luacheckrc`, whose six new names are all in `read_globals`. The one new hook is `HookScript` `PreClick` on the bag buttons; `C_Timer.After` is the watchdog the sort already had; `Logic/DB.lua` is unchanged |
+| Unit coverage listed in quickstart §1 | PASS: a spec case was found for every item of the list; none added |
