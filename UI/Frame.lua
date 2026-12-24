@@ -14,7 +14,9 @@ UI.HEIGHT = 420
 -- Applies to the item grid; the window adds the insets of the skin (004, ns.Theme.WindowSize).
 UI.MIN_WIDTH = 320
 
-UI.layoutPending = false -- a re-layout was requested in combat; redone at PLAYER_REGEN_ENABLED
+-- A layout asked for in combat or during an emptying (008) waits: it is made at
+-- PLAYER_REGEN_ENABLED or when the run ends.
+UI.layoutPending = false
 UI.lastRefreshMs = nil   -- duration of the last full refresh (SC-002)
 
 local frame
@@ -287,12 +289,12 @@ end
 UI.missingHooks = {}
 
 -- Escape and the close button hide the frame directly: that clears the flag too.
--- A running sort or emptying stops with the window (003, FR-011; 008); Stop does nothing when
--- no run is active.
+-- A running sort or emptying stops with the window (003, FR-011; 008), and an emptied bag's
+-- slots lose their last place (008 FR-026): ns.Sorter does both.
 local function onFrameHide()
     decider.openedByGame = false
-    if ns.Sorter then
-        ns.Sorter.Stop("WINDOW")
+    if ns.Sorter and ns.Sorter.WindowClosed then
+        ns.Sorter.WindowClosed()
     end
 end
 
@@ -447,7 +449,8 @@ function UI.UpdateGroupsButton()
     ns.Skin.SetOn(button, UI.GetSeparateGroups())
 end
 
--- Stores the choice, updates the button at once and re-lays out (deferred in combat by Refresh).
+-- Stores the choice, updates the button at once and re-lays out (Refresh defers that in combat and
+-- during an emptying).
 function UI:SetSeparateGroups(on)
     local entry = charEntry(true)
     if entry then
@@ -484,8 +487,38 @@ function UI:RefreshButtons(slots)
     end
 end
 
+local goneSlot = {} -- the record of a placed slot that is gone: only bag and slot, reused
+
+-- 008: redraws every slot the last layout placed, on the button already bound to it, and the
+-- free-slot count. Goes by the placed slots, not by the records: a scan drops the records of a bag
+-- that is gone or smaller (that slot then looks empty) and makes new ones without a button.
+-- Nothing is created, moved, shown or hidden, so it is safe in combat.
+function UI:RefreshContents()
+    local ItemButtons = ns.ItemButtons
+    for bagId, bag in pairs(placed) do
+        local list = ns.Inventory.slots[bagId]
+        for slot in pairs(bag) do
+            local button = ItemButtons.Acquire(bagId, slot) -- bound by the layout: never a new one
+            local rec = list and list[slot]
+            if rec then
+                rec.button = button
+            else
+                goneSlot.bag, goneSlot.slot = bagId, slot
+                rec = goneSlot
+            end
+            ItemButtons.Update(button, rec)
+        end
+    end
+    UI.UpdateFooter()
+end
+
+local function isEmptying()
+    return ns.Sorter ~= nil and ns.Sorter.IsEmptying ~= nil and ns.Sorter.IsEmptying()
+end
+
 -- Full re-layout of every slot (carried bags, then the keyring; pinned Hearthstone first via
--- Layout.Group), out of combat only. Positions come from ns.Layout (top-left
+-- Layout.Group, an emptied bag's free slots last among the empty ones, 008), out of combat and
+-- outside an emptying only. Positions come from ns.Layout (top-left
 -- offsets, growing right and down), moved to the grid origin of the skin; `dirty` is unused until
 -- T030 re-classifies per bag.
 local function layoutAll()
@@ -495,7 +528,8 @@ local function layoutAll()
         holdersParented = ItemButtons.SetHolderParent(UI.content)
     end
 
-    local sections = ns.Layout.Group(ns.Inventory:OrderedSlots())
+    local lastBag = ns.Sorter and ns.Sorter.LastBag and ns.Sorter.LastBag()
+    local sections = ns.Layout.Group(ns.Inventory:OrderedSlots(), lastBag)
     local layout = ns.Layout.Compute(sections, { separateGroups = UI.GetSeparateGroups() })
     local originX, originY = ns.Theme.GridOrigin(tier)
 
@@ -556,15 +590,16 @@ function UI:Refresh(_dirty)
     if not frame then
         return -- not built yet (Core builds it at login, T025)
     end
-    if inCombat() then
+    -- No slot changes its place in combat or while a bag is being emptied (008 FR-024).
+    if inCombat() or isEmptying() then
         UI.layoutPending = true
-        updateButtons(ns.Inventory:OrderedSlots())
-        UI.UpdateFooter()
+        UI:RefreshContents()
         return
     end
     local started = debugprofilestop and debugprofilestop() or nil
     layoutAll()
     UI.layoutPending = false
+    ns.Inventory.OnLaidOut() -- this layout answers Inventory's held request too
     UI.UpdateFooter()
     if started then
         UI.lastRefreshMs = debugprofilestop() - started
