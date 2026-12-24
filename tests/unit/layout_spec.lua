@@ -1622,4 +1622,102 @@ describe("ns.Layout", function()
             end
         end)
     end)
+
+    -- 008, research R13: the ordinary empty slots of `lastBag` come last among the empty slots.
+    describe("Group with lastBag (008)", function()
+        local function item(bag, slot, itemID)
+            return { bag = bag, slot = slot, specialty = false, facts = { itemID = itemID }, category = "MISC" }
+        end
+
+        local function empty(bag, slot)
+            return { bag = bag, slot = slot, specialty = false }
+        end
+
+        -- Items, empty slots of bags 0 to 3, the pinned Hearthstone, a specialty bag (4) and the keyring.
+        local function inventory()
+            return {
+                item(0, 1, 100), empty(0, 2),
+                empty(1, 1), item(1, 2, 6948), empty(1, 3),
+                empty(2, 1), empty(2, 2),
+                item(3, 1, 101), empty(3, 2),
+                { bag = 4, slot = 1, specialty = true, bagKind = "SOUL", facts = { itemID = 6265 } },
+                { bag = 4, slot = 2, specialty = true, bagKind = "SOUL" },
+                { bag = -2, slot = 1, specialty = true, keyring = true, facts = { itemID = 9001 } },
+                { bag = -2, slot = 2, specialty = true, keyring = true },
+            }
+        end
+
+        local function byKey(sections, key)
+            for _, s in ipairs(sections) do
+                if s.key == key then
+                    return s
+                end
+            end
+        end
+
+        local function ids(sec)
+            local out = {}
+            for i, s in ipairs(sec.slots) do
+                out[i] = s.bag .. ":" .. s.slot
+            end
+            return out
+        end
+
+        it("puts the empty slots of lastBag after all others, in slot order", function()
+            local slots = inventory()
+            assert.are.same({ "0:2", "2:1", "2:2", "3:2", "1:1", "1:3" }, ids(byKey(L.Group(slots, 1), "EMPTY")))
+            assert.are.same({ "1:1", "1:3", "2:1", "2:2", "3:2", "0:2" }, ids(byKey(L.Group(slots, 0), "EMPTY")))
+        end)
+
+        it("keeps the same slots and leaves every other section as it is", function()
+            local slots = inventory()
+            local usual, ordered = L.Group(slots), L.Group(slots, 1)
+            assert.are.equal(#usual, #ordered)
+            for i, sec in ipairs(usual) do
+                assert.are.equal(sec.key, ordered[i].key)
+                if sec.key ~= "EMPTY" then
+                    assert.are.same(sec, ordered[i])
+                end
+            end
+            local before, after = byKey(usual, "EMPTY").slots, byKey(ordered, "EMPTY").slots
+            assert.are.equal(#before, #after)
+            local seen = {}
+            for _, s in ipairs(after) do
+                seen[s] = true
+            end
+            for _, s in ipairs(before) do
+                assert.is_true(seen[s]) -- the very same record
+            end
+        end)
+
+        it("gives the usual result for nil, an unknown bag, one without empty slots and a specialty bag", function()
+            local slots = inventory()
+            slots[#slots + 1] = item(5, 1, 102)
+            local usual = L.Group(slots)
+            assert.are.same(usual, L.Group(slots, nil))
+            for _, lastBag in ipairs({ 9, 5, 4, -2 }) do
+                assert.are.same(usual, L.Group(slots, lastBag), "lastBag " .. lastBag)
+            end
+        end)
+
+        it("leaves lastBag's slots where they are when they are the only empty ones", function()
+            local slots = { item(0, 1, 100), empty(1, 1), empty(1, 2) }
+            local sections = L.Group(slots, 1)
+            assert.are.same(L.Group(slots), sections)
+            assert.are.same({ "1:1", "1:2" }, ids(byKey(sections, "EMPTY")))
+        end)
+
+        it("does not change the input list or its records", function()
+            local slots = inventory()
+            local records = {}
+            for i, s in ipairs(slots) do
+                records[i] = s
+            end
+            L.Group(slots, 1)
+            assert.are.same(inventory(), slots)
+            for i, s in ipairs(records) do
+                assert.are.equal(s, slots[i])
+            end
+        end)
+    end)
 end)

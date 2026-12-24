@@ -86,6 +86,49 @@ describe("Empty.Count", function()
     end)
 end)
 
+describe("Empty.EmptySize", function()
+    local ns
+
+    before_each(function()
+        ns = newNS()
+    end)
+
+    it("gives the number of slots of an ordinary bag without any item", function()
+        local slots = { slot(0, 1), slot(0, 2), slot(1, 1, facts(1)), slot(2, 1), slot(2, 2), slot(2, 3) }
+        assert.equal(3, ns.Empty.EmptySize(slots, 2))
+        assert.equal(2, ns.Empty.EmptySize(slots, 0)) -- the backpack
+    end)
+
+    it("gives nil for a bag that holds one item", function()
+        local slots = { slot(1, 1), slot(1, 2, facts(1)), slot(1, 3) }
+        assert.is_nil(ns.Empty.EmptySize(slots, 1))
+    end)
+
+    it("gives nil for a specialty bag, a reagent bag and the keyring, empty as they are", function()
+        local slots = {
+            slot(1, 1, nil, SOUL), slot(5, 1, nil, REAGENT), slot(-2, 1, nil, KEYRING),
+            slot(2, 1), slot(2, 2, nil, { specialty = true }), slot(3, 1, nil, { keyring = true }),
+        }
+        for _, bag in ipairs({ 1, 5, -2, 2, 3 }) do
+            assert.is_nil(ns.Empty.EmptySize(slots, bag), "bag " .. bag)
+        end
+    end)
+
+    it("gives nil when there is no such bag", function()
+        assert.is_nil(ns.Empty.EmptySize({ slot(0, 1) }, 3))
+        assert.is_nil(ns.Empty.EmptySize({}, 0))
+    end)
+
+    it("never errors on malformed input", function()
+        assert.is_nil(ns.Empty.EmptySize(nil, 1))
+        assert.is_nil(ns.Empty.EmptySize(7, 1))
+        assert.is_nil(ns.Empty.EmptySize({ false, 7, "x", {} }, 1))
+        assert.is_nil(ns.Empty.EmptySize({ slot(1, 1) }, nil))
+        assert.is_nil(ns.Empty.EmptySize({ {} }, nil))
+        assert.equal(1, ns.Empty.EmptySize({ false, slot(1, 1), 7 }, 1))
+    end)
+end)
+
 describe("Empty.NextMoves", function()
     local ns
 
