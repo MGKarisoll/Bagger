@@ -1,0 +1,23 @@
+.claude/agents/speckit-coordinator.md
+  s_ec538cd2bceb4b::t_d5b66104bbec8b 3,119,125-129,177-182
+.claude/hooks/flow.py
+  s_ec538cd2bceb4b::t_11b67e2ee435e6 23-25,27,140,184-201,219-220,273,278-281,370
+.claude/hooks/test_flow.py
+  s_ec538cd2bceb4b::t_90f6113c83f503 14-16,31,85-86,92,179-181,198,200-219
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b288f8621d8228d8f87ffa679f4626a8de754b3d",
+  "prompts": {},
+  "sessions": {
+    "s_ec538cd2bceb4b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a615f8ce-84ec-4b5a-91b1-311803460954",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
