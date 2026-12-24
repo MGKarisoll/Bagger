@@ -1,0 +1,267 @@
+# Research: Empty a Bag with Shift+Right-Click
+
+Spec: [spec.md](./spec.md). Contracts: [contracts/empty-bag.md](./contracts/empty-bag.md). Data
+shapes: [data-model.md](./data-model.md). Validation: [quickstart.md](./quickstart.md).
+
+Statements about the client are marked **VERIFIED** (with the spec that recorded it) or
+**UNVERIFIED** (gate in quickstart §3, or a checklist row in §4).
+
+## What is already known
+
+- The five buttons are `CharacterBag0Slot`..`CharacterBag3Slot` (bags 1-4) and
+  `CharacterReagentBag0Slot` (bag 5). They exist, are visible and are **not protected**.
+  **VERIFIED** (007 G1). `HookScript` works on them (007 G2b).
+- `C_Container.PickupContainerItem` can be called several times after one click, also from a timer,
+  and a pair leaves the cursor empty. **VERIFIED** (003 G1, G2). `ClearCursor` puts a picked-up
+  item back (003 G8). Dropping onto a partial stack fills it and returns the rest (003 G6).
+- All nine game functions Bagger hooks for opening bags exist, `ToggleKeyRing` does not.
+  **VERIFIED** (003 S19).
+- The reagent bag reports family 0 and takes items by the client's reagent flag (003 R10).
+- `UI/Frame.lua`'s `onHook` turns a game call such as `ToggleBag` or `ToggleAllBags` into a toggle
+  of the Bagger window. Hiding the window calls `Sorter.Stop("WINDOW")`, which prints a message.
+- What the game does on Shift+right-click on these buttons, and whether they are registered for
+  right clicks, is **UNVERIFIED**.
+
+## R1 - Noticing the click (FR-001 to FR-005, FR-022)
+
+- **Decision**: `button:HookScript("PreClick", handler)` on the five buttons, installed by
+  `UI/BagBar.lua` next to the hover hooks. The handler acts only when the mouse button is
+  `"RightButton"`, Shift is the only modifier (`ns.Compat.OnlyShiftDown()`) and `BaggerFrame` is
+  shown. It then holds the window (R2) and calls `ns.Sorter.Empty(bag)`. All the work happens
+  there; there is no second hook on `OnClick`.
+- **Why PreClick**: it runs before the button's `OnClick`, so everything is read before the game
+  acts, without storing any state between two handlers:
+  - *window*: a click that opens the window finds it closed (FR-002); a click that would close it
+    finds it open;
+  - *cursor*: the game may put a held item into the clicked bag on a click. After `OnClick` the
+    cursor would look free and Bagger would start on a bag that is just receiving an item. Before
+    it, the item is still on the cursor and FR-012 applies;
+  - *running run*: it is stopped before the game can disturb it (FR-014).
+- **Taint**: the buttons are not protected, `PreClick` is separate from `OnClick`, and
+  `HookScript` leaves Blizzard's own handlers in place. No Blizzard function is replaced and no
+  property of the button changes.
+- **Gate G1** shows whether `PreClick` fires for this click, and in which order. **UNVERIFIED**.
+- **Fallback if no `PreClick`/`OnClick` fires for the right button** (button not registered for
+  right clicks): the same handler on `OnMouseUp`, acting only when the button is still under the
+  mouse. In that case the game's click handler does not run either, so nothing needs to be sampled
+  earlier. Allowed only if G1 shows no `game` line for the click.
+- **Alternatives considered**:
+  - *`RegisterForClicks("AnyUp")` on the game's button*: rejected. It replaces the button's click
+    registration; it would make the game's `OnClick` run for clicks it never received before (plain
+    right-click could start toggling bags, against FR-005), and there is no getter to restore the
+    old value. It is not used even as a fallback; if both routes above fail, the trigger goes back
+    to the player.
+  - *`OnClick` post-hook alone*: rejected, it sees the window and cursor after the game acted.
+  - *`PreClick` to sample plus `OnClick` to act*: works, but needs stored state and still has to
+    distinguish what the game did in between. One hook is smaller.
+  - *`OnMouseDown`*: fires on the press, also when the player drags off the button, and earlier than
+    the game's handler by an unknown number of frames, so the hold of R2 would need a duration.
+  - *`SetScript`, or an overlay button on top*: forbidden (Principle II) or breaks FR-005.
+  - *A secure modified-click attribute*: these are not secure action buttons, and moving items does
+    not need one.
+
+## R2 - Keeping the window open (FR-005, FR-018)
+
+- **Problem**: on many clients a Shift-click on a bag button toggles all bags. Bagger's own hook
+  would then close the window, stop the run just started and print "window closed".
+- **Decision**: `UI.HoldWindow()` tells the hook decider to keep the window as it is for the current
+  `GetTime()` tick (`decider:Hold(now)`). While held, `decider:Apply` returns the current visibility
+  and leaves its own state (`openedByGame`, tick) untouched. `onHook` still hides the default bag
+  frames, so none shows up. `GetTime()` is constant within a frame, and the decider already relies on
+  that to group nested calls, so the hold ends by itself and cannot get stuck.
+- **When it holds**: on every Shift+right-click on the five buttons with the window open, also when
+  nothing is emptied (combat, empty bag, empty slot), so the same gesture never closes the window in
+  one case and not in another. A click with the window closed holds nothing: the game opens the bags
+  as today.
+- **Where**: in the pure decider (`Logic/Hooks.lua`), so it is covered by `hooks_spec.lua`.
+- **Depends on G1**: the game's calls must come in the same tick as `PreClick`. If they come later,
+  see the outcome table in quickstart §3.
+- **Alternatives considered**: reopening the window after the game closed it (rejected: the run is
+  already stopped, and the window flickers); ignoring `OnHide` during a run (rejected: closing the
+  window must stop the run); a flag cleared in `OnClick` (rejected: stays set if `OnClick` does not
+  run).
+
+## R3 - Reusing the sort's run (coordinator point 2)
+
+- **Decision**: one run state machine (`ns.Sort.NewRun`) and one driver (`Sorter.lua`), with an
+  optional **job** passed to `run:Start(slots, env, job)`. Without a job the run is the sort and
+  takes the same branches as today. The emptying job comes from the new pure `Logic/Empty.lua`.
+
+  | Shared, unchanged | Differs through the job |
+  |---|---|
+  | the sort's start checks and their order; waiting for flush and unlock; content record; `CHANGED` for slots outside the move; `PLAYER` on a foreign lock; step limit; token | planner (`NextMoves`); step limit factor; the check for a waiting spell (R9) |
+  | pickup pair, cursor check, `ClearCursor`; 3 s watchdog timer; stop events; `OnBagsSettled`/`OnLockChanged` | which refused moves are remembered (`RefusedKey`): all, not only those into specialty bags (FR-008) |
+  | one `run` object, so a second run cannot exist (FR-014); a start while active cancels silently | how a settled move is judged (`Outcome`, R5); what the watchdog does with an unchanged move (R6); message prefix and the "stayed behind" message |
+
+- **Rationale**: the shared part is what protects items, was verified in game by 003, and gives
+  FR-014 with no extra code. The change to `Logic/Sort.lua` and `Sorter.lua` is small.
+- **Regression proof**: `sort_spec.lua` and `sorter_spec.lua` must pass **with no existing case
+  edited** (cases are only added). A throwaway prototype outside the repository (planner, run and
+  `Sorter.lua` with stubs for the game; not the click hook or the window hold) passed all 759
+  existing specs unmodified. Results of its simulation on 2026-12-24, with the rules of R4 to R6 and
+  R9:
+
+  | Runs | Set-up | Ended as |
+  |---|---|---|
+  | 4000 | some moves refused (at once or silently), some stacks trade places | 3816 emptied or already empty, 184 with items left |
+  | 2000 | every move refused | 1831 with items left, 169 had an empty bag |
+  | 4000 | as the first, and a spell starts waiting at a random moment | 1837 stopped with `SPELL`, 2111 emptied or already empty, 52 with items left |
+
+  In all of them item totals were unchanged, the cursor was empty, no item was picked up while a spell
+  was waiting, no refused top-up or free slot was tried again (only full stacks traded more than once,
+  R5), the number in the message matched, and
+  a finished run left nothing that still had a place. No run reached the step limit; the largest had
+  1.15 moves per sortable slot. In a separate worst case (36 different items, all refused twice by
+  each of 5 bags) 360 moves were needed, with a limit of 2652.
+- **Alternatives considered**:
+  - *A separate state machine and driver*: leaves the sort's files alone, but copies the most
+    delicate 150 lines, needs a cross-check for FR-014 in both drivers, and any later fix twice.
+  - *Emptying as an option inside `Sort.NextMoves`*: rejected; the sort's planner works on regions
+    and never leaves a specialty bag, emptying needs neither.
+
+## R4 - Planner (FR-006 to FR-009, FR-012)
+
+- **Decision**: `ns.Empty.NextMoves` is stateless like the sort's planner: each move is planned from
+  the current scan. It walks the clicked bag's occupied slots in slot order and returns the first one
+  that has a destination, one move at a time (`ns.Sort.BATCH` is not used). Destination order:
+  1. a partial stack of the same item; 2. a free slot in a specialty bag that accepts it; 3. a free
+  slot in an ordinary bag. Within a step, the first in bag order.
+- **Refusals are kept per item, bag and kind of move** (FR-008): `merge` (top-up) or `free` (free
+  slot). A bag that refused a top-up is skipped in step 1 only and still offers its free slots; a bag
+  that refused a free slot is skipped in steps 2 and 3 only and may still be topped up.
+- The rest of a stack stays the first source, so it goes on by the same rules (US4-2). Stacks placed
+  earlier in the run are ordinary partial stacks in the next scan (FR-007 step 1).
+- **What a bag accepts**: reagent bag: `facts.isReagent`; other specialty bags:
+  `ns.Sort.Accepts(family, itemFamily)`. Same rules as 003 R10.
+- **Loaded details**: every occupied slot of the clicked bag needs `itemID` and `maxStack`.
+  `itemFamily` is needed too when another carried bag has a family other than 0; otherwise it
+  decides nothing and is not asked for. When the client has no item-family function at all
+  (`ns.Compat.HasItemFamily` false), a missing family means "no specialty bag", as in the sort.
+  Items in the other bags need no details: a partial stack is recognised by item ID and count, with
+  the maximum taken from the moved item.
+- **Step limit**: 12 x the sortable slots. With S slots in the clicked bag, N in the others and 5
+  other carried bags, every issued move does one of these:
+  - it is refused: at most 2 x 5 = 10 times per item (once per bag and kind), and the bag holds at
+    most S different items; a trade brings in no new item ID. At most 10 S;
+  - it empties its source slot, which nothing refills: at most S;
+  - it fills a stack in another bag, which stays full: at most N.
+
+  Together at most 11 S + N, which is always below 12 (S + N). No legitimate run is cut off, and every
+  run ends (FR-008).
+
+## R5 - Loot in a slot of the current move, traded stacks (FR-008, FR-013)
+
+- **Problem**: the sort only asks whether a slot of the move changed. Loot landing in the vacated
+  source slot, or joining the destination stack, passes as the run's own change.
+- **Decision**: the emptying move records what both slots held and what they must hold afterwards.
+  When the move has settled and is unlocked, `ns.Empty.Outcome(slots, move)` compares:
+
+  | Outcome | Source / destination now | Run |
+  |---|---|---|
+  | `done` | both as expected | plans the next move |
+  | `unchanged` | both as before | waits; the watchdog decides (R6) |
+  | `partial` | one as expected, one as before | waits: the scan is not complete yet |
+  | `refused` | the two stacks traded places | a refused top-up (FR-008): remembered as `merge` for that item and bag, the run goes on |
+  | `changed` | anything else | stops with `CHANGED` |
+
+  So the extra item is noticed in both cases. The exception is an outside change that leaves exactly
+  the expected contents (spec § Assumptions). It cannot be told apart and does no harm: the next move
+  is planned from the real contents.
+- **Why wait on `partial`**: a lock event re-reads one slot, so for a moment one record can be newer
+  than the other. Stopping then would be a false alarm; the wait is bounded by the watchdog.
+- **Traded stacks** stay where they are. The stack now in the clicked bag is the first source again
+  and continues by FR-007, without another top-up into that bag; that bag's free slots are still
+  offered. Two cases look different from a plain trade:
+  - *equal counts*: nothing seems to have changed. The watchdog counts it as a refused top-up (R6);
+  - *the moved stack was full*: a trade leaves the same counts as a completed top-up (20 onto 5 gives
+    5 and 20 either way), so it is taken for `done`. If that bag holds another partial stack of the
+    item, one more trade is possible there. Item IDs and counts cannot show the difference; no item
+    is lost and the run still ends, because each such move leaves a full stack behind (R4).
+- **Tests**: `empty_spec.lua` covers each row, including loot in the vacated slot, loot on the
+  destination stack, the harmless exception and the two special trades. `sorter_spec.lua` runs the
+  loot cases through the driver. In game only checklist row 17 (loot at some point during the run) is
+  practical.
+- **The sort is not changed** here: its looser check is 003's accepted behaviour.
+
+## R6 - A refused move (FR-008, FR-010)
+
+- **Refused at once**: the item is still on the cursor after the pair. The driver puts it back with
+  `ClearCursor` in the same call (003 R13) and `run:OnRefused` remembers item, bag and kind. For
+  emptying this applies to every bag, so the run carries on (the sort stops unless the bag is a
+  specialty bag).
+- **Refused by the server**: the cursor is empty, but the slots unlock unchanged, perhaps with no bag
+  update at all. This is **UNVERIFIED** (003 S4 did not settle which form the reagent bag uses). The
+  3-second watchdog therefore calls `run:OnTimeout`: if both slots are unlocked and unchanged, the
+  move counts as refused and the run goes on. In every other case, a slot that is still locked
+  included, it stops with `TIMEOUT` (FR-010). For the sort `OnTimeout` always gives `TIMEOUT`, as
+  today.
+- Such a refusal costs 3 seconds, at most twice per item and bag. It should be rare, because the
+  planner only offers a bag that should accept the item. SC-004 does not cover runs with refusals.
+- **Alternative considered**: treating "settled, unlocked, unchanged" as refused straight away.
+  Rejected: an unrelated bag update can produce that state just before the move's own update.
+
+## R7 - Stops, messages and the button (FR-012 to FR-018)
+
+- `Sorter.Empty(bag)` looks at the clicked bag first. A slot with no bag does nothing, even while a
+  run is active. With a run active it cancels silently. An empty bag does nothing and is silent,
+  whatever FR-012 would say (FR-018). Only then come the start checks.
+- **Bag removed or swapped** needs no reason of its own (FR-017 allows it): picking the bag up raises
+  a lock event without a bag slot (`PLAYER`), and other slots or contents give `CHANGED`.
+  **UNVERIFIED** for this client, checklist row 18.
+- When the run ends as finished, the driver counts the occupied slots of the clicked bag and prints
+  `EMPTY_LEFT` if any are left. This includes items the game refused everywhere (FR-016).
+- The number comes after a colon in both languages, so no plural forms are needed.
+- **Wording** (FR-017): `COMBAT`, `CURSOR`, `SPELL`, `NOT_READY` and `UNAVAILABLE` can end a click before
+  the first move or a run part-way. Their texts say that the bag could not (or cannot) be emptied and
+  why, which is true in both cases; none says "was not emptied". All other reasons only occur during a
+  run and say "stopped".
+- `STUCK` means only the step limit for an emptying, so its text says that, not "could not be moved".
+- The sort button already looks busy while `Sorter.IsActive()`; only its tooltip asks
+  `Sorter.IsEmptying()`.
+- **Click right after a stop** (FR-014): it can meet the last move still settling and stop with
+  "contents changed"; the click after that works. The sort does the same.
+
+## R8 - Performance (Principle IV, SC-004)
+
+One pass over at most ~150 slot records per event while a run is active, nothing while idle, no new
+event, `OnUpdate` or frame. One extra script hook per button. One move per round trip empties a bag
+of up to 36 slots; the sort moved full bags within its 15-second target at the same pace (003 S12,
+without measured times). Checklist row 21 measures it.
+
+## R9 - A spell or item effect waiting for a target (FR-011 to FR-013, US2-6)
+
+- **Problem**: while an enchant, disenchanting or a sharpening stone waits for its target, picking up
+  an item can apply the effect to that item (assumed, not tested on purpose). Disenchanting would
+  destroy it.
+- **Decision**: `ns.Compat.SpellWaiting()` asks `SpellIsTargeting()`; if that function is missing,
+  `SpellCanTargetItem()`; if both are missing it returns nil. **UNVERIFIED**, gate G2.
+  `SpellIsTargeting` is preferred because it also covers effects with other targets, which the spec
+  allows to block as well (§ Assumptions).
+- **A missing function means "cannot tell", and then emptying is unavailable** (`UNAVAILABLE`, nothing
+  moves). Taking it for "nothing is waiting" would risk an irreplaceable item for a convenience
+  (Principle III).
+- **When it is asked**:
+  - at the start, after the checks shared with the sort: `SPELL`;
+  - during a run, whenever the planner returns a move, `LOCKED` or `NOT_READY`: before a
+    move is issued or a locked slot is waited for, and `SPELL` wins over `NOT_READY`. Planning
+    and pickup happen in the same call, so no effect can appear in between. If nothing is left to
+    move, the run ends as finished, so a completely emptied bag gives no message (FR-018).
+
+  No event is needed: FR-013 asks for a stop before the next move at the latest. If using the item
+  also locks its slot, the run stops with `PLAYER` instead, which is equally true.
+- **The sort is unchanged** (spec § Assumptions). `Sorter.lua` puts `spellWaiting` into `env` only for
+  an emptying, and the run looks at it only when it has a job. The existing `sorter_spec.lua` case that
+  compares the sort's whole `env` stays as it is and proves this.
+- **The click itself**: a right-click may cancel a waiting effect. Whether that happens before or after
+  `PreClick` is unknown; G2 prints the state on press, at `PreClick` and on release. If the effect is
+  still waiting at `PreClick`, the design works as planned. If it is there on press but gone at
+  `PreClick`, the handler also remembers the state from `OnMouseDown`. If it is gone on press already,
+  no addon can see it: nothing can be applied to an item, but the bag would be emptied without the
+  message US2-6 asks for. That result goes back to the player before anything is built.
+- **Alternatives considered**: cancelling the effect for the player (rejected: it is the player's
+  action); stopping on a spell-cast event (rejected: one more unverified event, no added safety);
+  adding the check to the sort (excluded by the spec; the sort has the same exposure, see plan § Risks).
+
+## Gate results
+
+Not run yet: G1, G2 (quickstart §3).
