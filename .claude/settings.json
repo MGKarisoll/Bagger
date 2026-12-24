@@ -9,6 +9,15 @@
             "command": "f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/flow.py\"; [ -f \"$f\" ] || exit 0; exec python3 \"$f\" gate"
           }
         ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "i=$(cat); case \"$i\" in *speckit-*-agent*) ;; *) exit 0 ;; esac; f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/check_model.py\"; [ -f \"$f\" ] || exit 0; printf %s \"$i\" | python3 \"$f\""
+          }
+        ]
       }
     ]
   }

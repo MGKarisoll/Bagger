@@ -1,7 +1,7 @@
 ---
 name: speckit-clarify-agent
 description: Runs the Spec Kit `speckit-clarify` phase for the speckit-coordinator agent: find the underspecified areas of the spec and write the user's answers back into it. Use it only when briefed with a worktree path and a feature directory.
-model: claude-fable-5-2
+model: claude-opus-5-6
 effort: medium
 ---
 

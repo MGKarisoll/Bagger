@@ -1,7 +1,7 @@
 ---
 name: speckit-analyze-agent
 description: Runs the Spec Kit `speckit-analyze` phase for the speckit-coordinator agent: check spec, plan and tasks against each other and report inconsistencies, without changing any file. Use it only when briefed with a worktree path and a feature directory.
-model: claude-fable-5-2
+model: claude-opus-5-6
 effort: medium
 ---
 

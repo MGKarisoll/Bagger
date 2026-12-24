@@ -1,7 +1,7 @@
 ---
 name: speckit-specify-agent
 description: Runs the Spec Kit `speckit-specify` phase for the speckit-coordinator agent: write the feature specification from the agreed feature summary. Use it only when briefed with a worktree path and a feature directory.
-model: claude-fable-5-2
+model: claude-opus-5-6
 effort: medium
 ---
 
