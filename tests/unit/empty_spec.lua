@@ -129,11 +129,61 @@ describe("Empty.NextMoves", function()
         slots[2].facts = stack(7, 20)
         assert.equal("1:1>2:1 merge", (planned(ns, slots, 1)))
         slots[4].facts = nil
-        assert.equal("1:1>0:1 free", (planned(ns, slots, 1)))
+        assert.equal("1:1>2:1 free", (planned(ns, slots, 1)))
         local special = {
             slot(1, 1, facts(7, { itemFamily = 4 })), slot(2, 1, nil, SOUL), slot(3, 1, nil, SOUL),
         }
         assert.equal("1:1>2:1 free", (planned(ns, special, 1)))
+    end)
+
+    -- Research R10: for a free ordinary slot the backpack (bag 0) comes after all other bags.
+    describe("the backpack last", function()
+        it("takes another ordinary bag's free slot before the backpack's, also a later bag", function()
+            local slots = { slot(0, 1), slot(1, 1, facts(7)), slot(4, 1) }
+            assert.equal("1:1>4:1 free", (planned(ns, slots, 1)))
+            slots = { slot(0, 1), slot(1, 1), slot(2, 1, facts(7)) }
+            assert.equal("2:1>1:1 free", (planned(ns, slots, 2)))
+        end)
+
+        it("takes the backpack when it is the only one left, until it is full", function()
+            local slots = {
+                slot(0, 1), slot(0, 2), slot(1, 1, facts(7)), slot(1, 2, facts(8)), slot(1, 3, facts(9)),
+                slot(2, 1, facts(5)),
+            }
+            assert.equal("1:1>0:1 free", (planned(ns, slots, 1)))
+            slots[1].facts, slots[3].facts = facts(7), nil
+            assert.equal("1:2>0:2 free", (planned(ns, slots, 1)))
+            slots[2].facts, slots[4].facts = facts(8), nil
+            local move, reason = planned(ns, slots, 1)
+            assert.is_nil(move)
+            assert.is_nil(reason)
+        end)
+
+        it("takes the backpack when every other ordinary bag refused a free slot", function()
+            local slots = { slot(0, 1), slot(1, 1, facts(7)), slot(2, 1), slot(3, 1) }
+            assert.equal("1:1>3:1 free", (planned(ns, slots, 1, refuse(ns, { 7, 2, "free" }))))
+            assert.equal("1:1>0:1 free",
+                (planned(ns, slots, 1, refuse(ns, { 7, 2, "free" }, { 7, 3, "free" }))))
+            local move = planned(ns, slots, 1,
+                refuse(ns, { 7, 0, "free" }, { 7, 2, "free" }, { 7, 3, "free" }))
+            assert.is_nil(move)
+        end)
+
+        it("still tops up the backpack's stacks in bag order", function()
+            local slots = {
+                slot(0, 1, stack(7, 5)), slot(1, 1, stack(7, 3)), slot(2, 1, stack(7, 5)), slot(2, 2),
+            }
+            assert.equal("1:1>0:1 merge", (planned(ns, slots, 1)))
+            slots[3].facts = nil
+            assert.equal("1:1>0:1 merge", (planned(ns, slots, 1)))
+        end)
+
+        it("comes after a specialty bag, as the other ordinary bags do", function()
+            local slots = {
+                slot(0, 1), slot(1, 1, facts(7, { itemFamily = 4 })), slot(2, 1), slot(3, 1, nil, SOUL),
+            }
+            assert.equal("1:1>3:1 free", (planned(ns, slots, 1)))
+        end)
     end)
 
     it("returns every field of the move", function()
@@ -196,7 +246,7 @@ describe("Empty.NextMoves", function()
 
         it("keeps a bag's free slots open after a refused top-up", function()
             assert.equal("1:1>2:2 merge", (planned(ns, world(), 1, refuse(ns, { 7, 0, "merge" }))))
-            assert.equal("1:1>0:1 free",
+            assert.equal("1:1>2:1 free",
                 (planned(ns, world(), 1, refuse(ns, { 7, 0, "merge" }, { 7, 2, "merge" }))))
         end)
 
@@ -242,12 +292,12 @@ describe("Empty.NextMoves", function()
 
         it("asks for the item family only when another carried bag needs it", function()
             assert.equal("NOT_READY", select(2, planned(ns, world(facts(7), 4), 1)))
-            assert.equal("1:1>0:1 free", (planned(ns, world(facts(7)), 1)))
+            assert.equal("1:1>2:1 free", (planned(ns, world(facts(7)), 1)))
             -- A reagent bag decides by the reagent flag, the keyring is not a destination.
             local slots = world(facts(7))
             slots[#slots + 1] = slot(5, 1, nil, REAGENT)
             slots[#slots + 1] = slot(-2, 1, nil, KEYRING)
-            assert.equal("1:1>0:1 free", (planned(ns, slots, 1)))
+            assert.equal("1:1>2:1 free", (planned(ns, slots, 1)))
         end)
 
         it("does not count the clicked bag's own family", function()

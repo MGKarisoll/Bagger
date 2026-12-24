@@ -70,7 +70,8 @@ local function takes(slot, facts)
 end
 
 -- The destination of one source, and the kind of move: a partial stack of the same item, else a
--- free slot in a specialty bag that takes it, else a free slot in an ordinary bag.
+-- free slot in a specialty bag that takes it, else a free slot in an ordinary bag. Within a step
+-- the first in bag order, except that the backpack's free slots come after all other ordinary ones.
 local function destinationOf(destinations, facts, refused)
     local function open(slot, kind)
         return not (refused and refused[Empty.RefusedKey(facts.itemID, slot.bag, kind)])
@@ -84,19 +85,24 @@ local function destinationOf(destinations, facts, refused)
             return slot, "merge"
         end
     end
-    local ordinary
+    local ordinary, backpack
     for i = 1, #destinations do
         local slot = destinations[i]
         if slot.facts == nil and open(slot, "free") then
             if slot.specialty ~= true then
-                ordinary = ordinary or slot
+                if slot.bag == 0 then
+                    backpack = backpack or slot
+                else
+                    ordinary = ordinary or slot
+                end
             elseif takes(slot, facts) then
                 return slot, "free"
             end
         end
     end
-    if ordinary then
-        return ordinary, "free"
+    local free = ordinary or backpack
+    if free then
+        return free, "free"
     end
     return nil
 end
