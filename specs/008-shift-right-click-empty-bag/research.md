@@ -529,6 +529,27 @@ are listed as unchanged below.
 | No new global, event, `OnUpdate`, frame, setting or saved value | PASS: read the diff of the `.lua` files outside `tests/` and of `.luacheckrc`, whose six new names are all in `read_globals`. The one new hook is `HookScript` `PreClick` on the bag buttons; `C_Timer.After` is the watchdog the sort already had; `Logic/DB.lua` is unchanged |
 | Unit coverage listed in quickstart §1 | PASS: a spec case was found for every item of the list; none added |
 
+### Amendment (T011 to T016)
+
+Run on 2026-12-24 (T017, quickstart §1) at `20c178c`, compared with the merged code before the
+amendment, `2f2f287`. Nothing here was verified in game; that is T010 (quickstart §4).
+
+| Check | Result |
+|---|---|
+| `luacheck .` | PASS: 0 warnings, 0 errors in 51 files |
+| `busted` | PASS: 995 successes, 0 failures, 0 errors, 0 pending (baseline 904 at `2f2f287`, 91 more). In two parts: `empty_spec.lua` 52 successes, all other specs 943 successes. `busted --shuffle`: 995 successes, no failures, errors or pending |
+| `git diff 2f2f287 HEAD -- tests/unit/{empty,sorter}_spec.lua` | PASS: existing lines differ only in the seven cases of R10, and only in the expected destination: 4 lines in three cases of `empty_spec.lua` (97 added), 6 lines in four cases of the "emptying" block of `sorter_spec.lua` (394 added) |
+| `git diff 2f2f287 HEAD -- tests/unit/{layout,inventory}_spec.lua` | PASS: only added lines (98 and 120), none removed |
+| The other specs that existed (`sort`, `hooks`, `bagbar`, `baghover`, `compat_click`, `locale`, `itembuttons` and all others) | PASS: unchanged, as is `tests/helpers/`. The one new spec is `steady_window_spec.lua` |
+| `git diff --name-status 2f2f287 HEAD -- '*.lua' '*.toc' .luacheckrc`, tests aside | PASS: only `Inventory.lua`, `Logic/Empty.lua`, `Logic/Layout.lua`, `Sorter.lua` and `UI/Frame.lua` |
+| Files the contract § Project files lists as unchanged for the amendment (`Bagger.toc`, `.luacheckrc`, `Core.lua`, `Compat.lua`, `Logic/{DB,Sort,Hooks,BagHover}.lua`, `UI/{BagBar,ItemButtons,Legend,Skin,Money}.lua`, `Locale/`) | PASS: the diff is empty |
+| `grep` for `PickupContainerItem` in the addon's Lua files (tests aside) | PASS: `Compat.lua` only |
+| `grep` for `PickupItem` and `ClearCursor` in the addon's Lua files (tests aside) | PASS: defined in `Compat.lua`, called from `Sorter.lua` only |
+| `grep -rn "RegisterForClicks" UI/BagBar.lua` | PASS: no match |
+| `Logic/Empty.lua` and `Logic/Layout.lua` use no WoW API | PASS: `luacheck --std lua51 --no-config` on the two files reports 0 warnings and 0 errors, so they read no global outside Lua 5.1 |
+| No new client function, global, event, `OnUpdate`, frame, setting, text or saved value (R14) | PASS: read the diff of the five changed files. No added line creates a frame, registers an event, sets or hooks a script, starts a timer or names `ns.L` or `BaggerDB`; `.luacheckrc` is unchanged and `luacheck .` is clean |
+| Unit coverage listed in quickstart §1 "Added by the amendment" | PASS: a spec case was found for every item of the list; none added |
+
 ## Checklist results
 
 T010, in progress. Run by the player with the build at `2f2f287` (quickstart §4).
