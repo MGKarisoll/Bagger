@@ -5,9 +5,11 @@ and marks every item with a **colour-coded category**. It targets the **WoW Fore
 (1.60.1, `## Interface: 16001`) and works on both ruRU and enUS clients. Written in Lua 5.1 with no
 third-party libraries.
 
-Bagger moves items only while a sort that you started with the sort button is running, and only
+Bagger moves items only while something you started is running: a sort (the sort button) or
+emptying a bag (Shift+right-click on a bag's button on the game's bag bar). It moves them only
 inside your carried bags. It never sells, deletes, uses, equips, mails or trades anything. Apart
-from a sort, items are only used, moved or sold by your own clicks, exactly as in the default bags.
+from a sort and from emptying a bag, items are only used, moved or sold by your own clicks, exactly
+as in the default bags.
 
 ## Install
 
@@ -31,7 +33,9 @@ The `specs/`, `tests/` and `.specify/` folders ride along harmlessly.
 | `/bagger debug` | Print diagnostics to chat (see [Reporting a problem](#reporting-a-problem)). |
 
 The window also opens and closes with the normal bag keys and bag buttons; the default bag windows
-(and the default keyring window) are not shown next to it.
+(and the default keyring window) are not shown next to it. The one exception: with the window open,
+Shift+right-click on the button of an equipped bag or of the reagent bag slot leaves the window open
+(see [Emptying a bag](#emptying-a-bag)).
 
 ### The window
 
@@ -91,12 +95,41 @@ specialty bag is sorted inside; nothing is moved out of one. The keyring is neve
 window, each specialty bag's sorted contents stay in that bag's block.
 
 - A **second click** while the sort is running stops it. The button looks busy during a sort.
+- Shift+right-click on an equipped bag's or the reagent bag's button also stops a running sort. It
+  does not start emptying that bag.
 - Sorting is **not possible in combat**, and a running sort stops when combat starts.
 - A sort also stops, with one chat message, when you pick up or use up an item, when loot arrives,
   when you close the window, or when a vendor, bank, mail or trade window opens or closes. It never
   resumes by itself: click the button again to sort the bags as they are now.
 - Nothing is ever left on your cursor, and no item is lost: a sort only exchanges, stacks and
   moves items between slots of your carried bags.
+
+### Emptying a bag
+
+To take off or replace a bag, open the Bagger window, hold Shift and right-click that bag's button
+on the game's bag bar. This works for the four equipped bag slots and the reagent bag slot. Bagger
+moves the bag's items into your other carried bags, one at a time. The bag stays equipped: you take
+it off yourself.
+
+- The window must already be open. If it is closed, Bagger moves nothing.
+- Hold Shift only, without Ctrl or Alt.
+- Items first fill up stacks of the same item. Then they go into a specialty bag that accepts them
+  (the reagent bag too), and then into an ordinary bag or the backpack.
+- Specialty bags and the reagent bag can be emptied too.
+- If not everything fits, Bagger moves what it can. A chat message then says how many items stayed
+  behind. It counts the slots of the bag that are still taken, so a stack counts as one.
+- The backpack and the keyring cannot be emptied, and nothing is moved into the keyring or the bank.
+- Emptying is **not possible in combat**. It also does not start while an item is on your cursor, or
+  while a spell or item effect is waiting for a target (such as an enchant or a sharpening stone).
+- Emptying stops, with a chat message, when combat starts, when a spell or item effect starts
+  waiting for a target, when you pick up, move or use up an item, when loot arrives, when the bag
+  is taken off or swapped, when you close the window, or when a vendor, bank, mail or trade window
+  opens or closes. It also stops if item data is still loading or the game does not answer. It
+  never resumes by itself: Shift+right-click the bag again to move the rest.
+- To stop it yourself, click the sort button, or Shift+right-click an equipped bag's or the reagent
+  bag's button. Nothing new starts with that click. While a bag is being emptied, the sort button
+  looks busy.
+- Nothing is ever left on your cursor, and no item is lost.
 
 ## Categories
 
@@ -131,7 +164,8 @@ Bagger.toc      addon manifest and file load order (a new .lua file must be list
 Core.lua        entry point, slash commands, login wiring
 Compat.lua      the only place that touches client API differences
 Inventory.lua   bag scanning and inventory events
-Logic/          pure logic (no WoW API): categories, classifier, layout, DB, hooks, money, bag hover
+Logic/          pure logic (no WoW API): categories, classifier, layout, DB, hooks, money, bag hover,
+                sorting, emptying a bag
 UI/             frames, item buttons, legend, money display, bag bar hover
 Locale/         enUS.lua (defaults) and ruRU.lua (overrides); strings go through ns.L
 specs/          Spec Kit documents per feature (spec, plan, research, contracts, tasks)
