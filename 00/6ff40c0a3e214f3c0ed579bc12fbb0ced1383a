@@ -1,0 +1,29 @@
+Locale/enUS.lua
+  s_eed1be7d4f9174::t_118b3621ff1da4 35-48
+Locale/ruRU.lua
+  s_eed1be7d4f9174::t_31f3f010625acb 37-50
+Sorter.lua
+  s_eed1be7d4f9174::t_c1702e83900015 1-8,16,23-35,38,44-48,89,94-103,119,121-122,124-125,132-147,149-160,162-171,186-189,196,215
+specs/008-shift-right-click-empty-bag/tasks.md
+  s_eed1be7d4f9174::t_4f826b2629ee4c 65
+tests/unit/locale_spec.lua
+  s_eed1be7d4f9174::t_fbb8b436430bd4 1-51
+tests/unit/sorter_spec.lua
+  s_eed1be7d4f9174::t_71f3d7ee8924e0 695-1033
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "006ff40c0a3e214f3c0ed579bc12fbb0ced1383a",
+  "prompts": {},
+  "sessions": {
+    "s_eed1be7d4f9174": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "70d1269e-d0ea-4608-8d05-dd1230d364ae",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
