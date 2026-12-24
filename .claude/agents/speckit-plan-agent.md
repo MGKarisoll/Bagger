@@ -1,7 +1,7 @@
 ---
 name: speckit-plan-agent
 description: Runs the Spec Kit `speckit-plan` phase for the speckit-coordinator agent: produce the implementation plan and its design documents from the spec. Use it only when briefed with a worktree path and a feature directory.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 ---
 

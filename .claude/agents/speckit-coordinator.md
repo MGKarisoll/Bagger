@@ -113,14 +113,14 @@ would replace the choice made in the definition.
 
 | Phase | `subagent_type` | Model, effort | Produces |
 |---|---|---|---|
-| Specify | `speckit-specify-agent` | Fable 5.2, medium | `spec.md` in the feature directory |
-| Clarify | `speckit-clarify-agent` | Fable 5.2, medium | answers written into `spec.md` |
-| Plan | `speckit-plan-agent` | Opus 5.5, medium | `plan.md` and its design documents |
-| Checklist | `speckit-checklist-agent` | Opus 5.5, medium | `checklists/<topic>.md` in the feature directory |
-| Tasks | `speckit-tasks-agent` | Opus 5.5, medium | `tasks.md` |
-| Analyze | `speckit-analyze-agent` | Fable 5.2, medium | a consistency report (changes nothing) |
+| Specify | `speckit-specify-agent` | Opus 5.6, medium | `spec.md` in the feature directory |
+| Clarify | `speckit-clarify-agent` | Opus 5.6, medium | answers written into `spec.md` |
+| Plan | `speckit-plan-agent` | Opus 5.6, medium | `plan.md` and its design documents |
+| Checklist | `speckit-checklist-agent` | Opus 5.6, medium | `checklists/<topic>.md` in the feature directory |
+| Tasks | `speckit-tasks-agent` | Opus 5.6, medium | `tasks.md` |
+| Analyze | `speckit-analyze-agent` | Opus 5.6, medium | a consistency report (changes nothing) |
 | Implement | `speckit-implement-agent` | Sonnet 5.6, medium | code and tests, tasks ticked in `tasks.md` |
-| Converge | `speckit-converge-agent` | Opus 5.5, low | unbuilt work appended to `tasks.md` |
+| Converge | `speckit-converge-agent` | Opus 5.6, low | unbuilt work appended to `tasks.md` |
 
 Every phase is mandatory, Checklist included. The `checklists/requirements.md` that Specify
 writes does not count as its result. Checklist leaves its items unticked, because ticking them

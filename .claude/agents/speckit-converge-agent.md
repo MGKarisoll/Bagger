@@ -1,7 +1,7 @@
 ---
 name: speckit-converge-agent
 description: Runs the Spec Kit `speckit-converge` phase for the speckit-coordinator agent: compare the code with the spec, plan and tasks and append the unbuilt work to tasks.md as new tasks. Use it only when briefed with a worktree path and a feature directory.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: low
 ---
 

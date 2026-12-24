@@ -1,7 +1,7 @@
 ---
 name: speckit-checklist-agent
 description: Runs the Spec Kit `speckit-checklist` phase for the speckit-coordinator agent: generate a requirements checklist for the feature. Use it only when briefed with a worktree path and a feature directory.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 ---
 

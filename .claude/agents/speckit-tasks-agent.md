@@ -1,7 +1,7 @@
 ---
 name: speckit-tasks-agent
 description: Runs the Spec Kit `speckit-tasks` phase for the speckit-coordinator agent: generate the dependency-ordered tasks.md from the design documents. Use it only when briefed with a worktree path and a feature directory.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 ---
 
