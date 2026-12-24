@@ -1,9 +1,11 @@
--- Sorter: drives one sort run (003). The WoW-facing half of the sort button: ns.Sort decides
--- what to move, this file performs it and listens for the events that end a run.
--- See specs/003-sort-bags-button/contracts/sort.md § ns.Sorter, research R2, R6, R13.
--- Rules kept here (Principles II-IV): a run starts only from Sorter.Start (the button's click);
--- the only item calls are ns.Compat.PickupItem, as a pair per move, and one ns.Compat.ClearCursor
--- after a drop the game refused; no OnUpdate, no hook, no secure frame.
+-- Sorter: drives one run, a sort (003) or an emptying of one bag (008). The WoW-facing half:
+-- ns.Sort decides what to move, this file performs it and listens for the events that end a run.
+-- See specs/003-sort-bags-button/contracts/sort.md § ns.Sorter, research R2, R6, R13, and
+-- specs/008-shift-right-click-empty-bag/contracts/empty-bag.md § ns.Sorter, research R6, R7, R9.
+-- Rules kept here (Principles II-IV): a run starts only from a player's click, through
+-- Sorter.Start (the sort button) or Sorter.Empty (a bag's button); the only item calls are
+-- ns.Compat.PickupItem, as a pair per move, and one ns.Compat.ClearCursor after a drop the game
+-- refused; no OnUpdate, no hook, no secure frame.
 local _, ns = ...
 
 local Sorter = {}
@@ -11,23 +13,39 @@ ns.Sorter = Sorter
 
 local WATCHDOG_SECONDS = 3
 
-local run            -- the ns.Sort run, created at the first Start
+local run            -- the ns.Sort run, created at the first start of either kind
 local performing = false  -- true while this file issues its own pickup pairs
 
 local function isActive()
     return run ~= nil and run:IsActive()
 end
 
--- Built fresh for every call into the run.
-local function currentEnv()
+local function ensureRun()
+    if not run then
+        run = ns.Sort.NewRun()
+    end
+end
+
+-- run.job stays set after a run has ended, until the next start.
+local function isEmptyingRun()
+    return run ~= nil and run.job ~= nil
+end
+
+-- Built fresh for every call into the run. `emptying` adds spellWaiting, which a sort never reads.
+local function currentEnv(emptying)
     local compat = ns.Compat
     local frame = BaggerFrame
-    return {
+    local env = {
         inCombat = InCombatLockdown ~= nil and InCombatLockdown() and true or false,
         cursorBusy = compat.CursorBusy() and true or false,
         canMove = compat.PickupItem ~= nil,
         windowShown = frame ~= nil and frame:IsShown() and true or false,
     }
+    -- true, false or nil: nil (also while Compat has no such function) means "cannot tell".
+    if emptying and compat.SpellWaiting then
+        env.spellWaiting = compat.SpellWaiting()
+    end
+    return env
 end
 
 -- The scan the window shows (FR-014).
@@ -40,20 +58,6 @@ local function updateButton()
     if UI and UI.UpdateSortButton then
         UI.UpdateSortButton()
     end
-end
-
--- One watchdog per wait: it ends a run whose move never settles or whose slot stays locked.
--- A callback whose token is no longer the run's does nothing.
-local function armWatchdog()
-    if not (C_Timer and C_Timer.After) then
-        return
-    end
-    local token = run.token
-    C_Timer.After(WATCHDOG_SECONDS, function()
-        if run.token == token then
-            Sorter.Stop("TIMEOUT")
-        end
-    end)
 end
 
 -- Issues the batch: for each move a pickup of the source slot, then of the destination slot.
@@ -82,10 +86,20 @@ local function performMoves(moves)
     end
     performing = false
     if refusedMove then
-        return run:OnRefused(currentSlots(), currentEnv(), refusedMove)
+        return run:OnRefused(currentSlots(), currentEnv(isEmptyingRun()), refusedMove)
     end
     return nil
 end
+
+-- A finished emptying says how many slots of its bag are still occupied, if any (008 FR-016).
+local function sayLeft()
+    local left = ns.Empty.Count(currentSlots(), run.job.bag)
+    if left > 0 then
+        ns.Core.Say(ns.L.EMPTY_LEFT:format(left))
+    end
+end
+
+local armWatchdog
 
 -- Performs an action returned by the run, and any action that follows from performing it.
 local function handle(action)
@@ -102,23 +116,59 @@ local function handle(action)
                 armWatchdog()
             end
         elseif kind == "stop" then
-            -- A cancelled run says nothing (FR-013); neither does a finished one ("done").
+            -- A cancelled run says nothing (FR-013).
             if action.reason ~= "CANCELLED" then
-                ns.Core.Say(ns.L["SORT_STOP_" .. tostring(action.reason)])
+                local prefix = isEmptyingRun() and "EMPTY_STOP_" or "SORT_STOP_"
+                ns.Core.Say(ns.L[prefix .. tostring(action.reason)])
             end
+        elseif kind == "done" and isEmptyingRun() then
+            sayLeft() -- a finished sort says nothing
         end
         action = nextAction
     end
     updateButton()
 end
 
--- The sort button's click handler, and the only way a run begins (FR-004). While a run is
--- active the click cancels it instead.
-function Sorter.Start()
-    if not run then
-        run = ns.Sort.NewRun()
+-- One watchdog per wait, for a move that never settles or a slot that stays locked: the run
+-- decides what becomes of it. A callback whose token is no longer the run's does nothing.
+function armWatchdog()
+    if not (C_Timer and C_Timer.After) then
+        return
     end
-    handle(run:Start(currentSlots(), currentEnv()))
+    local token = run.token
+    C_Timer.After(WATCHDOG_SECONDS, function()
+        if run.token == token then
+            handle(run:OnTimeout(currentSlots(), currentEnv(isEmptyingRun())))
+        end
+    end)
+end
+
+-- The sort button's click handler, and the only way a sort begins (FR-004). While a run of
+-- either kind is active the click cancels it instead.
+function Sorter.Start()
+    ensureRun()
+    handle(run:Start(currentSlots(), currentEnv(false)))
+end
+
+-- The only way an emptying of `bag` begins (008), from the click on that bag's button. While a
+-- run of either kind is active the click cancels it instead. A slot without a bag and an empty
+-- bag do nothing and say nothing.
+function Sorter.Empty(bag)
+    local slots = currentSlots()
+    local occupied, total = ns.Empty.Count(slots, bag)
+    if total == 0 then
+        return
+    end
+    if isActive() then
+        Sorter.Stop("CANCELLED")
+        return
+    end
+    if occupied == 0 then
+        return
+    end
+    ensureRun()
+    local job = ns.Empty.NewJob(bag, ns.Compat.HasItemFamily and true or false)
+    handle(run:Start(slots, currentEnv(true), job))
 end
 
 -- Ends the active run and prints the reason's message; does nothing when idle.
@@ -133,13 +183,17 @@ function Sorter.IsActive()
     return isActive()
 end
 
+function Sorter.IsEmptying()
+    return isActive() and isEmptyingRun()
+end
+
 -- Called by ns.Inventory at the end of a Flush that rescanned a bag, on every bag update during
 -- normal play: returns at once, before anything is built, when no run is active (Principle IV).
 function Sorter.OnBagsSettled()
     if not isActive() or performing then
         return
     end
-    handle(run:OnSettled(currentSlots(), currentEnv()))
+    handle(run:OnSettled(currentSlots(), currentEnv(isEmptyingRun())))
 end
 
 -- Called by ns.Inventory after it re-read the slot; `slot` is nil for equipped gear.
@@ -158,7 +212,7 @@ function Sorter.OnLockChanged(bag, slot)
             end
         end
     end
-    handle(run:OnLock(slots, currentEnv(), bag, slot, locked))
+    handle(run:OnLock(slots, currentEnv(isEmptyingRun()), bag, slot, locked))
 end
 
 -- Stop events (research R6). Core login step, after Inventory.RegisterEvents.

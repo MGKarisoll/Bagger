@@ -692,4 +692,343 @@ describe("Sorter", function()
             assert.equal(0, orderedCalls)
         end)
     end)
+
+    -- 008 (contracts/empty-bag.md § ns.Sorter): an emptying, the run with a job. Bag 1 is the one
+    -- emptied; Logic/Empty.lua is the real planner and ns.Compat.SpellWaiting is a stub.
+    describe("emptying", function()
+        local waiting
+
+        local function room()
+            return { item(1, 1, "MISC", 10), item(1, 2, "MISC", 20), empty(0, 1), empty(2, 1), empty(2, 2) }
+        end
+
+        -- A pair the server does not carry out: nothing changes and nothing stays locked.
+        local function ignoredPickup(bag, index)
+            pickups[#pickups + 1] = bag .. ":" .. index
+        end
+
+        local function runToEnd()
+            for _ = 1, 10 do
+                if not Sorter.IsActive() then break end
+                settle()
+            end
+        end
+
+        before_each(function()
+            load("Logic/Empty.lua", ns)
+            waiting = false
+            ns.Compat.SpellWaiting = function() return waiting end
+            ns.Compat.HasItemFamily = true
+            ns.L.EMPTY_LEFT = "L:EMPTY_LEFT %d"
+            slots = room()
+        end)
+
+        describe("Empty", function()
+            it("moves the bag's items out one move at a time and ends silently", function()
+                Sorter.Empty(1)
+                assert.same({ "1:1", "0:1" }, pickups)
+                assert.is_true(Sorter.IsActive())
+                settle()
+                assert.same({ "1:1", "0:1", "1:2", "2:1" }, pickups)
+                settle()
+                assert.is_false(Sorter.IsActive())
+                assert.same({ 0, 0, 10, 20, 0 }, arrangement())
+                assert.same({}, said)
+                assert.equal(0, clears)
+            end)
+
+            it("builds the job for the clicked bag, with HasItemFamily as a boolean", function()
+                local newJob, got = ns.Empty.NewJob, {}
+                ns.Empty.NewJob = function(bag, knowsFamily)
+                    got[#got + 1] = { bag, knowsFamily }
+                    return newJob(bag, knowsFamily)
+                end
+                Sorter.Empty(1)
+                Sorter.Stop("CANCELLED")
+                ns.Compat.HasItemFamily = nil
+                slots = room()
+                held = nil
+                Sorter.Empty(1)
+                assert.same({ { 1, true }, { 1, false } }, got)
+            end)
+
+            it("does nothing for a slot without a bag, and does not cancel a run for it", function()
+                combat = true
+                Sorter.Empty(3)
+                assert.is_nil(run)
+                assert.same({}, said)
+                assert.equal(0, updates)
+                combat = false
+                Sorter.Empty(1)
+                Sorter.Empty(3)
+                assert.is_true(Sorter.IsEmptying())
+                assert.equal(2, #pickups)
+                assert.same({}, said)
+            end)
+
+            it("cancels an active emptying silently and starts nothing", function()
+                Sorter.Empty(1)
+                Sorter.Empty(1)
+                assert.is_false(Sorter.IsActive())
+                assert.same({}, said)
+                settle()
+                assert.equal(2, #pickups)
+            end)
+
+            it("cancels an active sort silently and starts nothing, also on an empty bag", function()
+                slots = { item(0, 1, "JUNK", 30), item(0, 2, "QUEST", 10), empty(1, 1) }
+                Sorter.Start()
+                assert.is_true(Sorter.IsActive())
+                Sorter.Empty(1)
+                assert.is_false(Sorter.IsActive())
+                assert.same({}, said)
+                assert.equal(2, #pickups)
+            end)
+
+            it("is cancelled silently by the sort button", function()
+                Sorter.Empty(1)
+                Sorter.Start()
+                assert.is_false(Sorter.IsActive())
+                assert.same({}, said)
+                assert.equal(2, #pickups)
+            end)
+
+            it("says nothing about an empty bag, whatever else is wrong", function()
+                slots = { empty(1, 1), empty(0, 1) }
+                combat, shown, cursorOverride, waiting = true, false, true, true
+                Sorter.Empty(1)
+                assert.same({}, said)
+                assert.same({}, pickups)
+                assert.is_false(Sorter.IsActive())
+            end)
+
+            it("gives each start check its own message", function()
+                combat = true
+                Sorter.Empty(1)
+                combat, cursorOverride = false, true
+                Sorter.Empty(1)
+                cursorOverride, shown = nil, false
+                Sorter.Empty(1)
+                shown, waiting = true, true
+                Sorter.Empty(1)
+                waiting = nil
+                Sorter.Empty(1)
+                waiting, ns.Compat.PickupItem = false, nil
+                Sorter.Empty(1)
+                assert.same({ "L:EMPTY_STOP_COMBAT", "L:EMPTY_STOP_CURSOR", "L:EMPTY_STOP_WINDOW",
+                    "L:EMPTY_STOP_SPELL", "L:EMPTY_STOP_UNAVAILABLE", "L:EMPTY_STOP_UNAVAILABLE" }, said)
+                assert.same({}, pickups)
+                assert.equal(0, clears)
+                assert.is_false(Sorter.IsActive())
+            end)
+
+            it("is unavailable while ns.Compat has no SpellWaiting", function()
+                ns.Compat.SpellWaiting = nil
+                Sorter.Empty(1)
+                assert.same({ "L:EMPTY_STOP_UNAVAILABLE" }, said)
+                assert.same({}, pickups)
+            end)
+        end)
+
+        describe("IsEmptying", function()
+            it("is true only while an emptying is active", function()
+                assert.is_false(Sorter.IsEmptying())
+                Sorter.Empty(1)
+                assert.is_true(Sorter.IsEmptying())
+                Sorter.Stop("WINDOW")
+                assert.is_false(Sorter.IsEmptying()) -- the run keeps its job after the stop
+                slots = room()
+                Sorter.Empty(1)
+                runToEnd()
+                assert.is_false(Sorter.IsEmptying())
+                slots = { item(0, 1, "JUNK", 30), item(0, 2, "QUEST", 10) }
+                Sorter.Start()
+                assert.is_true(Sorter.IsActive())
+                assert.is_false(Sorter.IsEmptying())
+            end)
+        end)
+
+        describe("messages", function()
+            it("prints the emptying's text for each stop reason, and nothing for CANCELLED", function()
+                for _, reason in ipairs({ "COMBAT", "COMBAT_STARTED", "CURSOR", "PLAYER", "CHANGED", "WINDOW",
+                    "INTERACTION", "NOT_READY", "TIMEOUT", "STUCK", "UNAVAILABLE", "SPELL", "CANCELLED" }) do
+                    said = {}
+                    slots = room()
+                    Sorter.Empty(1)
+                    assert.is_true(Sorter.IsEmptying())
+                    Sorter.Stop(reason)
+                    assert.same(reason == "CANCELLED" and {} or { "L:EMPTY_STOP_" .. reason }, said)
+                end
+            end)
+
+            it("returns to the sort's texts for a sort after an emptying", function()
+                Sorter.Empty(1)
+                Sorter.Stop("CANCELLED")
+                slots = { item(0, 1, "JUNK", 30), item(0, 2, "QUEST", 10) }
+                held = nil
+                combat = true
+                Sorter.Start()
+                assert.same({ "L:SORT_STOP_COMBAT" }, said)
+            end)
+
+            it("says how many slots stayed occupied when the run is finished", function()
+                slots = { item(1, 1, "MISC", 10), item(1, 2, "MISC", 20), item(1, 3, "MISC", 30), empty(0, 1) }
+                Sorter.Empty(1)
+                assert.same({}, said)
+                settle()
+                assert.same({ "L:EMPTY_LEFT 2" }, said)
+                assert.is_false(Sorter.IsActive())
+            end)
+
+            it("says it at once when nothing has a place", function()
+                slots = { item(0, 1, "MISC", 40), item(1, 1, "MISC", 10), item(1, 2, "MISC", 20) }
+                Sorter.Empty(1)
+                assert.same({ "L:EMPTY_LEFT 2" }, said)
+                assert.same({}, pickups)
+                assert.is_false(Sorter.IsActive())
+            end)
+
+            it("says nothing about slots left behind when the run is stopped", function()
+                slots = { item(1, 1, "MISC", 10), item(1, 2, "MISC", 20), empty(0, 1) }
+                Sorter.Empty(1)
+                Sorter.Stop("CANCELLED")
+                assert.same({}, said)
+            end)
+        end)
+
+        describe("a waiting spell", function()
+            it("stops a run that has another move to make, before any pickup", function()
+                Sorter.Empty(1)
+                waiting = true
+                settle()
+                assert.same({ "L:EMPTY_STOP_SPELL" }, said)
+                assert.equal(2, #pickups)
+                assert.is_false(Sorter.IsActive())
+            end)
+
+            it("is silent when the last move has emptied the bag", function()
+                slots = { item(1, 1, "MISC", 10), empty(0, 1) }
+                Sorter.Empty(1)
+                waiting = true
+                settle()
+                assert.same({}, said)
+                assert.is_false(Sorter.IsActive())
+            end)
+
+            it("is put into env for an emptying only", function()
+                local envs = {}
+                local function watch()
+                    run.OnSettled = function(_, _, env)
+                        envs[#envs + 1] = env
+                        return { type = "wait" }
+                    end
+                end
+                Sorter.Empty(1)
+                watch()
+                Sorter.OnBagsSettled()
+                waiting = true
+                Sorter.OnBagsSettled()
+                waiting = nil
+                Sorter.OnBagsSettled()
+                Sorter.Stop("CANCELLED")
+                slots = { item(0, 1, "JUNK", 30), item(0, 2, "QUEST", 10) }
+                held = nil
+                Sorter.Start() -- the sort after an emptying
+                Sorter.OnBagsSettled()
+                assert.same({
+                    { inCombat = false, cursorBusy = false, canMove = true, windowShown = true,
+                        spellWaiting = false },
+                    { inCombat = false, cursorBusy = false, canMove = true, windowShown = true,
+                        spellWaiting = true },
+                    { inCombat = false, cursorBusy = false, canMove = true, windowShown = true },
+                    { inCombat = false, cursorBusy = false, canMove = true, windowShown = true },
+                }, envs)
+            end)
+        end)
+
+        describe("loot in a slot of the move", function()
+            it("in the vacated source slot gives CHANGED", function()
+                Sorter.Empty(1)
+                find(1, 1).facts = item(1, 1, "MISC", 99).facts
+                settle()
+                assert.same({ "L:EMPTY_STOP_CHANGED" }, said)
+                assert.equal(2, #pickups)
+            end)
+
+            it("on the destination stack gives CHANGED", function()
+                slots = { item(1, 1, "MISC", 10, { count = 5, maxStack = 20 }),
+                    item(0, 1, "MISC", 10, { count = 3, maxStack = 20 }) }
+                Sorter.Empty(1)
+                find(0, 1).facts.count = 9
+                settle()
+                assert.same({ "L:EMPTY_STOP_CHANGED" }, said)
+            end)
+        end)
+
+        describe("a refused move", function()
+            it("refused at once is put back and the run goes on elsewhere", function()
+                refuse = { [1] = true }
+                Sorter.Empty(1)
+                assert.same({ "1:1", "0:1", "1:1", "2:1" }, pickups)
+                assert.equal(1, clears)
+                assert.same({}, said)
+                assert.is_true(Sorter.IsEmptying())
+                assert.equal(1, #timers) -- one watchdog, for the move that went out
+            end)
+
+            it("refused without a word is dropped by the watchdog and the run goes on", function()
+                ns.Compat.PickupItem = ignoredPickup
+                Sorter.Empty(1)
+                settle() -- nothing changed: the watchdog decides
+                assert.equal(2, #pickups)
+                timers[1].fn()
+                assert.same({ "1:1", "0:1", "1:1", "2:1" }, pickups)
+                assert.same({}, said)
+                assert.equal(2, #timers)
+                timers[1].fn() -- stale
+                assert.equal(4, #pickups)
+                assert.same({}, said)
+                assert.is_true(Sorter.IsEmptying())
+            end)
+
+            it("everywhere ends the run with the number of items left", function()
+                ns.Compat.PickupItem = ignoredPickup
+                slots = { item(1, 1, "MISC", 10), empty(0, 1) }
+                Sorter.Empty(1)
+                timers[1].fn()
+                assert.same({ "L:EMPTY_LEFT 1" }, said)
+                assert.is_false(Sorter.IsActive())
+            end)
+
+            it("stops with TIMEOUT when a slot of the move is still locked", function()
+                Sorter.Empty(1)
+                timers[1].fn()
+                assert.same({ "L:EMPTY_STOP_TIMEOUT" }, said)
+                assert.is_false(Sorter.IsActive())
+            end)
+
+            it("with the item's slot still locked waits under a watchdog of its own", function()
+                ns.Compat.ClearCursor = function()
+                    clears = clears + 1
+                    held = nil -- the item is back, its slot not yet unlocked
+                end
+                refuse = { [1] = true }
+                Sorter.Empty(1)
+                assert.same({ "1:1", "0:1" }, pickups)
+                assert.is_true(Sorter.IsEmptying())
+                assert.equal(1, #timers)
+                assert.equal(3, timers[1].seconds)
+                timers[1].fn()
+                assert.same({ "L:EMPTY_STOP_TIMEOUT" }, said)
+                assert.is_false(Sorter.IsActive())
+            end)
+        end)
+
+        it("updates the sort button when a run starts and when it is cancelled", function()
+            Sorter.Empty(1)
+            assert.equal(1, updates)
+            Sorter.Empty(1)
+            assert.equal(2, updates)
+        end)
+    end)
 end)
