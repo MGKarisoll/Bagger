@@ -43,8 +43,9 @@ Shift+right-click on the button of an equipped bag or of the reagent bag slot le
   dark title bar, bag icon in the top-left corner. Where the client lacks that frame art, Bagger
   draws a plain border and title bar instead; everything works the same.
 - Items of the ordinary bags flow in **one continuous grid**, grouped by category in the fixed
-  order below; the empty slots of those bags come last. There are no category name headers: the
-  colour of the item's corner brackets (top-right and bottom-left) tells the category.
+  order below; the empty slots of those bags come last (a bag you have just emptied has its slots
+  at the very end of them, see [Emptying a bag](#emptying-a-bag)). There are no category name
+  headers: the colour of the item's corner brackets (top-right and bottom-left) tells the category.
 - Each **specialty bag** (reagent bag, quiver, soul bag, profession bag …) is its own block after
   the ordinary bags' slots and before the keyring, on a new row with a small gap above it: its
   items in the order they lie in the bag, then its empty slots (dimmed). Its items keep their
@@ -114,7 +115,15 @@ it off yourself.
 - The window must already be open. If it is closed, Bagger moves nothing.
 - Hold Shift only, without Ctrl or Alt.
 - Items first fill up stacks of the same item. Then they go into a specialty bag that accepts them
-  (the reagent bag too), and then into an ordinary bag or the backpack.
+  (the reagent bag too), then into another ordinary bag, and into the backpack's free slots last.
+  The bag you take off needs a free slot in the backpack or another ordinary bag, because a bag
+  can't be put into itself.
+- While the bag is being emptied, every slot stays where it is and only what it shows changes, so
+  an item may sit outside its group for a moment. The window is rearranged once, when emptying ends
+  (after combat, if it ends in combat). A click on *separate groups* also shows then.
+- An ordinary bag that was emptied completely has its slots shown last among the empty slots. This
+  lasts until you close the window, something goes into the bag, you take it off or replace it with
+  a bag of another size, or you start emptying another bag.
 - Specialty bags and the reagent bag can be emptied too.
 - If not everything fits, Bagger moves what it can. A chat message then says how many items stayed
   behind. It counts the slots of the bag that are still taken, so a stack counts as one.
