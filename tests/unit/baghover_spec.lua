@@ -102,6 +102,36 @@ describe("ns.BagHover", function()
         end)
     end)
 
+    describe("CanEmpty", function()
+        it("is true for the bag slots and the reagent bag slot (bags 1 to 5) only", function()
+            for _, source in ipairs(H.Sources(4, 1)) do
+                local carriedBag = type(source.bag) == "number" and source.bag >= 1 and source.bag <= 5
+                assert.are.equal(carriedBag, H.CanEmpty(source), source.name)
+            end
+            for bag = 1, 5 do
+                assert.are.equal(true, H.CanEmpty({ name = "x", bag = bag }))
+            end
+        end)
+
+        it("is false for the backpack and the keyring", function()
+            local sources = H.Sources(4, 1)
+            assert.are.equal(false, H.CanEmpty(sources[1]))
+            assert.are.equal(false, H.CanEmpty(sources[#sources]))
+        end)
+
+        it("is false for nil and malformed sources, without error", function()
+            assert.are.equal(false, H.CanEmpty(nil))
+            assert.are.equal(false, H.CanEmpty("CharacterBag0Slot"))
+            assert.are.equal(false, H.CanEmpty(1))
+            assert.are.equal(false, H.CanEmpty(true))
+            assert.are.equal(false, H.CanEmpty({}))
+            assert.are.equal(false, H.CanEmpty({ name = "CharacterBag0Slot" }))
+            assert.are.equal(false, H.CanEmpty({ bag = "1" }))
+            assert.are.equal(false, H.CanEmpty({ bag = {} }))
+            assert.are.equal(false, H.CanEmpty({ bag = -1 }))
+        end)
+    end)
+
     describe("NewTracker", function()
         local tracker, a, b, keyring
 
