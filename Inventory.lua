@@ -1,6 +1,7 @@
 -- Inventory: the BagSlot table, bag scanning, classification and inventory events.
 -- See specs/001-combined-bag-categories/data-model.md § BagSlot and § Free-slot count,
--- contracts/modules.md § ns.Inventory, research R13.
+-- contracts/modules.md § ns.Inventory, research R13;
+-- specs/008-shift-right-click-empty-bag/contracts/empty-bag.md § ns.Inventory, research R11, R12.
 local _, ns = ...
 
 local Inventory = {}
@@ -154,8 +155,9 @@ end
 
 -- Events and batching (research R7) -----------------------------------------------------------
 -- Entry point for Core's PLAYER_LOGIN step list (wired in T025): ns.Inventory.RegisterEvents().
--- Handlers never touch secure frames; the only UI calls are ns.UI:Refresh / ns.UI:RefreshButtons,
--- which are nil-safe here because ns.UI is loaded later (and decides itself about combat).
+-- Handlers never touch secure frames; the only UI calls are ns.UI:Refresh / ns.UI:RefreshButtons and,
+-- from a flush in combat, ns.UI:RefreshContents (textures and text only). All are nil-safe here
+-- because ns.UI is loaded later (and decides itself about combat).
 
 Inventory.dirty = {}           -- set: dirty[bag] = true
 Inventory.pendingDirty = nil   -- dirty set held back while in combat
@@ -180,7 +182,8 @@ local function callRefresh(dirty)
     end
 end
 
--- Asks for a re-layout of the given dirty set; in combat it is held until PLAYER_REGEN_ENABLED.
+-- Asks for a re-layout of the given dirty set; in combat it is held until PLAYER_REGEN_ENABLED,
+-- or until the window is laid out some other way (OnLaidOut).
 local function requestRefresh(dirty)
     if inCombat() then
         local held = Inventory.pendingDirty or {}
@@ -194,6 +197,12 @@ local function requestRefresh(dirty)
     callRefresh(dirty)
 end
 
+-- The window has just been laid out: that answers every held request (008 research R12).
+function Inventory.OnLaidOut()
+    Inventory.layoutPending = false
+    Inventory.pendingDirty = nil
+end
+
 local function callRefreshButtons(affected)
     local UI = ns.UI
     if UI and UI.RefreshButtons and #affected > 0 then
@@ -202,7 +211,8 @@ local function callRefreshButtons(affected)
 end
 
 -- Rescans the dirty bags and asks the UI for one re-layout. In combat the rescan still happens
--- (it only reads data) but the re-layout is deferred to PLAYER_REGEN_ENABLED.
+-- (it only reads data) but the re-layout is deferred to PLAYER_REGEN_ENABLED; until then the UI
+-- only updates the slots where they are (008 research R11).
 function Inventory.Flush()
     Inventory.flushScheduled = false
     local dirty = Inventory.dirty
@@ -222,8 +232,14 @@ function Inventory.Flush()
         Inventory.ScanBag(bag)
     end
     requestRefresh(dirty)
-    -- 003: the sorter plans its next move from this fresh scan (nil-safe; it returns at once
-    -- when no sort is running).
+    -- 008: the held request reaches no button, so ask for the contents here; the other callers of
+    -- requestRefresh redraw their slots themselves.
+    local UI = ns.UI
+    if inCombat() and UI and UI.RefreshContents then
+        UI:RefreshContents()
+    end
+    -- 003: the sorter plans its next move from this fresh scan (nil-safe; without an active run it
+    -- plans nothing).
     local sorter = ns.Sorter
     if sorter and sorter.OnBagsSettled then
         sorter.OnBagsSettled()

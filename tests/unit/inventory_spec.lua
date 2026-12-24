@@ -814,3 +814,123 @@ describe("Inventory for sorting", function()
         end)
     end)
 end)
+
+-- 008 (contracts/empty-bag.md § ns.Inventory, research R11, R12): the steady window.
+describe("Inventory for the steady window", function()
+    local ns, bags, combat, log
+
+    before_each(function()
+        _G.NUM_BAG_SLOTS = 4
+        bags, combat, log = {}, false, {}
+        _G.InCombatLockdown = function() return combat end
+        _G.C_Timer = { After = function() end }
+        ns = {
+            Classifier = { Classify = function(f) return "C" .. tostring(f.classID), false end },
+            Compat = {
+                MaxBag = function() return 4 end,
+                KeyringBag = function() return nil end,
+                GetNumSlots = function(bag) return bags[bag] and #bags[bag] or 0 end,
+                GetSlotFacts = function(bag, slot) return bags[bag][slot] or nil end,
+                GetBagFamily = function() return 0 end,
+            },
+            UI = {
+                Refresh = function(_, dirty) log[#log + 1] = { "refresh", dirty } end,
+                RefreshButtons = function() log[#log + 1] = { "buttons" } end,
+                RefreshContents = function()
+                    local rec = ns.Inventory.slots[0][2]
+                    log[#log + 1] = { "contents", rec.facts and rec.facts.itemID }
+                end,
+            },
+            Sorter = { OnBagsSettled = function() log[#log + 1] = { "settled" } end },
+        }
+        load.load("Logic/BagKinds.lua", ns)
+        load.load("Inventory.lua", ns)
+        bags[0] = { { itemID = 1, classID = 2 }, false }
+        ns.Inventory.ScanAll()
+    end)
+
+    after_each(function()
+        _G.NUM_BAG_SLOTS, _G.InCombatLockdown, _G.C_Timer = nil, nil, nil
+    end)
+
+    local function change(itemID)
+        bags[0][2] = itemID and { itemID = itemID, classID = 2 } or false
+        ns.Inventory.OnEvent("BAG_UPDATE", 0)
+        ns.Inventory.OnEvent("BAG_UPDATE_DELAYED")
+    end
+
+    it("calls RefreshContents once in a flush in combat, on the new scan, before OnBagsSettled", function()
+        combat = true
+        change(5)
+        assert.are.same({ { "contents", 5 }, { "settled" } }, log)
+    end)
+
+    it("still asks for the held layout when combat ends", function()
+        combat = true
+        change(5)
+        log = {}
+        combat = false
+        ns.Inventory.OnEvent("PLAYER_REGEN_ENABLED")
+        assert.are.same({ { "refresh", { [0] = true } } }, log)
+    end)
+
+    it("does not call RefreshContents out of combat", function()
+        change(5)
+        assert.are.same({ { "refresh", { [0] = true } }, { "settled" } }, log)
+    end)
+
+    it("does not call RefreshContents in a flush with nothing to rescan", function()
+        combat = true
+        ns.Inventory.Flush()
+        assert.are.same({}, log)
+    end)
+
+    it("leaves lock events and late item data in combat to RefreshButtons", function()
+        combat = true
+        bags[0][1] = { itemID = 1, classID = 7 }
+        ns.Inventory.OnEvent("ITEM_LOCK_CHANGED", 0, 1)
+        bags[0][1] = { itemID = 1, classID = 4 }
+        ns.Inventory.OnItemInfo(1)
+        assert.are.same({ { "buttons" }, { "buttons" } }, log)
+        assert.is_true(ns.Inventory.layoutPending)
+    end)
+
+    it("is nil-safe in combat without the function or without ns.UI", function()
+        combat = true
+        ns.UI.RefreshContents = nil
+        assert.has_no.errors(function() change(5) end)
+        assert.are.same({ { "settled" } }, log)
+        ns.UI = nil
+        assert.has_no.errors(function() change(6) end)
+        assert.is_true(ns.Inventory.layoutPending)
+    end)
+
+    it("drops the waiting layout on OnLaidOut and nothing else", function()
+        combat = true
+        change(5)
+        ns.Inventory.OnEvent("BAG_UPDATE", 1)
+        local rec = ns.Inventory.slots[0][2]
+        ns.Inventory.OnLaidOut()
+        assert.is_false(ns.Inventory.layoutPending)
+        assert.is_nil(ns.Inventory.pendingDirty)
+        assert.are.same({ [1] = true }, ns.Inventory.dirty)
+        assert.are.equal(rec, ns.Inventory.slots[0][2])
+        assert.are.equal(5, rec.facts.itemID)
+        log = {}
+        combat = false
+        ns.Inventory.OnEvent("PLAYER_REGEN_ENABLED")
+        assert.are.same({}, log)
+    end)
+
+    it("holds a later change in combat again after OnLaidOut", function()
+        combat = true
+        change(5)
+        ns.Inventory.OnLaidOut()
+        change(nil)
+        assert.is_true(ns.Inventory.layoutPending)
+        log = {}
+        combat = false
+        ns.Inventory.OnEvent("PLAYER_REGEN_ENABLED")
+        assert.are.same({ { "refresh", { [0] = true } } }, log)
+    end)
+end)
