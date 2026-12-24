@@ -1030,5 +1030,393 @@ describe("Sorter", function()
             Sorter.Empty(1)
             assert.equal(2, updates)
         end)
+
+        -- Amendment (research R12, R13): the begin and end of an emptying.
+        describe("begin and end", function()
+            local calls
+
+            before_each(function()
+                calls = {}
+                function ns.UI.Refresh(self)
+                    assert.equal(ns.UI, self) -- colon call
+                    calls[#calls + 1] = {
+                        active = Sorter.IsActive(), emptying = Sorter.IsEmptying(),
+                        said = #said, last = Sorter.LastBag(),
+                    }
+                end
+            end)
+
+            -- One item in bag 1 and one free slot for it.
+            local function single()
+                return { item(1, 1, "MISC", 10), empty(0, 1) }
+            end
+
+            -- Bag 1 empty with its two slots, and a sort to do that stays in the backpack.
+            local function unsorted()
+                return { item(0, 1, "JUNK", 30), item(0, 2, "QUEST", 10), empty(1, 1), empty(1, 2) }
+            end
+
+            -- Bag 1 has been emptied and its order applies.
+            local function emptied()
+                slots = room()
+                Sorter.Empty(1)
+                runToEnd()
+                assert.equal(1, Sorter.LastBag())
+                calls = {}
+            end
+
+            local function assertOneRefresh(last)
+                assert.equal(1, #calls)
+                assert.is_false(calls[1].active)
+                assert.is_false(calls[1].emptying)
+                assert.equal(#said, calls[1].said) -- after the message
+                assert.equal(last, calls[1].last)
+                assert.equal(last, Sorter.LastBag())
+            end
+
+            describe("the one Refresh", function()
+                it("comes when the run is finished, and not before", function()
+                    Sorter.Empty(1)
+                    assert.equal(0, #calls)
+                    settle()
+                    assert.equal(0, #calls)
+                    settle()
+                    assertOneRefresh(1)
+                    settle()
+                    timers[#timers].fn()
+                    assert.equal(1, #calls)
+                end)
+
+                it("comes after the number of items left", function()
+                    slots = { item(1, 1, "MISC", 10), item(1, 2, "MISC", 20), empty(0, 1) }
+                    Sorter.Empty(1)
+                    settle()
+                    assert.same({ "L:EMPTY_LEFT 1" }, said)
+                    assertOneRefresh(nil)
+                end)
+
+                it("comes once for each stop reason, after its message", function()
+                    for _, reason in ipairs({ "COMBAT", "COMBAT_STARTED", "CURSOR", "PLAYER", "CHANGED", "WINDOW",
+                        "INTERACTION", "NOT_READY", "TIMEOUT", "STUCK", "UNAVAILABLE", "SPELL", "CANCELLED" }) do
+                        said, calls, held = {}, {}, nil
+                        slots = room()
+                        Sorter.Empty(1)
+                        assert.equal(0, #calls)
+                        Sorter.Stop(reason)
+                        assertOneRefresh(nil)
+                        Sorter.Stop(reason)
+                        settle()
+                        assert.equal(1, #calls)
+                    end
+                end)
+
+                it("comes when the run stops by itself", function()
+                    Sorter.Empty(1)
+                    waiting = true
+                    settle()
+                    assert.same({ "L:EMPTY_STOP_SPELL" }, said)
+                    assertOneRefresh(nil)
+                    waiting, said, calls, held = false, {}, {}, nil
+                    slots = room()
+                    Sorter.Empty(1)
+                    Sorter.OnLockChanged(nil, nil)
+                    assert.same({ "L:EMPTY_STOP_PLAYER" }, said)
+                    assertOneRefresh(nil)
+                end)
+
+                it("comes when the sort button cancels", function()
+                    Sorter.Empty(1)
+                    Sorter.Start()
+                    assert.same({}, said)
+                    assertOneRefresh(nil)
+                end)
+
+                it("comes when a bag button cancels", function()
+                    for _, bag in ipairs({ 1, 2 }) do
+                        calls, held = {}, nil
+                        slots = room()
+                        Sorter.Empty(1)
+                        Sorter.Empty(bag)
+                        assertOneRefresh(nil)
+                    end
+                end)
+
+                it("comes when the watchdog stops the run", function()
+                    Sorter.Empty(1)
+                    timers[1].fn()
+                    assert.same({ "L:EMPTY_STOP_TIMEOUT" }, said)
+                    assertOneRefresh(nil)
+                    timers[1].fn()
+                    assert.equal(1, #calls)
+                end)
+
+                it("comes when the watchdog drops the last move", function()
+                    ns.Compat.PickupItem = ignoredPickup
+                    slots = single()
+                    Sorter.Empty(1)
+                    settle()
+                    assert.equal(0, #calls)
+                    timers[1].fn()
+                    assertOneRefresh(nil)
+                end)
+
+                it("comes once when a refused drop ends the run inside the first handle", function()
+                    refuse = true
+                    slots = single()
+                    Sorter.Empty(1)
+                    assert.same({ "L:EMPTY_LEFT 1" }, said)
+                    assertOneRefresh(nil)
+                    assert.equal(0, #timers)
+                end)
+
+                it("comes once when the cursor stays busy after a refused drop", function()
+                    refuse = true
+                    ns.Compat.ClearCursor = function() clears = clears + 1 end
+                    Sorter.Empty(1)
+                    assert.same({ "L:EMPTY_STOP_CURSOR" }, said)
+                    assertOneRefresh(nil)
+                end)
+
+                it("comes once when the run is stopped from inside a pickup", function()
+                    ns.Compat.PickupItem = function(bag, index)
+                        gamePickup(bag, index)
+                        Sorter.Stop("INTERACTION")
+                    end
+                    Sorter.Empty(1)
+                    assert.same({ "L:EMPTY_STOP_INTERACTION" }, said)
+                    assert.equal(1, #calls)
+                    assert.is_false(calls[1].active)
+                end)
+
+                it("comes once for a run that started by waiting for a lock", function()
+                    slots = room()
+                    find(1, 1).facts.locked = true
+                    Sorter.Empty(1)
+                    assert.is_true(Sorter.IsEmptying())
+                    assert.equal(0, #calls)
+                    timers[1].fn()
+                    assertOneRefresh(nil)
+                end)
+
+                it("does not come for a click that begins no run", function()
+                    combat = true
+                    Sorter.Empty(1) -- refused start
+                    combat = false
+                    slots = { empty(1, 1), empty(0, 1) }
+                    Sorter.Empty(1) -- empty bag
+                    Sorter.Empty(3) -- no bag
+                    slots = { item(0, 1, "MISC", 40), item(1, 1, "MISC", 10), item(1, 2, "MISC", 20) }
+                    Sorter.Empty(1) -- nothing has a place
+                    assert.same({ "L:EMPTY_STOP_COMBAT", "L:EMPTY_LEFT 2" }, said)
+                    assert.equal(0, #calls)
+                end)
+
+                it("does not come for a sort, however it ends", function()
+                    slots = unsorted()
+                    Sorter.Start()
+                    runToEnd()
+                    slots, held = unsorted(), nil
+                    Sorter.Start()
+                    Sorter.Start() -- cancel
+                    slots, held = unsorted(), nil
+                    Sorter.Start()
+                    Sorter.Empty(1) -- cancel
+                    slots, held = unsorted(), nil
+                    Sorter.Start()
+                    Sorter.Stop("INTERACTION")
+                    slots, held = unsorted(), nil
+                    Sorter.Start()
+                    timers[#timers].fn()
+                    combat = true
+                    Sorter.Start()
+                    assert.is_false(Sorter.IsActive())
+                    assert.equal(0, #calls)
+                end)
+
+                it("does not come for the sort that follows an emptying", function()
+                    Sorter.Empty(1)
+                    Sorter.Start() -- cancel
+                    calls, held = {}, nil
+                    slots = unsorted()
+                    Sorter.Start()
+                    runToEnd()
+                    assert.equal(0, #calls)
+                end)
+
+                it("is not needed: an end is nil-safe without ns.UI or Refresh", function()
+                    ns.UI.Refresh = nil
+                    Sorter.Empty(1)
+                    assert.has_no.errors(function() Sorter.Stop("CANCELLED") end)
+                    slots, held = room(), nil
+                    Sorter.Empty(1)
+                    ns.UI = nil
+                    assert.has_no.errors(runToEnd)
+                    assert.equal(1, Sorter.LastBag())
+                    assert.has_no.errors(Sorter.WindowClosed)
+                    assert.is_nil(Sorter.LastBag())
+                end)
+            end)
+
+            describe("LastBag", function()
+                it("is nil without an order, and then reads nothing", function()
+                    assert.is_nil(Sorter.LastBag())
+                    Sorter.OnBagsSettled()
+                    assert.equal(0, orderedCalls)
+                end)
+
+                it("is set after a stop that finds the bag empty", function()
+                    slots = single()
+                    Sorter.Empty(1) -- the scan already shows the move
+                    Sorter.Stop("CANCELLED")
+                    assertOneRefresh(1)
+                end)
+
+                it("is not set for a specialty bag", function()
+                    local o = { specialty = true, family = 1 }
+                    slots = { item(1, 1, "MISC", 10, o), empty(0, 1) }
+                    Sorter.Empty(1)
+                    runToEnd()
+                    assert.same({ 0, 10 }, arrangement())
+                    assertOneRefresh(nil)
+                end)
+
+                it("is not set when the window ends the run", function()
+                    slots = single()
+                    Sorter.Empty(1)
+                    Sorter.Stop("WINDOW")
+                    assertOneRefresh(nil)
+                end)
+
+                it("is not set when the last move is still settling, nor once the bag turns out empty", function()
+                    ns.Compat.PickupItem = ignoredPickup
+                    slots = single()
+                    Sorter.Empty(1)
+                    Sorter.Stop("CANCELLED")
+                    assertOneRefresh(nil)
+                    find(1, 1).facts = nil
+                    Sorter.OnBagsSettled()
+                    assert.is_nil(Sorter.LastBag())
+                    assert.equal(1, #calls)
+                end)
+
+                it("is ended by an item, also one that leaves again", function()
+                    emptied()
+                    find(1, 1).facts = item(1, 1, "MISC", 99).facts
+                    Sorter.OnBagsSettled()
+                    find(1, 1).facts = nil
+                    Sorter.OnBagsSettled()
+                    assert.is_nil(Sorter.LastBag())
+                    assert.equal(0, #calls)
+                end)
+
+                it("is ended by another size", function()
+                    emptied()
+                    slots[#slots + 1] = empty(1, 3)
+                    assert.is_nil(Sorter.LastBag())
+                    table.remove(slots)
+                    assert.is_nil(Sorter.LastBag())
+                end)
+
+                it("is ended by a missing bag", function()
+                    emptied()
+                    local before = slots
+                    slots = { empty(0, 1) }
+                    assert.is_nil(Sorter.LastBag())
+                    slots = before
+                    assert.is_nil(Sorter.LastBag())
+                end)
+
+                it("is ended by a specialty bag of the same size", function()
+                    emptied()
+                    find(1, 1).specialty, find(1, 2).specialty = true, true
+                    assert.is_nil(Sorter.LastBag())
+                end)
+
+                it("is ended by the next run", function()
+                    emptied()
+                    Sorter.Empty(2)
+                    assert.is_true(Sorter.IsEmptying())
+                    assert.is_nil(Sorter.LastBag())
+                    Sorter.Stop("CANCELLED")
+                    assert.is_nil(Sorter.LastBag())
+                end)
+
+                it("is ended by WindowClosed", function()
+                    emptied()
+                    Sorter.WindowClosed()
+                    assert.is_nil(Sorter.LastBag())
+                end)
+
+                it("is kept by a refused start and a click on the empty bag", function()
+                    emptied()
+                    combat = true
+                    Sorter.Empty(2)
+                    combat = false
+                    Sorter.Empty(1)
+                    assert.same({ "L:EMPTY_STOP_COMBAT" }, said)
+                    assert.equal(1, Sorter.LastBag())
+                    assert.equal(0, #calls)
+                end)
+
+                it("is kept by loot elsewhere", function()
+                    emptied()
+                    find(0, 1).facts = item(0, 1, "MISC", 99).facts
+                    Sorter.OnBagsSettled()
+                    assert.equal(1, Sorter.LastBag())
+                end)
+
+                it("is kept by a sort that leaves the bag alone", function()
+                    emptied()
+                    slots = unsorted()
+                    Sorter.Start()
+                    runToEnd()
+                    assert.equal(1, Sorter.LastBag())
+                    assert.equal(0, #calls)
+                end)
+            end)
+
+            describe("WindowClosed", function()
+                it("during an emptying stops it, with one Refresh", function()
+                    slots = single()
+                    Sorter.Empty(1)
+                    Sorter.WindowClosed()
+                    assert.same({ "L:EMPTY_STOP_WINDOW" }, said)
+                    assertOneRefresh(nil)
+                end)
+
+                it("after an emptying ends the order, with one Refresh", function()
+                    emptied()
+                    Sorter.WindowClosed()
+                    assertOneRefresh(nil)
+                    Sorter.WindowClosed()
+                    assert.equal(1, #calls)
+                end)
+
+                it("with neither does nothing", function()
+                    Sorter.WindowClosed()
+                    assert.same({}, said)
+                    assert.equal(0, #calls)
+                    assert.equal(0, orderedCalls)
+                end)
+
+                it("during a sort while an order applies: the sort's message and exactly one Refresh", function()
+                    emptied()
+                    slots = unsorted()
+                    Sorter.Start()
+                    Sorter.WindowClosed()
+                    assert.same({ "L:SORT_STOP_WINDOW" }, said)
+                    assertOneRefresh(nil)
+                end)
+
+                it("during a sort without an order: the message and no Refresh", function()
+                    slots = unsorted()
+                    Sorter.Start()
+                    Sorter.WindowClosed()
+                    assert.same({ "L:SORT_STOP_WINDOW" }, said)
+                    assert.is_false(Sorter.IsActive())
+                    assert.equal(0, #calls)
+                end)
+            end)
+        end)
     end)
 end)
