@@ -566,6 +566,20 @@ T010, in progress. Run by the player with the build at `2f2f287` (quickstart §4
   `OnReceiveDrag=false` (the cursor was empty afterwards), and after the advice to drop bag 2 on
   bag 4's button the player reported "now it works". No code was changed in between. The likely cause
   is that the places tried had no room; the first report is not fully explained.
-- **Reported by the player, open**: the window reshuffles after every move of an emptying (slots are
+- **Reported by the player, closed by row 33 (below)**: the window reshuffled after every move of an emptying (slots are
   shown in bag order and redrawn per move). Not covered by the spec; no item outside the clicked bag
   is moved.
+
+### Build with the amendment (T011 to T017)
+
+Run by the player on 2026-12-24 with the build at `4782fd0`. Only rows run on this build
+count (quickstart §4).
+
+- **Rows 30, 31, 32, 33, 35, 36 and 43: PASS**, as reported together ("All seven passed"), without notes
+  per row. Rows 30 and 31, which the feature needs, are therefore met. It was not said whether the game
+  allowed a bag to be changed in combat (part of row 43), whether something was looted during the fight
+  in row 35, or which item was waiting in rows 30 and 31.
+- **Rows 1 to 29, 34 and 37 to 42: PASS**, as reported together ("All others passed"), without notes per
+  row and with no row given as N/A. This covers row 29 (enUS client) as well.
+- **Row 21, without measurements**: passed as reported, but the player did not time the runs, so there are no
+  times and no latency. SC-004 (slowest at most 15 s) is not confirmed by a measurement.
