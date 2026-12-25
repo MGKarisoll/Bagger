@@ -1,0 +1,19 @@
+.claude/agents/speckit-coordinator.md
+  s_ea74687301b3a4::t_5504d7d0709c1b 3,24-25,218-249
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "86180d98fa17866cd21059957a30d04adbbb6021",
+  "prompts": {},
+  "sessions": {
+    "s_ea74687301b3a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "20970acc-caa3-420e-9e32-4c1d337a7919",
+        "model": "unknown"
+      },
+      "human_author": "Henadzi Miasnikou <henadzi.miasnikou@ventionteams.com>"
+    }
+  }
+}
