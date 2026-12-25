@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Bagger has a category in the game's AddOns list: "Bags", or "Сумки" on a Russian client.
+
 ## [0.3.0] - 2026-12-25
 
 ### Added
