@@ -1,5 +1,6 @@
 -- Spec for UI/BagBar.lua (007): which bag bar buttons get hooks and which bag is told to glow,
 -- from a hover or from where the mouse is when the window opens.
+-- 008: which buttons get the emptying click, and when a click starts an emptying.
 local load = require("tests.helpers.load").load
 
 local BACKPACK, BAG1, BAG2 = "MainMenuBarBackpackButton", "CharacterBag0Slot", "CharacterBag1Slot"
@@ -24,6 +25,7 @@ local function mockFrame(fail)
         return self.over
     end
     function f.IsVisible(self) return self.visible end
+    function f.IsShown(self) return self.shown end
     function f.fire(self, script)
         for _, fn in ipairs(self.hooks[script] or {}) do fn(self) end
     end
@@ -122,7 +124,7 @@ describe("BagBar.Install", function()
         ns.BagBar.Install()
         ns.BagBar.Install()
         assert.equal(3, _G[BACKPACK]:hookCount())
-        assert.equal(3, _G[BAG1]:hookCount())
+        assert.equal(4, _G[BAG1]:hookCount())
         assert.equal(2, window:hookCount())
         assert.equal(2, #ns.BagBar.found)
     end)
@@ -347,5 +349,115 @@ describe("BagBar.Install", function()
         assert.is_nil(last())
         window:fire("OnShow")
         assert.equal(0, last())
+    end)
+
+    describe("Shift+right-click (008)", function()
+        local FIVE = {
+            [BAG1] = 1, [BAG2] = 2, CharacterBag2Slot = 3, CharacterBag3Slot = 4, [REAGENT] = 5,
+        }
+        local calls, onlyShift
+
+        before_each(function()
+            calls, onlyShift = {}, true
+            ns.Compat.OnlyShiftDown = function() return onlyShift end
+            ns.UI.HoldWindow = function() calls[#calls + 1] = "hold" end
+            ns.Sorter = { Empty = function(bag) calls[#calls + 1] = bag end }
+            window.shown = true
+        end)
+
+        -- Runs the button's PreClick hooks as the client does, with the mouse button.
+        local function click(name, mouseButton)
+            for _, fn in ipairs(_G[name].hooks.PreClick or {}) do
+                fn(_G[name], mouseButton, false)
+            end
+        end
+
+        local function install(...)
+            buttons(...)
+            ns.BagBar.Install()
+        end
+
+        it("hooks PreClick on the five bag buttons only", function()
+            install(unpack(GLOBALS, 1, 7))
+            ns.BagBar.Install()
+            for name in pairs(FIVE) do
+                assert.equal(1, #_G[name].hooks.PreClick)
+                assert.equal(4, _G[name]:hookCount())
+            end
+            for _, name in ipairs({ BACKPACK, KEYRING }) do
+                assert.is_nil(_G[name].hooks.PreClick)
+                assert.equal(3, _G[name]:hookCount())
+            end
+        end)
+
+        it("holds the window, then empties the clicked button's bag", function()
+            install(unpack(GLOBALS, 1, 7))
+            for name, bag in pairs(FIVE) do
+                calls = {}
+                click(name, "RightButton")
+                assert.same({ "hold", bag }, calls)
+            end
+        end)
+
+        it("does nothing for another mouse button", function()
+            install(BAG1)
+            for _, mouseButton in ipairs({ "LeftButton", "MiddleButton", "Button4", "Button5" }) do
+                click(BAG1, mouseButton)
+            end
+            click(BAG1, nil)
+            assert.same({}, calls)
+        end)
+
+        it("does nothing unless Shift is the only modifier", function()
+            install(BAG1)
+            onlyShift = false
+            click(BAG1, "RightButton")
+            assert.same({}, calls)
+        end)
+
+        it("does nothing with the window closed", function()
+            install(BAG1)
+            window.shown = false
+            click(BAG1, "RightButton")
+            assert.same({}, calls)
+        end)
+
+        it("asks about the window at click time", function()
+            window.shown = false
+            install(BAG1)
+            window.shown = true
+            click(BAG1, "RightButton")
+            assert.same({ "hold", 1 }, calls)
+        end)
+
+        it("keeps the hover and the source when the PreClick hook errors", function()
+            _G[BAG1] = mockFrame("PreClick")
+            assert.has_no.errors(function() install(BAG2) end)
+            assert.same({ BAG1, BAG2 }, foundNames())
+            assert.equal(3, _G[BAG1]:hookCount())
+            window:fire("OnShow")
+            _G[BAG1]:fire("OnEnter")
+            assert.equal(1, last())
+            _G[BAG1]:fire("OnLeave")
+            assert.is_nil(last())
+            click(BAG2, "RightButton")
+            assert.same({ "hold", 2 }, calls)
+        end)
+
+        it("adds no click to a button whose hover hooks failed", function()
+            _G[BAG1] = mockFrame("OnEnter")
+            install()
+            assert.is_nil(_G[BAG1].hooks.PreClick)
+        end)
+
+        it("changes nothing on the button but its hooks", function()
+            buttons(BAG1)
+            local changed = 0
+            _G[BAG1].RegisterForClicks = function() changed = changed + 1 end
+            ns.BagBar.Install()
+            click(BAG1, "RightButton")
+            assert.equal(0, changed)
+            assert.equal(0, _G[BAG1].setScripts)
+        end)
     end)
 end)

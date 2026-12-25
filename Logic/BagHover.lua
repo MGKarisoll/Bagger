@@ -42,6 +42,12 @@ function BagHover.BagOf(source, keyringBag)
     return nil
 end
 
+-- Whether a Shift+right-click on this button empties its bag (008, data-model.md § Clicked bag and
+-- destinations): the bag slots and the reagent bag slot, not the backpack or the keyring.
+function BagHover.CanEmpty(source)
+    return type(source) == "table" and type(source.bag) == "number" and source.bag >= 1
+end
+
 -- The single hover state. `source` is nil whenever `shown` is false.
 local Tracker = {}
 Tracker.__index = Tracker

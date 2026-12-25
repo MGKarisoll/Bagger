@@ -1,6 +1,8 @@
 -- Sort: the sort order, the move planner and the run state machine of the sort button (003).
 -- Pure logic: no WoW API calls. See specs/003-sort-bags-button/contracts/sort.md § ns.Sort,
 -- data-model.md (§ Sortable slot and regions, § Sort order, § Move, § Sort run), research R3, R4.
+-- The run can also carry a job, which makes it an emptying (008): see
+-- specs/008-shift-right-click-empty-bag/contracts/empty-bag.md § ns.Sort, data-model.md § Run, § Job.
 -- The planner keeps no state between calls: every move is planned from the slots it is given.
 local _, ns = ...
 
@@ -459,6 +461,9 @@ end
 
 -- Run state machine (data-model.md § Sort run) ---------------------------------------------------
 -- Pure: the caller (ns.Sorter) performs the returned action.
+-- A run without a job is a sort. A job (008) brings its own planner (NextMoves), step factor,
+-- judgement of a settled move (Outcome) and refused-set keys (RefusedKey); self.job is set by
+-- every Start that begins a run, so no run inherits the one before.
 
 local Run = {}
 Run.__index = Run
@@ -472,9 +477,9 @@ function Sort.NewRun()
         beforeID = {},     -- content of every sortable slot when the batch was issued,
         beforeCount = {},  -- in slot-list order (0 = empty)
         recorded = 0,
-        refused = {},      -- moves into a specialty bag the game refused during this run
+        refused = {},      -- refused moves of this run (a sort keeps those into a specialty bag)
         steps = 0,         -- moves issued in this run
-        limit = 0,         -- 3 x the sortable slots at the start
+        limit = 0,         -- 3 (or job.stepFactor) x the sortable slots at the start
         token = 0,
     }, Run)
 end
@@ -495,6 +500,18 @@ local function startCheck(env)
     end
     if not env.windowShown then
         return "WINDOW"
+    end
+    return nil
+end
+
+-- Asked for a run with a job only: picking up an item while a spell or item effect waits for a
+-- target could apply it (008 research R9). nil means the client cannot tell.
+local function spellCheck(env)
+    if env.spellWaiting == nil then
+        return "UNAVAILABLE"
+    end
+    if env.spellWaiting then
+        return "SPELL"
     end
     return nil
 end
@@ -561,16 +578,29 @@ local function stop(self, reason)
     return { type = "stop", reason = reason }
 end
 
--- Step 6 of the common step: ask the planner and turn its answer into an action.
-local function plan(self, slots)
-    local moves, reason = Sort.NextMoves(slots, Sort.BATCH, self.refused)
+-- Step 6 of the common step: ask the planner and turn its answer into an action. `dropped`: a
+-- refused move has just been dropped from the batch.
+local function plan(self, slots, env, dropped)
+    local job = self.job
+    local moves, reason
+    if job then
+        moves, reason = job.NextMoves(slots, self.refused)
+        -- Before a pickup or a wait; a run with nothing left to move just ends.
+        local waiting = (#moves > 0 or reason) and spellCheck(env)
+        if waiting then
+            return stop(self, waiting)
+        end
+    else
+        moves, reason = Sort.NextMoves(slots, Sort.BATCH, self.refused)
+    end
     if reason == "NOT_READY" then
         return stop(self, "NOT_READY")
     end
     if reason == "LOCKED" then
         -- Wait with an empty batch; planned again at the next unlock or flush. `locked` tells
-        -- the caller to arm its watchdog, once per wait.
-        local entering = self.state ~= "WAITING" or #self.moves > 0
+        -- the caller to arm its watchdog, once per wait. With a job, the wait after a dropped
+        -- move gets its own (008 FR-010).
+        local entering = self.state ~= "WAITING" or #self.moves > 0 or (dropped and job ~= nil)
         self.state = "WAITING"
         record(self, slots, {})
         if entering then
@@ -617,6 +647,20 @@ local function inspect(self, slots)
     return locked, inside, outside
 end
 
+-- Remembers `key` as refused, drops the batch and plans on (steps 1, 5 and 6 of the common step).
+local function dropRefused(self, slots, env, key)
+    self.refused[key] = true
+    self.moves = {} -- the batch is dropped
+    local reason = startCheck(env)
+    if reason then
+        return stop(self, reason)
+    end
+    if self.steps >= self.limit then
+        return stop(self, "STUCK")
+    end
+    return plan(self, slots, env, true)
+end
+
 -- The common step of OnSettled and OnLock (contracts/sort.md § ns.Sort, steps 1-6).
 local function step(self, slots, env)
     local reason = startCheck(env)
@@ -631,22 +675,38 @@ local function step(self, slots, env)
     if outside then
         return stop(self, "CHANGED")
     end
-    if out and not inside then
+    local job = self.job
+    if out and job then
+        -- Step 4 with a job, which issues one move at a time: the job judges it (008 research R5).
+        local move = self.moves[1]
+        local outcome = job.Outcome(slots, move)
+        if outcome == "refused" then
+            return dropRefused(self, slots, env, job.RefusedKey(move))
+        end
+        if outcome == "changed" then
+            return stop(self, "CHANGED")
+        end
+        if outcome ~= "done" then
+            return { type = "wait" } -- unchanged or partial: the watchdog decides
+        end
+    elseif out and not inside then
         return stop(self, "STUCK")
     end
     if self.steps >= self.limit then
         return stop(self, "STUCK")
     end
-    return plan(self, slots)
+    return plan(self, slots, env)
 end
 
-function Run:Start(slots, env)
+-- job (optional): what makes the run an emptying; nil starts a sort.
+function Run:Start(slots, env, job)
     if self.state == "WAITING" then
         return self:Stop("CANCELLED")
     end
     reset(self)
     self.steps = 0
-    local reason = startCheck(env)
+    self.job = job
+    local reason = startCheck(env) or (job and spellCheck(env))
     if reason then
         return { type = "stop", reason = reason }
     end
@@ -654,8 +714,8 @@ function Run:Start(slots, env)
     for index in eachSortable(slots) do
         sortable = index
     end
-    self.limit = 3 * sortable
-    return plan(self, slots)
+    self.limit = (job and job.stepFactor or 3) * sortable
+    return plan(self, slots, env)
 end
 
 function Run:OnSettled(slots, env)
@@ -675,6 +735,30 @@ function Run:OnLock(slots, env, bag, slot, locked)
         return stop(self, "PLAYER")
     end
     return step(self, slots, env)
+end
+
+-- Called by the caller's watchdog (008 research R6). Only a run with a job may go on: its move
+-- the game left unlocked and unchanged was refused without a word.
+function Run:OnTimeout(slots, env)
+    if self.state ~= "WAITING" then
+        return { type = "wait" }
+    end
+    local job, move = self.job, self.moves[1]
+    if not job or not move then
+        return stop(self, "TIMEOUT")
+    end
+    local reason = startCheck(env)
+    if reason then
+        return stop(self, reason)
+    end
+    local locked, _, outside = inspect(self, slots)
+    if outside then
+        return stop(self, "CHANGED")
+    end
+    if not locked and job.Outcome(slots, move) == "unchanged" then
+        return dropRefused(self, slots, env, job.RefusedKey(move))
+    end
+    return stop(self, "TIMEOUT")
 end
 
 local function findSlot(slots, bag, index)
@@ -709,27 +793,23 @@ local function refusalKey(slots, move)
     return Sort.RefusedKey(from.facts.itemID, move.toBag)
 end
 
--- The caller's pickup pair for `move` was refused and the item is back in its slot. A move
--- into a specialty bag is remembered as refused and the run plans on without it (steps 1, 5
--- and 6 of the common step); any other refused move ends the run (research R10, R13).
+-- The caller's pickup pair for `move` was refused and the item is back in its slot. A sort
+-- remembers a move into a specialty bag as refused and plans on without it; any other refused
+-- move ends it (research R10, R13). A run with a job remembers every refused move.
 function Run:OnRefused(slots, env, move)
     if self.state ~= "WAITING" then
         return { type = "wait" }
     end
-    local key = refusalKey(slots, move)
+    local key
+    if not self.job then
+        key = refusalKey(slots, move)
+    elseif type(move) == "table" then
+        key = self.job.RefusedKey(move)
+    end
     if not key then
         return stop(self, "STUCK")
     end
-    self.refused[key] = true
-    self.moves = {} -- the batch is dropped
-    local reason = startCheck(env)
-    if reason then
-        return stop(self, reason)
-    end
-    if self.steps >= self.limit then
-        return stop(self, "STUCK")
-    end
-    return plan(self, slots)
+    return dropRefused(self, slots, env, key)
 end
 
 function Run:Stop(reason)

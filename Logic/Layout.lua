@@ -191,11 +191,14 @@ end
 -- input, and a block with no slots left (all pinned) is omitted. Slots with `keyring == true` form
 -- the final KEYRING block section: keys, then empty keyring slots; omitted when empty. An occupied
 -- ordinary slot without a known `category` (not yet classified) goes to MISC so nothing is lost.
-function Layout.Group(slots)
+-- `lastBag` (optional, 008 contracts/empty-bag.md § ns.Layout): the empty slots of this ordinary bag
+-- come after all others in EMPTY, in input order; no other section depends on it.
+function Layout.Group(slots, lastBag)
     local byCategory, general = {}, {}
     local bags, byBag = {}, {}
     local keyKeys, keyEmpty = {}, {}
     local pinned = {}
+    local generalLast -- empty slots of `lastBag`, created only when there is one
     for i, id in ipairs(Layout.PINNED_ITEMS) do
         if type(id) == "number" and pinned[id] == nil then
             pinned[id] = { rank = i, slots = {} }
@@ -237,7 +240,15 @@ function Layout.Group(slots)
                 byCategory[key] = bucket
             end
             bucket[#bucket + 1] = slot
+        elseif lastBag ~= nil and slot.bag == lastBag then
+            generalLast = generalLast or {}
+            generalLast[#generalLast + 1] = slot
         else
+            general[#general + 1] = slot
+        end
+    end
+    if generalLast then
+        for _, slot in ipairs(generalLast) do
             general[#general + 1] = slot
         end
     end

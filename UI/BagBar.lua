@@ -1,6 +1,9 @@
--- BagBar: tells ItemButtons which bag glows while the mouse is on one of the game's bag bar
--- buttons. See specs/007-bag-hover-highlight/contracts/bag-hover.md § ns.BagBar and research R2,
--- R6. Blizzard's buttons only get HookScript handlers: never re-scripted, shown, hidden or moved.
+-- BagBar: what Bagger adds to the game's bag bar buttons. It tells ItemButtons which bag glows while
+-- the mouse is on one of them (007), and starts an emptying on Shift+right-click on a bag's button
+-- with the window open (008). See specs/007-bag-hover-highlight/contracts/bag-hover.md § ns.BagBar
+-- and research R2, R6, and specs/008-shift-right-click-empty-bag/contracts/empty-bag.md
+-- § ns.BagHover, ns.BagBar and research R1, R2. Blizzard's buttons only get HookScript handlers:
+-- never re-scripted, shown, hidden or moved.
 local _, ns = ...
 
 local BagBar = {}
@@ -57,6 +60,20 @@ local function hook(button, source)
         and pcall(button.HookScript, button, "OnEnter", enter)
 end
 
+-- The emptying click (008). PreClick runs before the game's own handler, so the window is read as
+-- it was at the click, and the hold is in place before the game's bag calls of the same tick. A
+-- failure only leaves this button without the click: its hover hooks stay.
+local function hookClick(button, bag)
+    pcall(button.HookScript, button, "PreClick", function(_, mouseButton)
+        if mouseButton ~= "RightButton" or not ns.Compat.OnlyShiftDown()
+            or not ns.UI.BuildFrame():IsShown() then -- built by then: the same frame
+            return
+        end
+        ns.UI.HoldWindow()
+        ns.Sorter.Empty(bag)
+    end)
+end
+
 -- Once, at login, after the window exists.
 function BagBar.Install()
     if installed then
@@ -69,6 +86,9 @@ function BagBar.Install()
         local button = _G[source.name]
         if usable(button) and hook(button, source) then
             BagBar.found[#BagBar.found + 1] = { source = source, button = button }
+            if ns.BagHover.CanEmpty(source) then
+                hookClick(button, source.bag)
+            end
         end
     end
 

@@ -5,6 +5,33 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Emptying a bag: with the Bagger window open, Shift+right-click on the button of an equipped bag or
+  of the reagent bag slot on the game's bag bar moves that bag's items into the other carried bags,
+  one at a time. Items first fill up stacks of the same item, then go into a specialty bag that
+  accepts them, then into another ordinary bag, and into the backpack's free slots last, so that
+  room is left there for the bag itself if possible. Specialty bags can be emptied too. The bag
+  stays equipped; taking it off is up to the player.
+- While a bag is being emptied, the slots in the window stay where they are and only their contents
+  change; the window is rearranged once at the end. The slots of an ordinary bag that was emptied
+  completely are then shown last among the empty slots, until the window is closed, something goes
+  into that bag, it is taken off, or another bag is emptied.
+- If not everything fits, what can be moved is moved, and a chat message says how many items stayed
+  behind.
+- A bag is not emptied in combat, with an item on the cursor or while a spell or item effect is
+  waiting for a target. A running emptying stops with one chat message, without resuming, under the
+  same kinds of conditions as a sort, or when such a spell or effect starts waiting. A click on the
+  sort button or another emptying click stops it; an emptying click also stops a running sort. The
+  sort button looks busy meanwhile.
+- With the window closed the click does nothing new, and the backpack and keyring buttons do not
+  change. With the window open, the emptying click leaves it open.
+
+### Fixed
+
+- When the bags change in combat, the slots the window shows and the free-slot count now follow at
+  once instead of after combat. No slot moves until combat ends.
+
 ## [0.2.4] - 2026-12-23
 
 ### Added
