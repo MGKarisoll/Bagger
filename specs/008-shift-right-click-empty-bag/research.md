@@ -552,7 +552,7 @@ amendment, `2f2f287`. Nothing here was verified in game; that is T010 (quickstar
 
 ## Checklist results
 
-T010, in progress. Run by the player with the build at `2f2f287` (quickstart §4).
+T010, finished on 2026-12-24 (final results below). First run by the player with the build at `2f2f287` (quickstart §4).
 
 - **Gate G2 click b (postponed in T001) - PASS**, 2026-12-24. The player reported it as passed
   against these expectations: `PreClick=true` with an effect waiting, nothing moved, and the
