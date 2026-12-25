@@ -144,5 +144,6 @@ show the same thin Bagger frame and no blue template frame. If a blue frame pers
 | 35 | Press the keyring key or button (verified 2026-12-18: `B` (open all bags) opens the default keyring window with the bags; Bagger hides it); add a key to a full keyring; open bags at a vendor | `BaggerFrame` opens/toggles; no default keyring window ("Связка ключей") appears next to Bagger | FR-020 |
 | 36 | Right-click a key (e.g. at a locked door or lockbox), in and out of combat | The key is used like from the default keyring; no "action blocked" | FR-019, FR-003 |
 | 37 | `/bagger debug` | Prints the keyring bag ID (`-1` expected) and its slot count (`GetKeyRingSize()`, 8 at the check, not 32); matches the §3 keyring lines | FR-021, R14 |
+| 38 | Restart the client fully (not `/reload`), open the AddOns list | Bagger is listed under "Bags & Inventory", in English on every client language, and loads without errors. If the client has no addon categories, Bagger is listed as before: note it and remove the changelog entry | `Bagger.toc` `## Category` (added after this feature; no FR) |
 
 Sorting is not part of this feature, so the constitution's "interrupted sort" check is N/A here.
