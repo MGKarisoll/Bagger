@@ -1500,3 +1500,15 @@ Docs only; no code changed.
 **Final T041 audit counts (32 rows): 31 VERIFIED, 0 FAILED, 1 PARTIAL (R14-event, accepted with its limit), 0 OPEN.**
 
 - **T041: COMPLETE.** `tasks.md` ticked; issue #50 closes with the PR that records this.
+
+## Row 38 passed (AddOns list category), 2026-12-25
+
+Docs only; no code changed. Row 38 was added after this feature was completed, with the `## Category` line in `Bagger.toc`.
+
+| # | Scenario | Result | Evidence |
+|---|---|---|---|
+| 38 | Bagger is listed under "Bags & Inventory" in the AddOns list | PASS | 2026-12-25 user statement in chat, asked "is Bagger listed under "Bags & Inventory"?": "Yes, it's listed" |
+
+So this client supports `## Category` in the `.toc`, and the changelog entry stays.
+
+**Limits:** no screenshot; the client build, the full restart and loading without errors were not mentioned separately in the answer.

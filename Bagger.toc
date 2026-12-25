@@ -2,6 +2,7 @@
 ## Title: Bagger
 ## Notes: One combined bag window with colour-coded item categories.
 ## Notes-ruRU: Одно общее окно сумок с цветным разделением предметов по категориям.
+## Category: Bags & Inventory
 ## IconTexture: Interface\Icons\INV_Misc_Bag_08
 ## Version: 0.3.0
 ## SavedVariables: BaggerDB
